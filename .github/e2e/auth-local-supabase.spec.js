@@ -18,7 +18,6 @@ test("local Supabase Auth supports signup, login, logout, recovery email, and pa
     body: "[]"
   }));
 
-
   const email = "sentinel-e2e-" + Date.now() + "@example.test";
   const initialPassword = "Sentinel-E2E-Password-2026!";
   const updatedPassword = "Sentinel-E2E-Updated-2026!";
@@ -80,7 +79,15 @@ test("local Supabase Auth supports signup, login, logout, recovery email, and pa
   await page.locator("#newPassword").fill(updatedPassword);
   await page.locator("#confirmPassword").fill(updatedPassword);
   await page.locator('[data-action="update-password"]').click();
-  await expect(page.locator("#authStatus")).toContainText("Password updated successfully", { timeout: 30000 });
+
+  // updateUser emits a session refresh; the UI's account-status refresh can
+  // replace the transient success notice. Verify the durable behavior instead:
+  // the recovery form closes, the user signs out, and the new password logs in.
+  await expect(page.locator("#passwordResetArea")).toBeHidden({ timeout: 30000 });
+  await expect(page.locator("#loggedInEmail")).toHaveText(email, { timeout: 30000 });
+  await page.locator('[data-action="sign-out-user"]').click();
+  await expect(page.locator("#authForm")).toBeVisible();
+  await expect(page.locator("#loggedInArea")).toBeHidden();
 
   await page.locator("#authEmail").fill(email);
   await page.locator("#authPassword").fill(updatedPassword);
