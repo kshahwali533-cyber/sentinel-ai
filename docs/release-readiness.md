@@ -4,7 +4,7 @@ Status: **Reconciled release candidate; NOT yet approved for Production rollout.
 
 Candidate PR: #109 (draft, base `main`; GitHub currently reports mergeable)
 Candidate branch: `reconcile/release-candidate-2026-11-27`
-Latest Preview candidate checkpoint: `708fa4492b15bc168daad6696e6e8fe1da830dde` (2026-11-27). This head is Preview READY; its fresh CI runs are still in progress/queued.
+Latest verified Preview candidate checkpoint: `a2e16afc35dbbd5679a55c18afa5fbb40ffcf841` (2026-11-29); Vercel deployment `dpl_3hGtgUjxBHR7w13Dh1DWmk14CFWh` is READY.
 Latest documentation-only candidate checkpoint: the current PR #109 head; use the PR's exact commit and attached status checks for traceability.
 Current known-good Production deployment to preserve for rollback: `dpl_9eJzwsTPcCLcVLWJNXXHS7nge9ae` (Production target, `main`, commit `e8c0ae65d7b9f79291b3e2cdfb890af6b3ebd401`).
 
@@ -40,14 +40,14 @@ The Security API job applies the candidate private-table RLS migration to its di
 
 ## Remaining release blockers
 
-- [ ] **Protected Preview browser test:** the CI browser suite now runs desktop/tablet/mobile, keyboard navigation, and Axe WCAG checks against an isolated local Preview-safe build. It does not bypass Vercel SSO or claim an authenticated browser session against the protected hosted Preview. The hosted Preview's HTTP smoke is verified separately.
+- [ ] **Protected hosted Preview browser test:** latest CI successfully ran desktop/tablet/mobile, keyboard, and Axe WCAG checks against an isolated local Preview-safe build (run `46205142479`). It did not bypass Vercel SSO or access the protected hosted Preview interactively; authenticated hosted HTTP smoke remains separate.
 - [ ] **Domain ownership end-to-end test:** DNS TXT, HTTPS file, homepage meta-tag, and Smart Auto Verify logic have automated unit coverage. A full proof using a real domain controlled by the user remains unverified. Do not require the user to buy a domain; use a controlled test domain or isolated test harness where possible.
-- [ ] **Authentication and user-data end-to-end test:** a local isolated Supabase Auth browser workflow now covers sign-up, sign-in, sign-out, recovery email, and password update. The first run exposed a test-only transient-status race, which was corrected; the next run must pass. Scan history, reports, and AI/account-data flows still require separate isolated integration coverage. Generic Preview database access remains intentionally blocked.
+- [ ] **Account-data end-to-end test:** the isolated local Supabase Auth browser workflow now PASSES sign-up, sign-in, sign-out, recovery email, and password update (run `46205142485`, all steps successful). Separate isolated integration coverage for scan history, reports, and AI/account-data flows remains open. Generic Preview database access remains intentionally blocked.
 - [ ] **Monitoring alert end-to-end:** live read-only verification on 2026-11-27 found one active, verified owned project hostname (`project-3jyda.vercel.app`), 171 successful monitoring runs, and the latest 10 runs all 100/100 Low with no errors. The alert table is currently empty; no controlled alert was triggered, and external email/webhook delivery is not configured. Do not induce a Production regression merely to create an alert.
 - [ ] **Supabase Auth hardening:** leaked-password protection is not included in the Supabase Free plan (current plan documentation). It cannot be treated as a setting we can simply enable on the current tier. Before public release, either obtain an eligible plan with separate user approval or document an explicit risk acceptance and compensating controls; do not attempt a paid upgrade.
 - [x] **Private-table RLS defense-in-depth:** live migration history contains `20261125121456 enable_rls_private_scan_usage_reservations`. Read-only checks confirm RLS is enabled, there are no client-facing table grants or policies, and the three SECURITY DEFINER allowance functions are owned by `postgres`, executable by `service_role` only, and not executable by `anon` or `authenticated`. The Supabase advisor's INFO finding (RLS enabled/no policy) is expected for this private fail-closed table.
 - [ ] **Backup readiness:** the Free-plan export/restore runbook is documented, but no Production export, checksum, encrypted off-site copy, or isolated restore has been performed.
-- [ ] **Mobile/browser verification:** the local browser suite now covers 360/390/768/1280px widths, horizontal overflow, keyboard activation, password visibility, page errors, and critical WCAG violations. It must pass on the latest head. A real hosted protected-Preview browser session and additional cross-browser/device testing remain open.
+- [ ] **Hosted/cross-device browser verification:** the latest local Playwright suite PASSED desktop, tablet, mobile, keyboard, and accessibility checks on the current PR head (run `46205142479`). A real hosted protected-Preview browser session and additional real-device/cross-browser testing remain open.
 
 ## Verified environment configuration (2026-11-26)
 
@@ -241,3 +241,18 @@ The following read-only checks were performed directly against the current Supab
 - Candidate Preview head `708fa4492b15bc168daad6696e6e8fe1da830dde` reached Vercel READY. Homepage, runtime config, robots.txt, sitemap.xml, and .well-known/security.txt returned HTTP 200. Preview runtime config was `isProduction:false` with `Cache-Control:no-store`; all three metadata resources now render the configured canonical Production origin. The security.txt expiry is generated one year ahead.
 - The browser CI workflow was changed to run the browser/accessibility suite against an isolated local Preview-safe server. It does not use a Vercel bypass token and does not claim direct browser access to the protected Preview.
 - Latest CI runs for this candidate are queued/pending; do not mark this checkpoint fully verified until all required checks complete successfully.
+
+
+## Fresh verification checkpoint — 2026-11-29 00:10 UTC
+
+Exact PR #109 head: `a2e16afc35dbbd5679a55c18afa5fbb40ffcf841`.
+
+- GitHub PR #109 is open, Draft, and mergeable against current `main` commit `e8c0ae65d7b9f79291b3e2cdfb890af6b3ebd401`. PR #90 is the superseded stale candidate; do not resume it.
+- All six workflows on this exact head completed successfully: isolated Supabase Auth E2E, Main Security Hardening, CodeQL, Security API checks, Research Scope Gate, and Preview browser/mobile audit.
+- Isolated Auth E2E run `46205142485`: local Supabase Auth and database were started; real signup, login, logout, recovery email, and password update all passed; the isolated stack was stopped. No Production user or live Supabase data was touched.
+- Preview browser/mobile audit run `46205142479`: the protected-Preview reachability check, isolated local Preview-safe server, and desktop/tablet/mobile, keyboard, and accessibility test steps all passed. This does not constitute interactive access to the protected hosted Preview.
+- Main Security Hardening run `46205142448`, Security API run `46205142434`, Research Scope Gate run `46205142459`, and CodeQL run `46205142474` all completed successfully. The Security API workflow passed syntax/unit tests, final-slot scan allowance, two-user Research Lab isolation, pinned-DNS connections, Vercel response headers, and manual redirect-safety checks.
+- Vercel Preview deployment `dpl_3hGtgUjxBHR7w13Dh1DWmk14CFWh` is READY for this exact head: https://project-3jyda-8wautjuxh-sentinel-ai14.vercel.app/ .
+- Still open: authenticated interactive browser testing of the protected hosted Preview; full scan-history/report/AI account-data integration; a real owned-domain verification proof; real alert event/delivery proof; verified export/checksum/off-site backup and isolated restore; and Supabase Free-plan leaked-password protection risk acceptance/compensating controls.
+- Do not fabricate a monitoring alert or induce a Production regression. Do not bypass Preview protection, buy a domain, upgrade a paid plan, change live Supabase, merge to `main`, deploy to Production, or delete resources to close these gates.
+
