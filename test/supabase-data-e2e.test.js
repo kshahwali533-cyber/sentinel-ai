@@ -70,11 +70,23 @@ test("isolated Supabase persists scan history and enforces account ownership for
     assert.ifError(inserted.error);
     assert.equal(inserted.data.user_id, first.user.id);
     assert.equal(inserted.data.website, scanPayload.website);
+    assert.equal(typeof inserted.data.id, "number", "scan history should use the live bigint identity key");
+    assert.ok(inserted.data.created_at, "scan history should default created_at");
+
+    const nullableColumns = await first.client.from("scan_history")
+      .insert({ user_id: first.user.id, website: "https://nullable-fields-e2e.example" })
+      .select("id,security_score,risk_level,scan_id,checks")
+      .single();
+    assert.ifError(nullableColumns.error);
+    assert.equal(nullableColumns.data.security_score, null);
+    assert.equal(nullableColumns.data.risk_level, null);
+    assert.equal(nullableColumns.data.scan_id, null);
+    assert.equal(nullableColumns.data.checks, null);
 
     const ownerHistory = await first.client.from("scan_history")
       .select("id,website,scan_id").eq("user_id", first.user.id);
     assert.ifError(ownerHistory.error);
-    assert.equal(ownerHistory.data.length, 1);
+    assert.equal(ownerHistory.data.length, 2);
     assert.equal(ownerHistory.data[0].scan_id, scanPayload.scan_id);
 
     const otherHistory = await second.client.from("scan_history")
