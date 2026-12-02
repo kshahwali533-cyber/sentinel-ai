@@ -1,0 +1,95 @@
+name: Sentinel AI isolated Supabase account-data and alert E2E
+
+on:
+  push:
+    branches:
+      - test/isolated-supabase-account-alert-e2e
+  pull_request:
+    branches:
+      - main
+      - reconcile/release-candidate-2026-11-27
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sentinel-supabase-data-e2e-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  supabase-data-e2e:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      SUPABASE_TELEMETRY_DISABLED: "true"
+    steps:
+      - name: Check out reviewed branch
+        uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: "24"
+          package-manager-cache: false
+
+      - name: Install pinned local Supabase CLI
+        run: npm install --no-save --package-lock=false --no-audit --no-fund supabase@2.65.5
+
+      - name: Initialize disposable local Supabase project
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/sentinel-data-e2e
+          cd /tmp/sentinel-data-e2e
+          $GITHUB_WORKSPACE/node_modules/.bin/supabase init
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          path = Path("supabase/config.toml")
+          content = path.read_text()
+          match = re.search(r"(?ms)^\[auth\.email\]\n(.*?)(?=^\[|\Z)", content)
+          if match:
+              section = match.group(1)
+              if re.search(r"(?m)^enable_confirmations\s*=", section):
+                  section = re.sub(r"(?m)^enable_confirmations\s*=.*$", "enable_confirmations = false", section)
+              else:
+                  section += "enable_confirmations = false\n"
+              content = content[:match.start(1)] + section + content[match.end(1):]
+          else:
+              content += "\n[auth.email]\nenable_confirmations = false\n"
+          path.write_text(content)
+          PY
+
+      - name: Start disposable Auth and PostgreSQL services
+        working-directory: /tmp/sentinel-data-e2e
+        run: $GITHUB_WORKSPACE/node_modules/.bin/supabase start -x studio -x imgproxy -x edge-runtime -x logflare -x vector -x realtime -x storage-api -x postgres-meta -x supavisor
+
+      - name: Export local-only credentials and bootstrap test schema
+        working-directory: /tmp/sentinel-data-e2e
+        run: |
+          set -euo pipefail
+          eval "$($GITHUB_WORKSPACE/node_modules/.bin/supabase status -o env)"
+          test -n "$API_URL"
+          test -n "$ANON_KEY"
+          test -n "$SERVICE_ROLE_KEY"
+          test -n "$DB_URL"
+          {
+            echo "SUPABASE_URL=$API_URL"
+            echo "SUPABASE_PUBLISHABLE_KEY=$ANON_KEY"
+            echo "SUPABASE_SERVICE_ROLE_KEY=$SERVICE_ROLE_KEY"
+          } >> "$GITHUB_ENV"
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f "$GITHUB_WORKSPACE/test/fixtures/supabase-data-e2e.sql"
+
+      - name: Verify scan-history RLS, alert isolation, dashboard reads, and mark-read persistence
+        run: node --test test/supabase-data-e2e.test.js
+
+      - name: Stop disposable Supabase stack
+        if: always()
+        working-directory: /tmp/sentinel-data-e2e
+        run: |
+          if [ -x "$GITHUB_WORKSPACE/node_modules/.bin/supabase" ] && [ -f /tmp/sentinel-data-e2e/supabase/config.toml ]; then
+            $GITHUB_WORKSPACE/node_modules/.bin/supabase stop --no-backup
+          fi
