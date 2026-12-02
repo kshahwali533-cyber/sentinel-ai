@@ -103,3 +103,43 @@ create policy "Owners can view monitoring runs"
 create policy "Owners can view monitoring alerts"
   on public.monitoring_alerts for select to authenticated
   using ((select auth.uid()) = user_id);
+
+-- Same privileged queue-claim contract used by the monitoring worker.
+create or replace function public.claim_due_monitoring_sites(p_limit integer default 5)
+returns table (
+  site_id uuid,
+  owner_id uuid,
+  target_url text,
+  prior_result jsonb,
+  prior_score integer,
+  prior_risk_level text
+)
+language plpgsql
+security definer
+set search_path = pg_catalog
+as $function$
+begin
+  return query
+  with due as (
+    select s.id
+    from public.monitoring_sites as s
+    where s.status = 'active'
+      and s.verified_at is not null
+      and s.next_scan_at is not null
+      and s.next_scan_at <= pg_catalog.now()
+    order by s.next_scan_at asc
+    limit least(greatest(coalesce(p_limit, 5), 1), 10)
+    for update skip locked
+  )
+  update public.monitoring_sites as s
+  set next_scan_at = pg_catalog.now() + interval '30 minutes',
+      updated_at = pg_catalog.now()
+  from due
+  where s.id = due.id
+  returning s.id, s.user_id, s.url, s.last_result,
+            s.last_score::integer, s.last_risk_level;
+end;
+$function$;
+
+revoke all on function public.claim_due_monitoring_sites(integer) from public, anon, authenticated;
+grant execute on function public.claim_due_monitoring_sites(integer) to service_role;
