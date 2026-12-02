@@ -65,7 +65,7 @@ test("isolated Supabase persists scan history and enforces account ownership for
     };
     const inserted = await first.client.from("scan_history")
       .insert(scanPayload)
-      .select("id,user_id,website,security_score,risk_level,scan_id,checks")
+      .select("id,user_id,website,security_score,risk_level,scan_id,checks,created_at")
       .single();
     assert.ifError(inserted.error);
     assert.equal(inserted.data.user_id, first.user.id);
