@@ -95,7 +95,6 @@ test("isolated Supabase persists scan history and enforces account ownership for
       verification_token: "e2e-" + randomUUID().replace(/-/g, "").padEnd(48, "x"),
       verified_at: new Date().toISOString(),
       status: "active",
-      scan_interval_days: 1,
       scan_interval_minutes: 15,
       last_score: 88,
       last_risk_level: "Low"
