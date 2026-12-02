@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { randomUUID } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
+import { processMonitoringQueue } from "../api/_lib/monitoring-worker.js";
 
 const url = process.env.SUPABASE_URL;
 const publishableKey = process.env.SUPABASE_PUBLISHABLE_KEY;
@@ -108,34 +109,75 @@ test("isolated Supabase persists scan history and enforces account ownership for
       verified_at: new Date().toISOString(),
       status: "active",
       scan_interval_minutes: 15,
-      last_score: 88,
-      last_risk_level: "Low"
+      last_score: 90,
+      last_risk_level: "Low",
+      last_result: {
+        score: 90,
+        securityScore: 90,
+        riskLevel: "Low",
+        checks: [{ name: "HSTS", status: "PASS" }]
+      },
+      next_scan_at: "2020-01-01T00:00:00.000Z"
     }).select("id").single();
     assert.ifError(site.error);
     siteId = site.data.id;
 
-    const run = await admin.from("monitoring_runs").insert({
-      site_id: siteId,
-      user_id: first.user.id,
-      status: "succeeded",
-      score: 88,
-      risk_level: "Low",
-      finished_at: new Date().toISOString()
-    }).select("id").single();
-    assert.ifError(run.error);
+    const workerSummary = await processMonitoringQueue({
+      supabaseAdmin: admin,
+      origin: "https://sentinel-preview.example",
+      secret: "isolated-worker-secret",
+      now: () => new Date("2026-12-03T12:00:00.000Z"),
+      fetchImpl: async (scanUrl, options) => {
+        assert.equal(scanUrl, "https://sentinel-preview.example/api/scan");
+        assert.equal(options.method, "POST");
+        assert.equal(options.headers["x-sentinel-monitor-worker"], "isolated-worker-secret");
+        assert.deepEqual(JSON.parse(options.body), { url: "https://owned-e2e.example" });
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            website: "https://owned-e2e.example",
+            score: 90,
+            riskLevel: "Medium",
+            checks: [{ name: "HSTS", status: "PASS" }]
+          })
+        };
+      }
+    });
+    assert.deepEqual(workerSummary, {
+      claimed: 1,
+      succeeded: 1,
+      failed: 0,
+      alerts: 1,
+      retries: 0,
+      persistenceFailures: 0
+    });
 
-    const alert = await admin.from("monitoring_alerts").insert({
-      site_id: siteId,
-      run_id: run.data.id,
-      user_id: first.user.id,
-      alert_type: "security_posture_changed",
-      severity: "medium",
-      title: "Website security posture changed",
-      message: "Isolated E2E alert: risk level worsened.",
-      details: { source: "isolated-e2e" }
-    }).select("id").single();
+    const savedRun = await admin.from("monitoring_runs")
+      .select("id,status,score,risk_level,result")
+      .eq("site_id", siteId).single();
+    assert.ifError(savedRun.error);
+    assert.equal(savedRun.data.status, "succeeded");
+    assert.equal(savedRun.data.score, 90);
+    assert.equal(savedRun.data.risk_level, "Medium");
+
+    const savedSite = await admin.from("monitoring_sites")
+      .select("last_score,last_risk_level,last_result,next_scan_at")
+      .eq("id", siteId).single();
+    assert.ifError(savedSite.error);
+    assert.equal(savedSite.data.last_score, 90);
+    assert.equal(savedSite.data.last_risk_level, "Medium");
+    assert.equal(savedSite.data.last_result.riskLevel, "Medium");
+    assert.ok(Date.parse(savedSite.data.next_scan_at) > Date.parse("2026-12-03T12:00:00.000Z"));
+
+    const alert = await admin.from("monitoring_alerts")
+      .select("id,severity,title,message,details,is_read")
+      .eq("site_id", siteId).single();
     assert.ifError(alert.error);
     alertId = alert.data.id;
+    assert.equal(alert.data.severity, "medium");
+    assert.match(alert.data.message, /risk level worsened from Low to Medium/);
+    assert.equal(alert.data.is_read, false);
 
     const { default: monitoringHandler } = await import("../api/monitoring.js");
     const ownerDashboard = await invokeMonitoring(monitoringHandler, "GET", first.token);
