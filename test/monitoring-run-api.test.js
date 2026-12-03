@@ -180,6 +180,8 @@ test("monitoring worker completes a claimed scan, records a change alert, and up
     succeeded: 1,
     failed: 0,
     alerts: 1,
+    notificationsSent: 0,
+    notificationFailures: 0,
     retries: 0
   });
   assert.equal(fetchCalls.length, 1);
@@ -285,6 +287,8 @@ test("monitoring worker marks a run failed and reschedules after repeated scan f
     succeeded: 0,
     failed: 1,
     alerts: 0,
+    notificationsSent: 0,
+    notificationFailures: 0,
     retries: 0
   });
   assert.equal(scanCalls, 2);
@@ -371,6 +375,8 @@ test("monitoring worker continues processing later sites when one site fails", a
     succeeded: 1,
     failed: 1,
     alerts: 0,
+    notificationsSent: 0,
+    notificationFailures: 0,
     retries: 0
   });
   assert.deepEqual(scanTargets, [
@@ -451,6 +457,8 @@ test("monitoring worker reports failure-record persistence errors instead of hid
     succeeded: 0,
     failed: 1,
     alerts: 0,
+    notificationsSent: 0,
+    notificationFailures: 0,
     retries: 0,
     persistenceFailures: 2
   });
