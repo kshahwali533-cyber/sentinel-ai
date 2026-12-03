@@ -32,7 +32,7 @@ supabase db dump --db-url "$PRODUCTION_DB_URL" -f data.sql --use-copy --data-onl
 
 These are logical database exports, not a full platform backup. Confirm the CLI output's `Target:` line identifies the intended Production project before relying on the files. If the CLI version rejects a flag, stop and consult its installed help and current official documentation; do not improvise against Production.
 
-5. Record file sizes and cryptographic checksums (for example, `sha256sum roles.sql schema.sql data.sql`). Keep a dated inventory and store an encrypted copy in a private off-site location. Never commit the export files to this repository.
+5. Record file sizes and create a checksum manifest from inside the backup directory:\n\n```sh\nsha256sum roles.sql schema.sql data.sql > SHA256SUMS\n"$REPO/scripts/verify-supabase-backup.sh" "$BACKUP_DIR"\n```\n\nThe verifier requires all three non-empty SQL files, rejects backup directories inside the Git working tree, and checks that the manifest contains exactly the expected files with matching SHA-256 values. It verifies local artifact integrity only; it does **not** prove encryption, off-site retention, database completeness, or restore success. Keep a dated inventory and store an encrypted copy in a private off-site location. Never commit the export files to this repository.
 6. Separately inventory Storage buckets and securely export required Storage objects. Record Auth/project configuration and Edge Function deployment/configuration separately; do not assume the SQL dumps contain them.
 
 ## 3. Verify a restore without touching Production
