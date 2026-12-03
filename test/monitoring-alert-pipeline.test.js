@@ -94,6 +94,7 @@ test("monitoring worker persists a risk-only alert and updates the dashboard sou
     last_result: baseline
   });
   const fixedNow = () => new Date("2026-11-26T12:00:00.000Z");
+  const delivered = [];
   const fakeFetch = async (url, options) => {
     assert.equal(url, "https://sentinel.example/api/scan");
     assert.equal(options.method, "POST");
@@ -115,6 +116,9 @@ test("monitoring worker persists a risk-only alert and updates the dashboard sou
     fetchImpl: fakeFetch,
     origin: "https://sentinel.example",
     secret: "test-secret",
+    webhookUrl: "https://alerts.example.net/hook",
+    webhookSecret: "webhook-test-secret",
+    deliverWebhook: async input => { delivered.push(input); return { delivered: true, status: 204 }; },
     now: fixedNow
   });
 
@@ -123,12 +127,16 @@ test("monitoring worker persists a risk-only alert and updates the dashboard sou
     succeeded: 1,
     failed: 0,
     alerts: 1,
-    notificationsSent: 0,
+    notificationsSent: 1,
     notificationFailures: 0,
     retries: 0,
     persistenceFailures: 0
   });
   assert.equal(db.tables.monitoring_alerts.length, 1);
+  assert.equal(delivered.length, 1);
+  assert.equal(delivered[0].webhookUrl, "https://alerts.example.net/hook");
+  assert.equal(delivered[0].webhookSecret, "webhook-test-secret");
+  assert.equal(delivered[0].payload.event, "monitoring.alert");
   assert.equal(db.tables.monitoring_alerts[0].severity, "medium");
   assert.match(db.tables.monitoring_alerts[0].message, /risk level worsened from Low to Medium/);
   assert.equal(db.tables.monitoring_runs[0].status, "succeeded");
