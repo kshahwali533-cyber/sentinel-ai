@@ -25,7 +25,7 @@ export function createScanHandler({
   supabaseAdmin = createSupabaseAdmin(),
   dnsLookup = dns.lookup,
   createPinnedRequestImpl = createPinnedRequest,
-  env = env,
+  env = process.env,
   now = Date.now
 } = {}) {
   return async function handler(req, res) {
