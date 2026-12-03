@@ -19,8 +19,6 @@ async function fixture(t) {
   })) {
     await writeFile(path.join(dir, name), content, { mode: 0o600 });
   }
-  execFileSync("sha256sum", ["roles.sql", "schema.sql", "data.sql"], { cwd: dir, stdio: "pipe" })
-    .toString();
   const sums = execFileSync("sha256sum", ["roles.sql", "schema.sql", "data.sql"], { cwd: dir });
   await writeFile(path.join(dir, "SHA256SUMS"), sums, { mode: 0o600 });
   return dir;
