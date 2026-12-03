@@ -123,6 +123,8 @@ test("monitoring worker persists a risk-only alert and updates the dashboard sou
     succeeded: 1,
     failed: 0,
     alerts: 1,
+    notificationsSent: 0,
+    notificationFailures: 0,
     retries: 0,
     persistenceFailures: 0
   });
