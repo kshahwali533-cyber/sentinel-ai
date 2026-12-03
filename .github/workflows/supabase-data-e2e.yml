@@ -47,25 +47,26 @@ jobs:
           from pathlib import Path
 
           path = Path("supabase/config.toml")
-          content = path.read_text()
+          lines = path.read_text().splitlines()
           marker = "[auth.email]"
-          start = content.find(marker)
-          if start >= 0:
-              end = content.find("\\n[", start + len(marker))
-              if end < 0:
-                  end = len(content)
-              section = content[start:end]
-              lines = section.splitlines()
-              for index, line in enumerate(lines):
+          try:
+              section_start = lines.index(marker)
+          except ValueError:
+              lines.extend(["", marker, "enable_confirmations = false"])
+          else:
+              section_end = next(
+                  (i for i in range(section_start + 1, len(lines)) if lines[i].startswith("[")),
+                  len(lines),
+              )
+              section = lines[section_start:section_end]
+              for index, line in enumerate(section):
                   if line.strip().startswith("enable_confirmations"):
-                      lines[index] = "enable_confirmations = false"
+                      section[index] = "enable_confirmations = false"
                       break
               else:
-                  lines.append("enable_confirmations = false")
-              content = content[:start] + "\\n".join(lines) + content[end:]
-          else:
-              content += "\\n[auth.email]\\nenable_confirmations = false\\n"
-          path.write_text(content)
+                  section.append("enable_confirmations = false")
+              lines = lines[:section_start] + section + lines[section_end:]
+          path.write_text(chr(10).join(lines) + chr(10))
           PY
 
       - name: Start disposable Auth and PostgreSQL services
