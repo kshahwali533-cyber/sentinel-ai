@@ -284,14 +284,15 @@ jobs:
           const redirectBlock = fs.readFileSync("api/_lib/safe-fetch.js", "utf8");
           const requestBlock = fs.readFileSync("api/_lib/pinned-request.js", "utf8");
 
-          if (!source.includes("createPinnedRequest()") ||
+          if (!source.includes("createPinnedRequestImpl = createPinnedRequest") ||
+              !source.includes("createPinnedRequestImpl()") ||
               !requestBlock.includes("createPinnedRequest") ||
               !redirectBlock.includes("createSafeFetch")) {
             throw new Error("Scanner transport or safe redirect module is missing.");
           }
 
           for (const [description, condition] of [
-            ["scanner must use the pinned native HTTP transport", requestBlock.includes("transport.request(") && source.includes("createPinnedRequest()")],
+            ["scanner must use the pinned native HTTP transport", requestBlock.includes("transport.request(") && source.includes("createPinnedRequestImpl()")],
             ["transport must use only the validated pinned DNS address", requestBlock.includes("lookup: createPinnedLookup(hostname, pinned)")],
             ["each redirect hop must validate its current destination", redirectBlock.includes("validateTargetURL(currentURL)")],
             ["redirect responses must be handled explicitly", redirectBlock.includes("response.status >= 300") && redirectBlock.includes("response.status < 400")],
