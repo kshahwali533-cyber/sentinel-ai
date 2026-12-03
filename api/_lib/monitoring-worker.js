@@ -1,3 +1,4 @@
+import { deliverMonitoringWebhook } from "./monitoring-notifications.js";
 import {
   buildMonitoringAlert,
   fetchMonitoringScan,
@@ -10,9 +11,12 @@ export async function processMonitoringQueue({
   waitImpl,
   origin,
   secret,
+  webhookUrl,
+  webhookSecret,
+  deliverWebhook = deliverMonitoringWebhook,
   now = () => new Date()
 }) {
-  const summary = { claimed: 0, succeeded: 0, failed: 0, alerts: 0, retries: 0, persistenceFailures: 0 };
+  const summary = { claimed: 0, succeeded: 0, failed: 0, alerts: 0, notificationsSent: 0, notificationFailures: 0, retries: 0, persistenceFailures: 0 };
   const { data, error } = await supabaseAdmin.rpc("claim_due_monitoring_sites", { p_limit: 3 });
   if (error) throw error;
 
@@ -58,6 +62,30 @@ export async function processMonitoringQueue({
           .insert({ site_id: site.site_id, user_id: site.owner_id, run_id: runId, ...alert });
         if (alertError) throw alertError;
         summary.alerts += 1;
+
+        if (webhookUrl) {
+          try {
+            await deliverWebhook({
+              webhookUrl,
+              webhookSecret,
+              payload: {
+                event: "monitoring.alert",
+                alert_type: alert.alert_type,
+                severity: alert.severity,
+                title: alert.title,
+                message: alert.message,
+                site_id: site.site_id,
+                run_id: runId,
+                occurred_at: timestamp
+              }
+            });
+            summary.notificationsSent += 1;
+          } catch (deliveryError) {
+            summary.notificationFailures += 1;
+            console.error("Monitoring alert webhook delivery failed:", site.site_id,
+              deliveryError?.message || "MONITORING_WEBHOOK_FAILED");
+          }
+        }
       }
 
       const { error: updateSiteError } = await supabaseAdmin.from("monitoring_sites")
