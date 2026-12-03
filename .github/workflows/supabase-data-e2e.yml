@@ -48,22 +48,38 @@ jobs:
           import re
           path = Path("supabase/config.toml")
           content = path.read_text()
-          match = re.search(r"(?ms)^\[auth\.email\]\n(.*?)(?=^\[|\Z)", content)
+          match = re.search(r"(?ms)^\\[auth\\.email\\]\\n(.*?)(?=^\\[|\\Z)", content)
           if match:
               section = match.group(1)
-              if re.search(r"(?m)^enable_confirmations\s*=", section):
-                  section = re.sub(r"(?m)^enable_confirmations\s*=.*$", "enable_confirmations = false", section)
+              if re.search(r"(?m)^enable_confirmations\\s*=", section):
+                  section = re.sub(r"(?m)^enable_confirmations\\s*=.*$", "enable_confirmations = false", section)
               else:
-                  section += "enable_confirmations = false\n"
+                  section += "enable_confirmations = false\\n"
               content = content[:match.start(1)] + section + content[match.end(1):]
           else:
-              content += "\n[auth.email]\nenable_confirmations = false\n"
+              content += "\\n[auth.email]\\nenable_confirmations = false\\n"
           path.write_text(content)
           PY
 
       - name: Start disposable Auth and PostgreSQL services
         working-directory: /tmp/sentinel-data-e2e
-        run: $GITHUB_WORKSPACE/node_modules/.bin/supabase start -x studio -x imgproxy -x edge-runtime -x logflare -x vector -x realtime -x storage-api -x postgres-meta -x supavisor
+        run: |
+          set -euo pipefail
+          startup_log=/tmp/sentinel-supabase-start.log
+          if ! $GITHUB_WORKSPACE/node_modules/.bin/supabase start -x studio -x imgproxy -x edge-runtime -x logflare -x vector -x realtime -x storage-api -x postgres-meta -x supavisor >"$startup_log" 2>&1; then
+            python3 - "$startup_log" <<'PY'
+          from pathlib import Path
+          import re
+          import sys
+
+          output = Path(sys.argv[1]).read_text(errors="replace")
+          output = re.sub(r"sb_(?:secret|publishable)_[A-Za-z0-9_-]+", "[REDACTED_SUPABASE_KEY]", output)
+          output = re.sub(r"eyJ[A-Za-z0-9_-]{20,}\\.[A-Za-z0-9_-]{20,}\\.[A-Za-z0-9_-]{10,}", "[REDACTED_JWT]", output)
+          output = re.sub(r"(postgres(?:ql)?://[^:/\\s]+:)[^@\\s/]+(@)", r"\\1[REDACTED]\\2", output, flags=re.I)
+          print("\\n".join(output.splitlines()[-40:]))
+          PY
+            exit 1
+          fi
 
       - name: Export local-only credentials and bootstrap test schema
         working-directory: /tmp/sentinel-data-e2e
