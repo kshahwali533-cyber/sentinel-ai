@@ -801,6 +801,7 @@ async function saveScanToSupabase(scan) {
 
     await loadSupabaseHistory();
     await loadAnalyticsDashboard();
+    await loadUsageSummary();
 
 
   } catch (error) {
@@ -2334,6 +2335,7 @@ async function askSecurityMentor(index) {
     }
 
 trackSentinelEvent("ai_mentor_used");
+    void loadUsageSummary();
     const assistant =
       data.assistant;
     const mentorFallbackReasons = {
@@ -2671,6 +2673,7 @@ async function generateProfessionalReport(button) {
     const reportUrl = URL.createObjectURL(reportBlob);
 
     trackSentinelEvent("report_generated");
+    void loadUsageSummary();
     window.location.assign(reportUrl);
 
   } catch (error) {
