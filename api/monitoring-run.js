@@ -44,6 +44,8 @@ export function createMonitoringWorkerHandler({
         waitImpl,
         origin: appOrigin(req),
         secret,
+        webhookUrl: env.MONITORING_ALERT_WEBHOOK_URL,
+        webhookSecret: env.MONITORING_ALERT_WEBHOOK_SECRET,
         ...(typeof now === "function" ? { now } : {})
       });
       const { persistenceFailures, ...publicSummary } = summary;
