@@ -5,7 +5,9 @@ import { createClient } from "@supabase/supabase-js";
 import { processMonitoringQueue } from "../api/_lib/monitoring-worker.js";
 import { getMonitoringDashboardData } from "../api/_lib/monitoring-dashboard.js";
 
-test("isolated Supabase persists monitoring alerts and keeps dashboards owner-scoped", async () => {
+test("isolated Supabase persists monitoring alerts and keeps dashboards owner-scoped", {
+  skip: !process.env.SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY
+}, async () => {
   const url = process.env.SUPABASE_URL;
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
   assert.ok(url, "local Supabase URL is required");
