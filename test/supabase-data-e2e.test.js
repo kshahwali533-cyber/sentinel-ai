@@ -218,6 +218,55 @@ test("isolated Supabase persists scan history and enforces account ownership for
       .select("is_read").eq("id", alertId).single();
     assert.ifError(persistedRead.error);
     assert.equal(persistedRead.data.is_read, true, "mark_read must persist in the isolated database");
+
+    // Exercise report generation and the built-in AI Mentor fallback against
+    // the disposable local Supabase instance; never call an external AI provider.
+    const { default: reportHandler } = await import("../api/report.js");
+    const reportResult = await invokeMonitoring(reportHandler, "POST", first.token, {
+      website: "https://owned-e2e.example",
+      securityScore: 88,
+      riskLevel: "Low",
+      scanId: "isolated-e2e-report-1",
+      checks: [{ name: "HSTS", status: "PASS", message: "HSTS is present." }]
+    });
+    assert.equal(reportResult.statusCode, 200);
+    assert.equal(reportResult.payload.success, true);
+    assert.equal(reportResult.payload.report.website, "https://owned-e2e.example");
+
+    const originalOpenAIKey = process.env.OPENAI_API_KEY;
+    process.env.OPENAI_API_KEY = "";
+    let mentorResult;
+    try {
+      const { default: assistantHandler } = await import("../api/assistant.js");
+      mentorResult = await invokeMonitoring(assistantHandler, "POST", first.token, {
+        finding: "HSTS",
+        severity: "Medium",
+        website: "https://owned-e2e.example",
+        status: "WARNING",
+        message: "HSTS header is missing.",
+        fix: "Configure Strict-Transport-Security."
+      });
+    } finally {
+      if (originalOpenAIKey === undefined) delete process.env.OPENAI_API_KEY;
+      else process.env.OPENAI_API_KEY = originalOpenAIKey;
+    }
+    assert.equal(mentorResult.statusCode, 200);
+    assert.equal(mentorResult.payload.aiPowered, false, "E2E must use the built-in fallback and never external AI");
+    assert.ok(mentorResult.payload.assistant?.explanation);
+
+    const usageEvents = await admin.from("usage_events")
+      .select("event_type,resource_host,metadata")
+      .eq("user_id", first.user.id)
+      .in("event_type", ["report.generated", "mentor.used"]);
+    assert.ifError(usageEvents.error);
+    assert.deepEqual(new Set(usageEvents.data.map((event) => event.event_type)), new Set(["report.generated", "mentor.used"]));
+    assert.ok(usageEvents.data.every((event) => event.resource_host === "owned-e2e.example"));
+
+    const otherUsageEvents = await second.client.from("usage_events")
+      .select("id").eq("user_id", first.user.id);
+    assert.ifError(otherUsageEvents.error);
+    assert.equal(otherUsageEvents.data.length, 0, "another account must not read the owner's usage events");
+
   } finally {
     if (siteId) await admin.from("monitoring_sites").delete().eq("id", siteId);
     await admin.auth.admin.deleteUser(first.user.id);
