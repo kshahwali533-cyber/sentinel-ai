@@ -9,9 +9,9 @@ const publishableKey = process.env.SUPABASE_PUBLISHABLE_KEY;
 const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 const hasLocalCredentials = Boolean(url && publishableKey && serviceRoleKey);
 
-const admin = createClient(url, serviceRoleKey, {
+const admin = hasLocalCredentials ? createClient(url, serviceRoleKey, {
   auth: { autoRefreshToken: false, persistSession: false }
-});
+}) : null;
 const publicClient = () => createClient(url, publishableKey, {
   auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false }
 });
