@@ -1,6 +1,6 @@
 # AI Agent Security — first implementation slice
 
-Status: **Static assessment engine and API implemented; UI and runtime verification remain open.**
+Status: **Static assessment engine, API, and browser UI implemented on PR #116; full runtime/source inspection and production verification remain out of scope.**
 
 ## Scope
 
@@ -43,7 +43,7 @@ Missing or non-boolean declarations are treated as **unknown**, never as a disab
 
 ## Important limitations
 
-This is a static configuration review, not a runtime agent monitor, source-code audit, penetration test, or guarantee of security. The UI, authenticated storage, policy enforcement hooks, and end-to-end tests against a dedicated isolated environment are separate work items.
+This is a static configuration review, not a runtime agent monitor, source-code audit, penetration test, or guarantee of security. The UI submits an explicit capability/control inventory and displays findings without storing the submitted configuration. The feature is stateless and works in protected Preview. It does not enforce agent policies or monitor runtime behavior; these require separate integrations and authorization.
 
 ## Tests
 
@@ -53,3 +53,12 @@ This is a static configuration review, not a runtime agent monitor, source-code 
 - refusal of non-object payloads;
 - HTTP method, payload-size, cache, and response-header behavior;
 - no interpretation or execution of untrusted prompt text.
+
+## Current implementation on PR #116
+
+- The browser UI has seven capability declarations and eight safeguard declarations.
+- Every field starts as **Not assessed**. Unknown values remain unknown and do not produce a Low risk result.
+- The browser calls the existing `POST /api/assistant` route with `action: "agent_security_assessment"`; no extra serverless function is added.
+- The endpoint is deterministic, does not call the AI provider, does not execute tools, and does not persist the submitted configuration.
+- Output is no-store and escapes all displayed assessment text.
+- The assessment is a first-pass inventory, not a guarantee or replacement for code review, runtime testing, or policy enforcement.
