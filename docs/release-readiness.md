@@ -256,3 +256,24 @@ Exact PR #109 head: `a2e16afc35dbbd5679a55c18afa5fbb40ffcf841`.
 - Still open: authenticated interactive browser testing of the protected hosted Preview; full scan-history/report/AI account-data integration; a real owned-domain verification proof; real alert event/delivery proof; verified export/checksum/off-site backup and isolated restore; and Supabase Free-plan leaked-password protection risk acceptance/compensating controls.
 - Do not fabricate a monitoring alert or induce a Production regression. Do not bypass Preview protection, buy a domain, upgrade a paid plan, change live Supabase, merge to `main`, deploy to Production, or delete resources to close these gates.
 
+
+
+## Authoritative release-gate reconciliation — 2026-12-06
+
+Exact PR #109 head checked: `8ffb314e31bab32cc05e77582a2b0d7ac4b45fe6`. All six required workflows on this exact head completed successfully: Main Security Hardening, Security API checks, Research Scope Gate, CodeQL, Preview browser/mobile audit, and isolated Supabase Auth/monitoring/usage API E2E. The matching Vercel Preview is READY; Production remains on `main`.
+
+### Migration ledger correction
+
+A fresh read-only `list_migrations` check of the Production Supabase project returned 21 migrations. The live version is `20261125121456` (`enable_rls_private_scan_usage_reservations`). The PR branch contains `20261124120500_sentinel_scan_usage_reservations_rls.sql`; that version is **not** in the live ledger. The live Security Advisor and earlier catalog verification confirm the private table already has RLS enabled, no client table grants/policies, and the expected fail-closed design.
+
+Therefore the older statements in this document saying the candidate's `20261124120500` migration is already recorded live are incorrect and superseded by this check. Do not run `supabase db push` or apply this candidate migration to Production as part of release. The SQL statement is idempotent, but recording a second migration version for the same already-enabled table would create avoidable migration-history drift. Resolve the repository migration/ledger alignment in a separately reviewed migration-history change; no live SQL was run.
+
+### Webhook and backup evidence
+
+- Webhook code validates HTTPS destinations, rejects any DNS answer that is not public, pins the connection to the validated address, does not follow redirects, and treats non-2xx responses as delivery failures. Its unit test stubs the transport; it does **not** prove delivery to a real customer endpoint. No endpoint or secret is configured.
+- Backup artifact checksum validation is covered by automated tests. The runbook explicitly records that no Production export, encrypted off-site copy, or isolated restore has occurred. This remains an operational release gate; never export Production data into Git or chat.
+- Supabase Free still reports leaked-password protection disabled. This is a known plan limitation, not a setting changed by this candidate.
+
+### Current release decision
+
+PR #109 remains Draft and unmerged. No Production deployment, live Supabase schema/data/Auth-setting change, DNS/domain change, external webhook delivery, or resource deletion was performed. Keep the candidate in Preview until the migration history is reconciled and remaining operational gates are completed or explicitly risk-accepted by the owner. Passing CI does not close those gates.
