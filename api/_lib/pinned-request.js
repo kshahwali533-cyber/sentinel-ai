@@ -113,7 +113,11 @@ export function createPinnedRequest({
         }
       });
 
-      request.end();
+      if (options.body !== undefined && options.body !== null) {
+        request.end(options.body);
+      } else {
+        request.end();
+      }
     });
   };
 }
