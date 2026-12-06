@@ -1,12 +1,13 @@
 # Sentinel AI Release Readiness
 
-Status: **Reconciled release candidate; NOT yet approved for Production rollout.**
+Status: **Production baseline is healthy; global release is NOT yet approved.**
 
-Candidate PR: #109 (draft, base `main`; GitHub currently reports mergeable)
-Candidate branch: `reconcile/release-candidate-2026-11-27`
-Latest verified Preview candidate checkpoint: `a2e16afc35dbbd5679a55c18afa5fbb40ffcf841` (2026-11-29); Vercel deployment `dpl_3hGtgUjxBHR7w13Dh1DWmk14CFWh` is READY.
-Latest documentation-only candidate checkpoint: the current PR #109 head; use the PR's exact commit and attached status checks for traceability.
-Current known-good Production deployment to preserve for rollback: `dpl_9eJzwsTPcCLcVLWJNXXHS7nge9ae` (Production target, `main`, commit `e8c0ae65d7b9f79291b3e2cdfb890af6b3ebd401`).
+Current Production main: `f49de80cd954714b1c77986a39914d85c57f2245` (PR #115 merge).
+Current known-good Production deployment: `dpl_7WYckCrUaDSKhnpQcn5T3oeeA7TM` (READY; aliased to `https://project-3jyda.vercel.app/`).
+Current isolated account-data/monitoring E2E work: PR #116, branch `test/port-account-monitoring-e2e-main-20261207`, head `2b870adf932662d5d00a9c9359746f6f4a1e7c46`; remains Draft and unmerged.
+All seven CI workflows on PR #116 head passed: Main Security Hardening, Security API checks, Research Scope Gate, CodeQL, Preview browser/mobile audit, isolated Supabase Auth E2E, and isolated Supabase account-data/alert E2E.
+The account-data E2E passed against a disposable local Supabase stack and verified scan-history persistence, account ownership isolation, monitoring dashboard visibility, alert creation/isolation, and mark-read persistence. This is isolated test evidence, not a live Production write or external notification-delivery test.
+PR #116 is not merged; Production and live Supabase remain unchanged by this test work.
 
 ## Included development work
 
@@ -37,6 +38,19 @@ For the reconciled PR #109 code checkpoint `79aad9eca09fac82ccf46c70121556b95c69
 The monitoring tests use fake database and scan clients. They prove simulated worker control flow and failure isolation, not a live Supabase/customer-domain scan or real alert delivery.
 
 The Security API job applies the candidate private-table RLS migration to its disposable CI PostgreSQL service. It has **not** been applied to live Supabase.
+
+## Current release gate reconciliation — 2026-12-07
+
+- [x] **Isolated Auth workflow:** signup, sign-in, sign-out, recovery, and password update passed on PR #116 head `2b870adf932662d5d00a9c9359746f6f4a1e7c46`.
+- [x] **Isolated account-data and in-app alert workflow:** one disposable local Supabase E2E test passed. It verifies two-account scan-history isolation, monitoring dashboard ownership, worker scan persistence, risk-change alert creation, cross-account alert denial, and owner mark-read persistence.
+- [ ] **Reports and AI/account-data E2E:** the above workflow does not yet prove report generation/download or authenticated AI Mentor usage and account usage-event persistence end to end.
+- [ ] **External alert delivery:** no verified webhook/email destination and secret are configured. In-app alert persistence is tested; actual external delivery is not.
+- [ ] **Hosted protected Preview interactive browser test:** local browser/mobile audit passes; hosted SSO-protected interactive session remains unverified.
+- [ ] **Domain ownership proof with a controlled domain:** unit logic is tested; a full proof flow on a controlled real domain remains unverified.
+- [ ] **Supabase Free-plan Auth protection gap:** leaked-password protection remains unavailable on the current tier; document compensating controls and obtain explicit risk acceptance or separate approval for an eligible paid plan.
+- [ ] **Backup and restore:** actual export, checksum, encrypted off-site copy, and isolated restore remain unverified.
+- [ ] **Production SMTP/email delivery:** Auth settings report email enabled, but delivery to a real inbox has not been verified.
+- [ ] **Cross-browser/real-device verification:** automated local desktop/tablet/mobile checks pass; broader hosted and real-device coverage remains open.
 
 ## Remaining release blockers
 
