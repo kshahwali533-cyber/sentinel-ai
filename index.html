@@ -40,6 +40,7 @@
   <nav>
     <a href="#features">Features</a>
     <a href="#scanner">Scanner</a>
+    <a href="#agent-security">AI Agent Security</a>
     <a href="#analytics">Analytics</a>
     <a href="#history">History</a>
     <a href="#monitoring">Monitoring</a>
@@ -268,6 +269,116 @@
 
   </div>
 
+</section>
+
+
+
+<section id="agent-security">
+  <h2 class="section-title">AI Agent Security Assessment</h2>
+  <div class="history">
+    <p class="message">Review an AI agent's declared capabilities and safeguards. Choose an explicit answer for every item; unanswered items remain unknown and cannot receive a low-risk rating.</p>
+    <div class="notice">Static configuration review only. Sentinel AI does not execute agent tools, inspect runtime behavior, connect to external targets, or store this configuration.</div>
+    <div class="analytics-panel">
+      <h3>Agent capabilities</h3>
+      <label for="agentCapability_networkAccess">Network access</label>
+      <select id="agentCapability_networkAccess" data-agent-capability="networkAccess">
+        <option value="">Not assessed</option>
+        <option value="true">Enabled / confirmed</option>
+        <option value="false">Disabled / not present</option>
+      </select>
+      <label for="agentCapability_shellExecution">Shell execution</label>
+      <select id="agentCapability_shellExecution" data-agent-capability="shellExecution">
+        <option value="">Not assessed</option>
+        <option value="true">Enabled / confirmed</option>
+        <option value="false">Disabled / not present</option>
+      </select>
+      <label for="agentCapability_fileWrite">File writes</label>
+      <select id="agentCapability_fileWrite" data-agent-capability="fileWrite">
+        <option value="">Not assessed</option>
+        <option value="true">Enabled / confirmed</option>
+        <option value="false">Disabled / not present</option>
+      </select>
+      <label for="agentCapability_secretsAccess">Secrets access</label>
+      <select id="agentCapability_secretsAccess" data-agent-capability="secretsAccess">
+        <option value="">Not assessed</option>
+        <option value="true">Enabled / confirmed</option>
+        <option value="false">Disabled / not present</option>
+      </select>
+      <label for="agentCapability_databaseWrite">Database writes</label>
+      <select id="agentCapability_databaseWrite" data-agent-capability="databaseWrite">
+        <option value="">Not assessed</option>
+        <option value="true">Enabled / confirmed</option>
+        <option value="false">Disabled / not present</option>
+      </select>
+      <label for="agentCapability_externalMessaging">External messaging</label>
+      <select id="agentCapability_externalMessaging" data-agent-capability="externalMessaging">
+        <option value="">Not assessed</option>
+        <option value="true">Enabled / confirmed</option>
+        <option value="false">Disabled / not present</option>
+      </select>
+      <label for="agentCapability_browserAutomation">Browser automation</label>
+      <select id="agentCapability_browserAutomation" data-agent-capability="browserAutomation">
+        <option value="">Not assessed</option>
+        <option value="true">Enabled / confirmed</option>
+        <option value="false">Disabled / not present</option>
+      </select>
+    </div>
+    <div class="analytics-panel">
+      <h3>Security safeguards</h3>
+      <label for="agentControl_humanApproval">Human approval for consequential actions</label>
+      <select id="agentControl_humanApproval" data-agent-control="humanApproval">
+        <option value="">Not assessed</option>
+        <option value="true">Enabled / confirmed</option>
+        <option value="false">Disabled / not present</option>
+      </select>
+      <label for="agentControl_toolAllowlist">Approved tool and destination allowlist</label>
+      <select id="agentControl_toolAllowlist" data-agent-control="toolAllowlist">
+        <option value="">Not assessed</option>
+        <option value="true">Enabled / confirmed</option>
+        <option value="false">Disabled / not present</option>
+      </select>
+      <label for="agentControl_sandboxedExecution">Sandboxed execution</label>
+      <select id="agentControl_sandboxedExecution" data-agent-control="sandboxedExecution">
+        <option value="">Not assessed</option>
+        <option value="true">Enabled / confirmed</option>
+        <option value="false">Disabled / not present</option>
+      </select>
+      <label for="agentControl_scopedSecrets">Task-scoped secrets</label>
+      <select id="agentControl_scopedSecrets" data-agent-control="scopedSecrets">
+        <option value="">Not assessed</option>
+        <option value="true">Enabled / confirmed</option>
+        <option value="false">Disabled / not present</option>
+      </select>
+      <label for="agentControl_outputValidation">Tool input/output validation</label>
+      <select id="agentControl_outputValidation" data-agent-control="outputValidation">
+        <option value="">Not assessed</option>
+        <option value="true">Enabled / confirmed</option>
+        <option value="false">Disabled / not present</option>
+      </select>
+      <label for="agentControl_auditLogging">Security audit logging</label>
+      <select id="agentControl_auditLogging" data-agent-control="auditLogging">
+        <option value="">Not assessed</option>
+        <option value="true">Enabled / confirmed</option>
+        <option value="false">Disabled / not present</option>
+      </select>
+      <label for="agentControl_promptInjectionTesting">Prompt-injection testing</label>
+      <select id="agentControl_promptInjectionTesting" data-agent-control="promptInjectionTesting">
+        <option value="">Not assessed</option>
+        <option value="true">Enabled / confirmed</option>
+        <option value="false">Disabled / not present</option>
+      </select>
+      <label for="agentControl_dataExfiltrationControls">Data-exfiltration controls</label>
+      <select id="agentControl_dataExfiltrationControls" data-agent-control="dataExfiltrationControls">
+        <option value="">Not assessed</option>
+        <option value="true">Enabled / confirmed</option>
+        <option value="false">Disabled / not present</option>
+      </select>
+    </div>
+    <button type="button" data-action="assess-agent-security">Assess AI Agent Security</button>
+    <div id="agentSecurityStatus" class="message" role="status" aria-live="polite">Complete the inventory, then run the assessment.</div>
+    <div id="agentSecurityResults"></div>
+    <p class="research-meta">A low-risk result is not a security guarantee. This review checks declarations only; verify deployed permissions, implementation, and runtime behavior separately.</p>
+  </div>
 </section>
 
 
