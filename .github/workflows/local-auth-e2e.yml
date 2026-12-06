@@ -39,6 +39,7 @@ jobs:
           mkdir -p /tmp/sentinel-auth-e2e
           cd /tmp/sentinel-auth-e2e
           $GITHUB_WORKSPACE/node_modules/.bin/supabase init
+          cp -R "$GITHUB_WORKSPACE/supabase/migrations/." supabase/migrations/
           sed -i 's|http://localhost:3000|http://127.0.0.1:4173|g' supabase/config.toml
           python3 - <<'PY'
           from pathlib import Path
@@ -62,6 +63,10 @@ jobs:
         working-directory: /tmp/sentinel-auth-e2e
         run: $GITHUB_WORKSPACE/node_modules/.bin/supabase start -x studio -x imgproxy -x edge-runtime -x logflare -x vector -x realtime -x storage-api -x postgres-meta -x supavisor
 
+      - name: Apply repository migrations to isolated local Supabase
+        working-directory: /tmp/sentinel-auth-e2e
+        run: $GITHUB_WORKSPACE/node_modules/.bin/supabase db reset --local
+
       - name: Export isolated local Supabase connection values
         working-directory: /tmp/sentinel-auth-e2e
         run: |
@@ -72,6 +77,7 @@ jobs:
           {
             echo "SUPABASE_URL=$API_URL"
             echo "SUPABASE_PUBLISHABLE_KEY=$ANON_KEY"
+            echo "SUPABASE_SERVICE_ROLE_KEY=$SERVICE_ROLE_KEY"
             echo "MAILPIT_URL=http://127.0.0.1:54324"
             echo "BASE_URL=http://127.0.0.1:4173"
           } >> "$GITHUB_ENV"
@@ -95,6 +101,9 @@ jobs:
 
       - name: Run real signup, login, logout, recovery email, and password update
         run: npx playwright test .github/e2e/auth-local-supabase.spec.js --reporter=line
+
+      - name: Run real monitoring alert persistence and owner-isolation E2E
+        run: node --test test/monitoring-supabase-e2e.test.js
 
       - name: Stop isolated local Supabase stack
         if: always()
