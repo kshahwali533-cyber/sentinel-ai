@@ -1,4 +1,9 @@
 {
+  "functions": {
+    "api/monitoring-run.js": {
+      "maxDuration": 300
+    }
+  },
   "headers": [
     {
       "source": "/(.*)",
@@ -38,42 +43,19 @@
       ]
     }
   ],
-  "functions": {
-    "api/monitoring-run.js": {
-      "maxDuration": 300
-    }
-  },
-  "routes": [
-    {
-      "src": "^/\\.well-known/security\\.txt$",
-      "methods": [
-        "GET"
-      ],
-      "dest": "/api/scan?canonical_asset=security"
-    },
-    {
-      "src": "^/robots\\.txt$",
-      "methods": [
-        "GET"
-      ],
-      "dest": "/api/scan?canonical_asset=robots"
-    },
-    {
-      "src": "^/sitemap\\.xml$",
-      "methods": [
-        "GET"
-      ],
-      "dest": "/api/scan?canonical_asset=sitemap"
-    },
-    {
-      "src": "^/api/research-scope-check$",
-      "dest": "/api/research?__action=check_scope"
-    },
-    {
-      "handle": "filesystem"
-    }
-  ],
   "rewrites": [
+    {
+      "source": "/.well-known/security.txt",
+      "destination": "/api/scan?canonical_asset=security"
+    },
+    {
+      "source": "/robots.txt",
+      "destination": "/api/scan?canonical_asset=robots"
+    },
+    {
+      "source": "/sitemap.xml",
+      "destination": "/api/scan?canonical_asset=sitemap"
+    },
     {
       "source": "/api/research-scope-check",
       "destination": "/api/research?__action=check_scope"
