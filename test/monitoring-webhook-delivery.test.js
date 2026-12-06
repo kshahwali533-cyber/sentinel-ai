@@ -9,7 +9,7 @@ const payload = {
   title: "Website security posture changed"
 };
 
-test("sends the signed webhook payload through the pinned HTTPS transport", async () => {
+test("sends the bearer-authenticated webhook payload through the pinned HTTPS transport", async () => {
   let request;
   const result = await deliverMonitoringWebhook({
     webhookUrl: "https://hooks.customer.example.com/sentinel",
