@@ -109,6 +109,9 @@ jobs:
       - name: Run authenticated account usage API against real local Supabase data
         run: node --test test/usage-supabase-e2e.test.js
 
+      - name: Run authenticated report API against real local Supabase data
+        run: node --test test/report-supabase-e2e.test.js
+
       - name: Stop isolated local Supabase stack
         if: always()
         working-directory: /tmp/sentinel-auth-e2e
