@@ -112,6 +112,9 @@ jobs:
       - name: Run authenticated report API against real local Supabase data
         run: node --test test/report-supabase-e2e.test.js
 
+      - name: Run team workspace membership, invitation, role, and policy E2E
+        run: node --test test/organizations-supabase-e2e.test.js
+
       - name: Stop isolated local Supabase stack
         if: always()
         working-directory: /tmp/sentinel-auth-e2e
