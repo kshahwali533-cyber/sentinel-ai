@@ -143,3 +143,23 @@ $function$;
 
 revoke all on function public.claim_due_monitoring_sites(integer) from public, anon, authenticated;
 grant execute on function public.claim_due_monitoring_sites(integer) to service_role;
+
+
+-- Account usage event schema used by authenticated report and AI Mentor E2E.
+create table public.usage_events (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  event_type text not null check (event_type in ('scan.completed','report.generated','mentor.used')),
+  units smallint not null default 1 check (units between 1 and 100),
+  resource_host text check (resource_host is null or char_length(resource_host) <= 253),
+  metadata jsonb not null default '{}'::jsonb,
+  occurred_at timestamptz not null default now()
+);
+create index usage_events_user_time_idx on public.usage_events(user_id, occurred_at desc);
+alter table public.usage_events enable row level security;
+revoke all on public.usage_events from anon, authenticated;
+grant select on public.usage_events to authenticated;
+grant all on public.usage_events to service_role;
+create policy "Users can view own usage events"
+  on public.usage_events for select to authenticated
+  using ((select auth.uid()) = user_id);
