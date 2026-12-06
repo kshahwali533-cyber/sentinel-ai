@@ -41,6 +41,15 @@
           "value": "same-origin"
         }
       ]
+    },
+    {
+      "source": "/__sentinel-supabase/:path*",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-store"
+        }
+      ]
     }
   ],
   "rewrites": [
@@ -59,6 +68,10 @@
     {
       "source": "/api/research-scope-check",
       "destination": "/api/research?__action=check_scope"
+    },
+    {
+      "source": "/__sentinel-supabase/:path*",
+      "destination": "https://vceqmqwszvisvxxbgbfs.supabase.co/:path*"
     }
   ]
 }
