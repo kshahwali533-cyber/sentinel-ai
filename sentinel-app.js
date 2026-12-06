@@ -17,11 +17,48 @@ const SUPABASE_PUBLISHABLE_KEY =
   "sb_publishable_t4A5zMUDFmPY4Q7bJA0tBA_nrCfe2RC"
 ;
 
+function createSameOriginSupabaseFetch() {
+  const supabaseOrigin = new URL(SUPABASE_URL).origin;
+  const proxyPrefix = `${window.location.origin}/__sentinel-supabase`;
+  const isLocalDevelopmentHost =
+    window.location.hostname === "localhost" ||
+    window.location.hostname === "127.0.0.1" ||
+    window.location.hostname === "::1";
+
+  return (input, init) => {
+    const inputUrl = input instanceof Request ? input.url : String(input);
+    let requestUrl;
+
+    try {
+      requestUrl = new URL(inputUrl, window.location.origin);
+    } catch {
+      return window.fetch(input, init);
+    }
+
+    if (isLocalDevelopmentHost || requestUrl.origin !== supabaseOrigin) {
+      return window.fetch(input, init);
+    }
+
+    const proxiedUrl =
+      `${proxyPrefix}${requestUrl.pathname}${requestUrl.search}`;
+
+    if (input instanceof Request) {
+      return window.fetch(new Request(proxiedUrl, input), init);
+    }
+
+    return window.fetch(proxiedUrl, init);
+  };
+}
 
 const supabaseClient =
   window.supabase.createClient(
     SUPABASE_URL,
-    SUPABASE_PUBLISHABLE_KEY
+    SUPABASE_PUBLISHABLE_KEY,
+    {
+      global: {
+        fetch: createSameOriginSupabaseFetch()
+      }
+    }
   );
 
 if (IS_PREVIEW_SAFE_MODE) {
