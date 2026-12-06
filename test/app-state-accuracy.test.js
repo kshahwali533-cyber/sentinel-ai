@@ -50,3 +50,15 @@ test("AI Agent Security assessment is stateless and available in protected Previ
   assert.match(app, /data\.assessmentStatus === "complete"/);
   assert.match(app, /button\.dataset\.action === "assess-agent-security"/);
 });
+
+
+test("public page positions Sentinel AI as a cyber defense platform without claiming a public bug bounty", () => {
+  assert.match(page, /<title>Sentinel AI \| Cyber Defense Platform<\/title>/);
+  assert.match(page, /AI-Powered Cyber Defense Platform/);
+  assert.match(page, /Continuous Monitoring/);
+  assert.match(page, /Vulnerability Intelligence/);
+  assert.match(page, /AI Agent Security/);
+  assert.match(page, /Controlled Research Workspace/);
+  assert.match(page, /Team Workspaces/);
+  assert.match(page, /not a public bug-bounty program/i);
+});
