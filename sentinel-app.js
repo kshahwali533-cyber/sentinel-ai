@@ -183,7 +183,7 @@ async function updateAuthUI() {
     }
 
     document.querySelectorAll("button[data-action]").forEach((button) => {
-      if (button.dataset.action === "run-security-scan" || button.dataset.action === "toggle-password") {
+      if (button.dataset.action === "run-security-scan" || button.dataset.action === "toggle-password" || button.dataset.action === "assess-agent-security") {
         return;
       }
       button.disabled = true;
@@ -4382,6 +4382,79 @@ async function revokeOrganizationInvitation(organizationId, invitationId) {
   }
 }
 
+
+
+/* =========================
+   AI AGENT SECURITY REVIEW
+========================= */
+
+async function assessAgentSecurityFromForm() {
+  const status = document.getElementById("agentSecurityStatus");
+  const results = document.getElementById("agentSecurityResults");
+  if (!status || !results) return;
+
+  const readGroup = (selector) => Object.fromEntries(
+    [...document.querySelectorAll(selector)].map((control) => [
+      control.dataset[selector.includes("capability") ? "agentCapability" : "agentControl"],
+      control.value === "" ? null : control.value === "true"
+    ])
+  );
+
+  const assessment = {
+    capabilities: readGroup("select[data-agent-capability]"),
+    controls: readGroup("select[data-agent-control]")
+  };
+
+  status.className = "notice";
+  status.textContent = "Reviewing the declared capabilities and safeguards…";
+  results.innerHTML = "";
+
+  try {
+    const response = await fetch("/api/assistant", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "agent_security_assessment", assessment })
+    });
+    const data = await response.json().catch(() => null);
+    if (!response.ok || !data?.valid) {
+      throw new Error(data?.error || "Agent security assessment failed.");
+    }
+
+    const findings = Array.isArray(data.findings) ? data.findings : [];
+    const findingsHTML = findings.length
+      ? findings.map((finding) => `
+          <div class="monitoring-run">
+            <strong>${escapeHTML(String(finding.severity || "info").toUpperCase())} · ${escapeHTML(finding.title || "Security finding")}</strong>
+            <p>${escapeHTML(finding.evidence || "")}</p>
+            <p><strong>Recommended action:</strong> ${escapeHTML(finding.recommendation || "Review this control.")}</p>
+          </div>
+        `).join("")
+      : '<div class="success">No configuration gaps were identified in the declarations supplied.</div>';
+
+    const unknownHTML = data.unknownFields?.length
+      ? `<p class="notice">Incomplete inventory: ${escapeHTML(data.unknownFields.join(", "))}</p>`
+      : "";
+
+    results.innerHTML = `
+      <div class="analytics-panel">
+        <h3>Assessment result: ${escapeHTML(data.riskLevel || "Unknown")}</h3>
+        <p>Assessment status: ${escapeHTML(data.assessmentStatus || "unknown")}</p>
+        <p>Risk score: ${data.riskScore === null ? "Not available until all answers are confirmed" : escapeHTML(data.riskScore + "/100")}</p>
+        ${unknownHTML}
+        ${findingsHTML}
+        <h4>Limitations</h4>
+        <ul>${(data.limitations || []).map((item) => `<li>${escapeHTML(item)}</li>`).join("")}</ul>
+      </div>
+    `;
+    status.className = data.assessmentStatus === "complete" ? "success" : "notice";
+    status.textContent = data.assessmentStatus === "complete"
+      ? "Assessment complete. This is a static configuration review, not a runtime security guarantee."
+      : "Assessment incomplete. Fill in every item before interpreting the risk score.";
+  } catch (error) {
+    status.className = "error";
+    status.textContent = error?.message || "Unable to complete the assessment.";
+  }
+}
 
 /* =========================
    PAGE LOAD
