@@ -25,10 +25,11 @@ test("all delegated UI actions are represented", () => {
     assert.ok(clickCases.has(action) || action === "update-research-finding-status",
       "Missing delegated handler: " + action);
   }
-  assert.equal(declared.size, 50);
+  assert.equal(declared.size, 51);
   assert.ok(declared.has("verify-monitoring-file"));
   assert.ok(declared.has("verify-monitoring-meta"));
   assert.ok(declared.has("verify-monitoring-auto"));
+  assert.ok(declared.has("assess-agent-security"));
 });
 
 test("professional report includes safe CSV export and report data payload", () => {
