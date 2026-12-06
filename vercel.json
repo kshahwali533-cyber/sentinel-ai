@@ -4,48 +4,61 @@
       "maxDuration": 300
     }
   },
-  "routes": [
+  "headers": [
     {
-      "src": "/(.*)",
-      "headers": {
-        "X-Content-Type-Options": "nosniff",
-        "X-Frame-Options": "DENY",
-        "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
-        "Referrer-Policy": "strict-origin-when-cross-origin",
-        "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
-        "Content-Security-Policy": "default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self'; img-src 'self' data:; font-src 'self' data:; connect-src 'self' https://vceqmqwszvisvxxbgbfs.supabase.co wss://vceqmqwszvisvxxbgbfs.supabase.co https://vitals.vercel-insights.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; frame-src 'none'; manifest-src 'self'; media-src 'self'; upgrade-insecure-requests",
-        "Cross-Origin-Opener-Policy": "same-origin-allow-popups",
-        "Cross-Origin-Resource-Policy": "same-origin"
-      },
-      "continue": true
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "DENY"
+        },
+        {
+          "key": "Strict-Transport-Security",
+          "value": "max-age=31536000; includeSubDomains"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        },
+        {
+          "key": "Permissions-Policy",
+          "value": "camera=(), microphone=(), geolocation=()"
+        },
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self'; img-src 'self' data:; font-src 'self' data:; connect-src 'self' https://vceqmqwszvisvxxbgbfs.supabase.co wss://vceqmqwszvisvxxbgbfs.supabase.co https://vitals.vercel-insights.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; frame-src 'none'; manifest-src 'self'; media-src 'self'; upgrade-insecure-requests"
+        },
+        {
+          "key": "Cross-Origin-Opener-Policy",
+          "value": "same-origin-allow-popups"
+        },
+        {
+          "key": "Cross-Origin-Resource-Policy",
+          "value": "same-origin"
+        }
+      ]
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/.well-known/security.txt",
+      "destination": "/api/scan?canonical_asset=security"
     },
     {
-      "src": "^/\\.well-known/security\\.txt$",
-      "methods": [
-        "GET"
-      ],
-      "dest": "/api/scan?canonical_asset=security"
+      "source": "/robots.txt",
+      "destination": "/api/scan?canonical_asset=robots"
     },
     {
-      "src": "^/robots\\.txt$",
-      "methods": [
-        "GET"
-      ],
-      "dest": "/api/scan?canonical_asset=robots"
+      "source": "/sitemap.xml",
+      "destination": "/api/scan?canonical_asset=sitemap"
     },
     {
-      "src": "^/sitemap\\.xml$",
-      "methods": [
-        "GET"
-      ],
-      "dest": "/api/scan?canonical_asset=sitemap"
-    },
-    {
-      "src": "^/api/research-scope-check$",
-      "dest": "/api/research?__action=check_scope"
-    },
-    {
-      "handle": "filesystem"
+      "source": "/api/research-scope-check",
+      "destination": "/api/research?__action=check_scope"
     }
   ]
 }
