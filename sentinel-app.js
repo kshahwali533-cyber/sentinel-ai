@@ -801,6 +801,7 @@ async function saveScanToSupabase(scan) {
 
     await loadSupabaseHistory();
     await loadAnalyticsDashboard();
+    await loadUsageSummary();
 
 
   } catch (error) {
@@ -2334,6 +2335,7 @@ async function askSecurityMentor(index) {
     }
 
 trackSentinelEvent("ai_mentor_used");
+    void loadUsageSummary();
     const assistant =
       data.assistant;
     const mentorFallbackReasons = {
@@ -2671,6 +2673,7 @@ async function generateProfessionalReport(button) {
     const reportUrl = URL.createObjectURL(reportBlob);
 
     trackSentinelEvent("report_generated");
+    await loadUsageSummary();
     window.location.assign(reportUrl);
 
   } catch (error) {
@@ -3674,7 +3677,7 @@ async function loadAnalyticsDashboard() {
 
     status.className = analytics.total_scans ? "success" : "notice";
     status.textContent = analytics.total_scans
-      ? "Private analytics loaded from your latest " + (analytics.records_analyzed || 0) + " cloud scans."
+      ? "Private analytics loaded from your latest " + (analytics.records_analyzed || 0) + " saved cloud scans (up to 200; not limited to this month)."
       : "No cloud scans yet. Run a scan while signed in to begin your analytics history.";
   } catch (error) {
     status.className = "notice";
@@ -3954,7 +3957,7 @@ async function loadUsageSummary() {
     const result = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(result.error || "Unable to load account usage.");
     status.className = "success";
-    status.textContent = "Beta usage summary · Period starts " + monitoringDate(result.period_start);
+    status.textContent = "Beta usage summary · Current UTC month started " + monitoringDate(result.period_start);
     summary.innerHTML = `
       <div class="analytics-grid">
         <div class="analytics-card">
@@ -3974,7 +3977,7 @@ async function loadUsageSummary() {
           <strong>${escapeHTML(result.usage?.mentor_sessions ?? 0)}</strong>
         </div>
       </div>
-      <div class="notice">${escapeHTML(result.billing?.message || "Beta usage only. No billing is active.")}</div>
+      <div class="notice">${escapeHTML(result.billing?.message || "Beta usage only. No billing is active.")} Usage counters cover the current UTC calendar month only; Analytics covers your latest saved scans across dates, so these totals may differ.</div>
     `;
   } catch (error) {
     status.className = "notice";

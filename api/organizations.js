@@ -83,6 +83,7 @@ export default async function handler(req, res) {
             ? supabaseAdmin.from("organization_invitations")
                 .select("id,email,role,expires_at,created_at")
                 .eq("organization_id", org.id).is("accepted_at", null)
+                .gt("expires_at", new Date().toISOString())
                 .order("created_at", { ascending: false }).limit(20)
             : Promise.resolve({ data: [], error: null }),
           ["owner", "admin"].includes(item.role)
