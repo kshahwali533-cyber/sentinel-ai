@@ -20,6 +20,10 @@ const SUPABASE_PUBLISHABLE_KEY =
 function createSameOriginSupabaseFetch() {
   const supabaseOrigin = new URL(SUPABASE_URL).origin;
   const proxyPrefix = `${window.location.origin}/__sentinel-supabase`;
+  const isLocalDevelopmentHost =
+    window.location.hostname === "localhost" ||
+    window.location.hostname === "127.0.0.1" ||
+    window.location.hostname === "::1";
 
   return (input, init) => {
     const inputUrl = input instanceof Request ? input.url : String(input);
@@ -31,7 +35,7 @@ function createSameOriginSupabaseFetch() {
       return window.fetch(input, init);
     }
 
-    if (requestUrl.origin !== supabaseOrigin) {
+    if (isLocalDevelopmentHost || requestUrl.origin !== supabaseOrigin) {
       return window.fetch(input, init);
     }
 
