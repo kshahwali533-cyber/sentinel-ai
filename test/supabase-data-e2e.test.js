@@ -7,7 +7,7 @@ import { processMonitoringQueue } from "../api/_lib/monitoring-worker.js";
 const url = process.env.SUPABASE_URL;
 const publishableKey = process.env.SUPABASE_PUBLISHABLE_KEY;
 const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-assert.ok(url && publishableKey && serviceRoleKey, "local Supabase credentials must be present");
+const hasLocalCredentials = Boolean(url && publishableKey && serviceRoleKey);
 
 const admin = createClient(url, serviceRoleKey, {
   auth: { autoRefreshToken: false, persistSession: false }
@@ -49,7 +49,7 @@ async function invokeMonitoring(handler, method, token, body) {
   return { statusCode, payload };
 }
 
-test("isolated Supabase persists scan history and enforces account ownership for data and alerts", async () => {
+test("isolated Supabase persists scan history and enforces account ownership for data and alerts", { skip: !hasLocalCredentials }, async () => {
   const first = await createTestUser("owner");
   const second = await createTestUser("other");
   let siteId = null;
@@ -149,6 +149,8 @@ test("isolated Supabase persists scan history and enforces account ownership for
       succeeded: 1,
       failed: 0,
       alerts: 1,
+      notificationsSent: 0,
+      notificationFailures: 0,
       retries: 0,
       persistenceFailures: 0
     });
