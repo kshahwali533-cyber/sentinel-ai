@@ -2673,7 +2673,7 @@ async function generateProfessionalReport(button) {
     const reportUrl = URL.createObjectURL(reportBlob);
 
     trackSentinelEvent("report_generated");
-    void loadUsageSummary();
+    await loadUsageSummary();
     window.location.assign(reportUrl);
 
   } catch (error) {
