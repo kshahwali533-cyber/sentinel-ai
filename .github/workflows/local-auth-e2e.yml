@@ -40,6 +40,7 @@ jobs:
           cd /tmp/sentinel-auth-e2e
           $GITHUB_WORKSPACE/node_modules/.bin/supabase init
           cp -R "$GITHUB_WORKSPACE/supabase/migrations/." supabase/migrations/
+          cp "$GITHUB_WORKSPACE/test/fixtures/local-supabase-platform-baseline.sql" supabase/migrations/20261114110000_local_supabase_platform_baseline.sql
           sed -i 's|http://localhost:3000|http://127.0.0.1:4173|g' supabase/config.toml
           python3 - <<'PY'
           from pathlib import Path
