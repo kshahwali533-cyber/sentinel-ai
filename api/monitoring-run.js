@@ -1,3 +1,4 @@
+import { createGmailOAuthSender } from "./_lib/gmail-oauth-delivery.js";
 import { createSupabaseAdmin } from "./_lib/supabase-admin.js";
 import { getMonitoringAppOrigin, isValidMonitoringWorkerSecret } from "./_lib/monitoring.js";
 import { processMonitoringQueue } from "./_lib/monitoring-worker.js";
@@ -38,6 +39,10 @@ export function createMonitoringWorkerHandler({
     if (!supabaseAdmin) return res.status(503).json({ error: "Monitoring worker is not configured." });
 
     try {
+      const emailEnabled = env.SENTINEL_MONITORING_EMAIL_ENABLED === "true";
+      const emailSender = emailEnabled
+        ? createGmailOAuthSender({ env, fetchImpl })
+        : undefined;
       const summary = await processMonitoringQueue({
         supabaseAdmin,
         fetchImpl,
@@ -46,6 +51,9 @@ export function createMonitoringWorkerHandler({
         secret,
         webhookUrl: env.MONITORING_ALERT_WEBHOOK_URL,
         webhookSecret: env.MONITORING_ALERT_WEBHOOK_SECRET,
+        emailEnabled,
+        emailTo: env.SENTINEL_ALERT_EMAIL_TO,
+        emailSender,
         ...(typeof now === "function" ? { now } : {})
       });
       const { persistenceFailures, ...publicSummary } = summary;
