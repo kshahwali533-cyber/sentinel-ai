@@ -1,45 +1,43 @@
-# Gmail API OAuth email delivery — preparation
+# Gmail API OAuth email delivery
 
-Status: **Draft technical adapter and mocked unit tests only. Not connected to monitoring, not configured in Vercel, and no email has been sent.**
+Status: **Integrated into the monitoring worker behind an explicit opt-in flag. Draft-only; no Google OAuth credentials are configured, no real email has been sent, and Production is not enabled.**
 
-The intended sender is the existing project Gmail account `kshahwali533@gmail.com`. This adapter uses the Gmail API with OAuth 2.0 refresh tokens; it does not use a Gmail password or an App Password.
+The intended sender and notification recipient is the existing project Gmail account `kshahwali533@gmail.com`. The implementation uses Gmail API OAuth 2.0; it does not use a Gmail password or App Password.
 
 ## Server-only Vercel environment variables
 
-Only configure these after the project owner completes Google OAuth setup and approves a test send:
+Configure these only after the project owner completes Google OAuth consent and privately adds the credentials in Vercel:
 
 - `GOOGLE_OAUTH_CLIENT_ID`
 - `GOOGLE_OAUTH_CLIENT_SECRET`
 - `GOOGLE_OAUTH_REFRESH_TOKEN`
-- `SENTINEL_GMAIL_FROM` — must match the Google account that granted the OAuth permission.
+- `SENTINEL_GMAIL_FROM` — `kshahwali533@gmail.com`
+- `SENTINEL_ALERT_EMAIL_TO` — `kshahwali533@gmail.com`
+- `SENTINEL_MONITORING_EMAIL_ENABLED` — must be exactly `true` to enable sending; leave unset/false until an owner-approved test is complete.
 
-Never commit these values, put them in browser code, prefix them with `NEXT_PUBLIC_`, or paste them into chat/issues. Store them as encrypted server-side Vercel environment secrets. Do not configure Production until a separate approval is given.
+Keep all credentials server-side and encrypted. Never commit them, expose them in browser code, prefix them with `NEXT_PUBLIC_`, or paste them into chat/issues. Do not enable Production until a separate release decision is made.
 
 ## Google OAuth requirements
 
 1. In Google Cloud Console, create/select a project and enable the Gmail API.
-2. Configure the OAuth consent screen for the intended account and add the minimum scope `https://www.googleapis.com/auth/gmail.send`.
-3. Create an OAuth client suitable for a server-side web application and configure its exact redirect URI.
-4. Complete the authorization-code flow with offline access and obtain a refresh token for the intended sender account.
-5. Review Google's OAuth publishing, test-user, token-expiry, and verification requirements before relying on unattended delivery. A refresh token issued while an app is in Testing may expire after seven days; do not treat that setup as production-ready.
-6. Keep the refresh token and client secret private. If Google requires verification or a publishing decision, stop and review before proceeding.
+2. Configure the OAuth consent screen for the intended account and add only `https://www.googleapis.com/auth/gmail.send`.
+3. Create a suitable OAuth client and configure its exact redirect URI.
+4. Complete the authorization-code flow with offline access and obtain a refresh token for the intended sender.
+5. Review Google's OAuth publishing, test-user, token-expiry, and verification requirements. A refresh token issued while an app is in Testing may expire after seven days; do not treat that setup as unattended production-ready.
+6. The owner must perform account consent and identity checks personally. Never share the Google password, OTP, client secret, or refresh token in chat.
 
-The owner must perform Google account consent and any identity checks personally. The assistant must never request the Google password, OTP, client secret, or refresh token in chat.
+## Delivery behavior and safety
 
-## Implementation contract
-
-`api/_lib/gmail-oauth-delivery.js` exports a small server-side sender:
-- refreshes an access token over HTTPS;
-- caches it only in the running process until shortly before expiry;
-- sends plain-text MIME messages through `users.messages.send`;
-- rejects invalid addresses, CR/LF header injection, empty/oversized bodies, and incomplete configuration;
-- emits fixed error codes rather than logging provider response bodies or credentials.
-
-The current code is deliberately not wired to the monitoring worker. No external message can be sent merely by merging this adapter. A later change must add explicit recipient policy, rate limits, deduplication/idempotency, safe alert templates, and tests before integration.
+- Email delivery is disabled unless `SENTINEL_MONITORING_EMAIL_ENABLED=true`.
+- The worker sends only for a newly persisted monitoring alert and only after the monitoring site and run state have both been successfully persisted.
+- The recipient is an explicit server-side environment setting; no visitor-provided address is used.
+- The email contains a short alert summary and website URL, not credentials or scan secrets.
+- Email is best-effort. In-app alerts remain the source of truth; delivery errors do not fail a successful scan.
+- Delivery is intentionally not automatically retried. This avoids duplicate email sends if a provider accepted a message but the response was lost. An interruption between persistence and sending can therefore leave the in-app alert without an email; the dashboard remains authoritative.
+- The Gmail sender validates addresses and headers, enforces request timeouts, uses a short-lived cached OAuth access token, and does not log provider response bodies or secrets.
 
 ## Validation and release gates
 
-- Unit tests use mocked Google token and Gmail API responses; they do not contact Google.
-- Real delivery is unverified until an owner-approved test recipient receives a test message.
-- No Production secrets, live account settings, or Supabase data are changed by this preparation.
-- Do not enable automated monitoring email until OAuth token lifecycle, recipient ownership, alert deduplication, and user opt-in are verified.
+- Automated tests mock Google OAuth and Gmail; they do not contact Google or send real messages.
+- A real test is unverified until the owner privately configures OAuth, explicitly enables the flag in a non-production environment, and confirms receipt.
+- No live Supabase schema/data, Google account settings, Vercel environment variables, or Production deployment are changed by this Draft work.
