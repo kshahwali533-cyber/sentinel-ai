@@ -21,6 +21,7 @@ on:
       - feature/enterprise-policy-controls-20261114
       - feature/usage-metering-20261114
       - test/monitoring-alert-pipeline-e2e
+      - feature/gmail-oauth-delivery-prep-20261207
   push:
     branches:
       - main
