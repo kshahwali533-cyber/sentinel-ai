@@ -40,7 +40,7 @@ test("sends a plain-text message through Gmail API using a refreshed OAuth token
   const mime = Buffer.from(raw.replace(/-/g, "+").replace(/_/g, "/"), "base64").toString("utf8");
   assert.match(mime, /From: kshahwali533@gmail\.com/);
   assert.match(mime, /To: owner@example\.com/);
-  assert.match(mime, /Sentinel alert/);
+  assert.ok(mime.includes("=?UTF-8?B?" + Buffer.from("Sentinel alert: security posture changed", "utf8").toString("base64") + "?="));
 });
 
 test("reuses a valid access token for subsequent messages", async () => {
