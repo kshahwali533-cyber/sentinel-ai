@@ -47,14 +47,6 @@ test("sends a plain-text message through Gmail API using a refreshed OAuth token
 
 test("wraps MIME base64 body lines to the RFC-compatible 76-character limit", async () => {
   let rawMessage = "";
-  const sender = createGmailOAuthSender({
-    env: baseEnv,
-    fetchImpl: async url => url === "https://oauth2.googleapis.com/token"
-      ? { ok: true, json: async () => ({ access_token: "token", expires_in: 3600 }) }
-      : { ok: true, json: async () => {
-          return { id: "wrapped-message" };
-        } }
-  });
   const captureSender = createGmailOAuthSender({
     env: baseEnv,
     fetchImpl: async (url, options) => {
@@ -70,7 +62,6 @@ test("wraps MIME base64 body lines to the RFC-compatible 76-character limit", as
   const body = mime.split("\r\n\r\n")[1];
   assert.ok(body.split("\r\n").every(line => line.length <= 76));
   assert.equal(body.replace(/\r\n/g, ""), Buffer.from("x".repeat(200)).toString("base64"));
-  void sender;
 });
 
 test("reuses a valid access token for subsequent messages", async () => {
