@@ -20,6 +20,7 @@ export async function processMonitoringQueue({
   now = () => new Date()
 }) {
   const summary = { claimed: 0, succeeded: 0, failed: 0, alerts: 0, notificationsSent: 0, notificationFailures: 0, retries: 0, persistenceFailures: 0 };
+  if (emailEnabled) Object.assign(summary, { emailsSent: 0, emailFailures: 0 });
   const { data, error } = await supabaseAdmin.rpc("claim_due_monitoring_sites", { p_limit: 3 });
   if (error) throw error;
 
@@ -180,9 +181,5 @@ export async function processMonitoringQueue({
     }
   }
 
-  if (emailEnabled) {
-    summary.emailsSent = summary.emailsSent || 0;
-    summary.emailFailures = summary.emailFailures || 0;
-  }
   return summary;
 }
