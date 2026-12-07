@@ -14,9 +14,12 @@ export async function processMonitoringQueue({
   webhookUrl,
   webhookSecret,
   deliverWebhook = deliverMonitoringWebhook,
+  emailEnabled = false,
+  emailTo,
+  emailSender,
   now = () => new Date()
 }) {
-  const summary = { claimed: 0, succeeded: 0, failed: 0, alerts: 0, notificationsSent: 0, notificationFailures: 0, retries: 0, persistenceFailures: 0 };
+  const summary = { claimed: 0, succeeded: 0, failed: 0, alerts: 0, notificationsSent: 0, notificationFailures: 0, emailsSent: 0, emailFailures: 0, retries: 0, persistenceFailures: 0 };
   const { data, error } = await supabaseAdmin.rpc("claim_due_monitoring_sites", { p_limit: 3 });
   if (error) throw error;
 
@@ -25,6 +28,7 @@ export async function processMonitoringQueue({
 
   for (const site of claimed) {
     let runId = null;
+    let pendingEmail = null;
     try {
       const { data: run, error: runError } = await supabaseAdmin.from("monitoring_runs")
         .insert({ site_id: site.site_id, user_id: site.owner_id, status: "running" })
@@ -62,7 +66,8 @@ export async function processMonitoringQueue({
           .insert({ site_id: site.site_id, user_id: site.owner_id, run_id: runId, ...alert });
         if (alertError) throw alertError;
         summary.alerts += 1;
-
+        pendingEmail = alert;
+        
         if (webhookUrl) {
           try {
             await deliverWebhook({
@@ -110,6 +115,35 @@ export async function processMonitoringQueue({
       if (updateRunError) throw updateRunError;
 
       summary.succeeded += 1;
+
+      // Email is opt-in and sent only after the alert and scan state are persisted.
+      // Delivery is best-effort; in-app alerts remain the source of truth.
+      if (pendingEmail && emailEnabled) {
+        try {
+          if (!emailSender || typeof emailTo !== "string" || !emailTo.trim()) {
+            throw new Error("MONITORING_EMAIL_NOT_CONFIGURED");
+          }
+          await emailSender.send({
+            to: emailTo,
+            subject: "Sentinel AI security alert",
+            text: [
+              "Sentinel AI detected a change in the security posture of a monitored website.",
+              "",
+              "Website: " + snapshot.website,
+              "Severity: " + pendingEmail.severity,
+              "Alert: " + pendingEmail.title,
+              "Details: " + pendingEmail.message,
+              "",
+              "Open Sentinel AI to review the in-app alert."
+            ].join("\n")
+          });
+          summary.emailsSent += 1;
+        } catch (emailError) {
+          summary.emailFailures += 1;
+          console.error("Monitoring alert email delivery failed:", site.site_id,
+            emailError?.message || "MONITORING_EMAIL_FAILED");
+        }
+      }
     } catch (error) {
       console.error("Monitoring site run failed:", site.site_id, error);
       const timestamp = now().toISOString();
