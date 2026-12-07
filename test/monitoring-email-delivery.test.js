@@ -104,8 +104,8 @@ test("does not send email unless the explicit opt-in flag is enabled", async () 
   });
 
   assert.equal(result.succeeded, 1);
-  assert.equal(result.emailsSent, 0);
-  assert.equal(result.emailFailures, 0);
+  assert.equal(result.emailsSent, undefined);
+  assert.equal(result.emailFailures, undefined);
   assert.equal(sendCalls, 0);
 });
 
