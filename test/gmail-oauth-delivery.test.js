@@ -33,14 +33,44 @@ test("sends a plain-text message through Gmail API using a refreshed OAuth token
   assert.equal(requests.length, 2);
   assert.equal(requests[0].options.method, "POST");
   assert.match(String(requests[0].options.body), /grant_type=refresh_token/);
+  assert.ok(requests[0].options.signal instanceof AbortSignal);
   assert.equal(requests[1].url, "https://gmail.googleapis.com/gmail/v1/users/me/messages/send");
   assert.equal(requests[1].options.headers.authorization, "Bearer access-token");
+  assert.ok(requests[1].options.signal instanceof AbortSignal);
   const raw = JSON.parse(requests[1].options.body).raw;
   assert.match(raw, /^[A-Za-z0-9_-]+$/);
   const mime = Buffer.from(raw.replace(/-/g, "+").replace(/_/g, "/"), "base64").toString("utf8");
   assert.match(mime, /From: kshahwali533@gmail\.com/);
   assert.match(mime, /To: owner@example\.com/);
   assert.ok(mime.includes("=?UTF-8?B?" + Buffer.from("Sentinel alert: security posture changed", "utf8").toString("base64") + "?="));
+});
+
+test("wraps MIME base64 body lines to the RFC-compatible 76-character limit", async () => {
+  let rawMessage = "";
+  const sender = createGmailOAuthSender({
+    env: baseEnv,
+    fetchImpl: async url => url === "https://oauth2.googleapis.com/token"
+      ? { ok: true, json: async () => ({ access_token: "token", expires_in: 3600 }) }
+      : { ok: true, json: async () => {
+          return { id: "wrapped-message" };
+        } }
+  });
+  const captureSender = createGmailOAuthSender({
+    env: baseEnv,
+    fetchImpl: async (url, options) => {
+      if (url === "https://oauth2.googleapis.com/token") {
+        return { ok: true, json: async () => ({ access_token: "token", expires_in: 3600 }) };
+      }
+      rawMessage = JSON.parse(options.body).raw;
+      return { ok: true, json: async () => ({ id: "wrapped-message" }) };
+    }
+  });
+  await captureSender.send({ to: "owner@example.com", subject: "Alert", text: "x".repeat(200) });
+  const mime = Buffer.from(rawMessage.replace(/-/g, "+").replace(/_/g, "/"), "base64").toString("utf8");
+  const body = mime.split("\r\n\r\n")[1];
+  assert.ok(body.split("\r\n").every(line => line.length <= 76));
+  assert.equal(body.replace(/\r\n/g, ""), Buffer.from("x".repeat(200)).toString("base64"));
+  void sender;
 });
 
 test("reuses a valid access token for subsequent messages", async () => {
@@ -72,7 +102,7 @@ test("fails closed when OAuth settings are incomplete", async () => {
   );
 });
 
-test("rejects header injection and invalid recipient addresses before network access", async () => {
+test("rejects header injection, invalid recipient addresses, and oversized subjects before network access", async () => {
   let calls = 0;
   const sender = createGmailOAuthSender({
     env: baseEnv,
@@ -81,6 +111,10 @@ test("rejects header injection and invalid recipient addresses before network ac
   await assert.rejects(
     sender.send({ to: "owner@example.com\r\nBcc: attacker@example.net", subject: "Alert", text: "Body" }),
     /GMAIL_TO_INVALID/
+  );
+  await assert.rejects(
+    sender.send({ to: "owner@example.com", subject: "S".repeat(100), text: "Body" }),
+    /GMAIL_SUBJECT_INVALID/
   );
   assert.equal(calls, 0);
 });
