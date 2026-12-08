@@ -78,3 +78,8 @@ Five superseded PRs have now been closed without deleting their branches or comm
 - No OAuth secrets, refresh tokens, passwords, or OTPs in chat or source control.
 - No destructive deletion of branches, files, deployments, or user data.
 - Keep the existing Production deployment available as rollback until the new release is verified.
+
+
+### PR #90 stale-branch reconciliation (2026-12-09)
+
+A path-by-path check of all 53 filenames changed by PR #90 confirms that every one of those paths already exists on current `main` (including the API modules, security/domain helpers, migration, tests, workflows, package files, and UI files). This establishes that PR #90 is not needed to introduce any missing file path. It does **not** establish that every old-branch file version is identical or safer than current `main`; its 154-commit/16-commit divergence and old base make wholesale merging unsafe. Keep the branch/PR preserved for audit history; do not merge it wholesale or delete it. Current main's versions remain authoritative unless a specific, reviewed behavioral difference is proven necessary.
