@@ -36,12 +36,12 @@ Five superseded PRs have now been closed without deleting their branches or comm
 ## Candidate CI evidence
 
 - PR #116 head 6a2957ea501b47cc71e21113ca4afe2d7ddbab40: 7 completed workflows, all successful; GitHub currently reports it as open, non-Draft, and mergeable (Research Scope, CodeQL, Main Security Hardening, Preview browser/mobile audit, security API checks, isolated Supabase account-data/alert E2E, isolated Supabase Auth E2E).
-- PR #117 latest revised head 46dc2d74099ea1759f2e7ca257bf0b7b8cc70367: 6/6 workflows passed after removing the unsafe global-recipient worker integration; Gmail remains adapter-only and no real OAuth or inbox delivery is claimed (Preview browser/mobile audit, CodeQL, Research Scope, security API checks, Main Security Hardening, isolated Supabase Auth E2E).
+- PR #117 latest revised head 687a8957b086a4859d92d0ed51377f1518a76beb: Main Security Hardening (358 passed, 0 failed, 3 skipped), Security API checks, Research Scope, CodeQL, and Preview browser/mobile audit passed; isolated Supabase Auth E2E is still running at this checkpoint. Vercel Preview status is success. The branch now includes server-managed per-user email consent and owner-scoped recipient resolution; Gmail sending remains disconnected.
 - CI success is not proof of live Google delivery, a live external AI provider call, or a hosted protected-Preview interactive session.
 
 ## Technical findings requiring action
 
-1. The first Gmail candidate wired a single global SENTINEL_ALERT_EMAIL_TO destination into the monitoring worker. That unsafe integration has now been removed from the PR branch; the OAuth sender remains adapter-only. Any future monitoring email integration requires per-user verified email preferences, explicit consent, disable/unsubscribe controls, owner-scoped recipient lookup, and multi-account isolation tests.
+1. The first Gmail candidate wired a single global SENTINEL_ALERT_EMAIL_TO destination into the monitoring worker. That unsafe integration has been removed. PR #117 now stores per-user consent in server-managed Supabase app_metadata (off by default, verified-email requirement, consent/disable timestamps and consent version), exposes an account-level disable control, and includes an owner-ID-only recipient resolver plus multi-account unit tests. The resolver is prepared but the OAuth sender remains disconnected; real Auth-backed preference persistence and one-click email unsubscribe behavior still need verification before sending.
 2. Gmail OAuth tests mock Google endpoints. Real account consent, refresh-token behavior, sender authorization, and inbox delivery remain unverified. Never request passwords, OTPs, client secrets, or refresh tokens in chat.
 3. Agent Security is explicitly a static review of user-declared capability/safeguard fields. It does not inspect source code, execute agents, monitor runtime behavior, or enforce policies. Keep that limitation clear in the UI and product claims.
 4. The current release-readiness document on main still contains stale PR #109 / deployment references and older account/monitoring status. This inventory is the current reconciliation point; update the canonical release document as part of the integration candidate.
@@ -55,10 +55,11 @@ Five superseded PRs have now been closed without deleting their branches or comm
 - [x] Cloud scan history and Analytics loaded in Production.
 - [x] Monitoring active and latest project-3jyda.vercel.app result shown as 100/100 Low in owner-provided live page.
 - [x] PR #116 isolated account-data, team workspace, and Auth CI workflows passed.
-- [x] PR #117 Gmail adapter CI workflows passed with mocked provider calls.
+- [x] PR #117 Gmail adapter CI and per-user preference unit tests passed with mocked provider calls; no real OAuth or inbox delivery is claimed.
 - [ ] Complete code review and reconcile PR #116 against current main; confirm every included test is deterministic and no Preview/Production safety boundary is weakened.
 - [ ] Reconcile unique changes from #84, #85, #89, and #90 against current main; add missing regression tests on a fresh current-main branch.
-- [ ] Decide and implement per-user verified opt-in email preferences; retain in-app alerts as source of truth.
+- [x] Per-user verified opt-in preference, explicit consent, server-managed storage, and account disable control implemented in PR #117; in-app alerts remain the source of truth.
+- [ ] Complete real isolated Supabase Auth integration test for preference persistence and two-account isolation; connect no sender until this passes and OAuth is separately approved.
 - [ ] Owner completes Google OAuth consent and a non-production real inbox test only if/when per-user email delivery is implemented and separately approved. Current PR #117 intentionally does not send mail.
 - [ ] Live external AI provider request test in an authorized non-production environment; no paid call without explicit cost approval.
 - [ ] Hosted protected Preview browser test without bypassing SSO or exposing live data.
@@ -85,4 +86,4 @@ Five superseded PRs have now been closed without deleting their branches or comm
 A path-by-path check of all 53 filenames changed by PR #90 confirms that every one of those paths already exists on current `main` (including the API modules, security/domain helpers, migration, tests, workflows, package files, and UI files). This establishes that PR #90 is not needed to introduce any missing file path. It does **not** establish that every old-branch file version is identical or safer than current `main`; its 154-commit/16-commit divergence and old base make wholesale merging unsafe. Keep the branch/PR preserved for audit history; do not merge it wholesale or delete it. Current main's versions remain authoritative unless a specific, reviewed behavioral difference is proven necessary.
 
 
-PR #117 revised head CI result: all six workflows completed successfully, including isolated Supabase Auth E2E. This validates the code/test branch only; it does not verify live Google OAuth or real email delivery.
+PR #117 latest checkpoint is `687a8957b086a4859d92d0ed51377f1518a76beb`: five workflows are green (Main Security Hardening, Security API checks, Research Scope, CodeQL, and Preview browser/mobile); the isolated Supabase Auth E2E job is still running. This validates the completed checks only; it does not verify live Google OAuth or real email delivery.
