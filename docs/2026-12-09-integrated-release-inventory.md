@@ -16,18 +16,20 @@ Deliver one coherent, tested Cyber Defense Platform release. Do not merge stale 
 - Current Production deployment is READY. No new Production deployment is part of this inventory work.
 - The badssl.com score of 64/100 is a scan result for that test target, not a Sentinel AI production health score.
 
-## Open pull-request inventory (checked 2026-12-09)
+## Pull-request inventory (checked 2026-12-09)
+
+Four superseded PRs have now been closed without deleting their branches or commits: #84 and #85 (their parser/URL protections and tests are already on current main), #108 (Agent Security code/tests carried in #116), and #110 (expanded account-data E2E carried in #116).
 
 | PR | Branch / scope | Current evidence | Disposition |
 |---|---|---|---|
 | #117 | feature/gmail-oauth-delivery-prep-20261207 — Gmail OAuth email adapter | Draft; based directly on current main; 6/6 listed workflows passed; no real OAuth credentials or real delivery | Retain as candidate; revise recipient model to per-user verified opt-in before release |
 | #116 | test/port-account-monitoring-e2e-main-20261207 — account-data E2E, team E2E, Agent Security first slice | Draft; based directly on current main; 7/7 workflows passed | Primary integration candidate; review feature limits and test coverage, then prepare for review |
-| #110 | test/isolated-supabase-account-alert-e2e — earlier account/alert E2E | Draft; based on old release-candidate branch; its test scope is represented in #116 | Do not merge independently; compare for any unique test not carried into #116 |
-| #108 | feature/agent-security-assessment-20261126 — Agent Security first slice | Draft; based on old API-hardening branch; feature is also carried in #116 | Do not merge independently; compare for unique changes, then close only after confirmation (never delete branch) |
+| #110 | test/isolated-supabase-account-alert-e2e — earlier account/alert E2E | Closed as superseded; branch preserved | Expanded E2E carried in #116 |
+| #108 | feature/agent-security-assessment-20261126 — Agent Security first slice | Closed as superseded; branch preserved | Engine and tests carried in #116; main security workflow runs the complete test suite |
 | #90 | fix/api-request-size-limits-2026-11-24 — large release candidate | Draft; 154 commits; diverged from current main by 16 commits; merge conflict reported | Do not merge wholesale; extract only missing, still-relevant changes |
-| #89 | preview/integration-83-84-85-20261124 — domain verification and scanner hardening | Draft; 44 commits; diverged from current main by 16 commits; merge conflict reported | Reconcile individual changes against current main and tests |
+| #89 | preview/integration-83-84-85-20261124 — domain verification and scanner hardening | Draft; 44 commits; diverged from current main by 16 commits; merge conflict reported; files still differ from main | Reconcile remaining monitoring/UI/auth differences individually; do not merge wholesale |
 | #85 | security/url-scheme-allowlist-20261124 — HTTP(S)-only URL parsing | Draft; 4 commits; diverged by 16 commits; merge conflict reported | Verify whether current main already contains equivalent protections; carry only missing tests/fixes |
-| #84 | security/html5-link-parser-20261124 — HTML5 link parsing | Draft; 6 commits; based on old main; currently reports mergeable | Verify package and scanner integration against current main; do not merge stale branch without fresh tests |
+| #84 | security/html5-link-parser-20261124 — HTML5 link parsing | Closed as superseded; branch preserved | HTML5 parser, dependency, and tests already on current main |
 
 ## Candidate CI evidence
 
