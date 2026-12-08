@@ -21,8 +21,12 @@
 - Gmail API OAuth is a **standalone draft sender adapter only**; it is not imported or called by the monitoring worker.
 - Monitoring sends **no email**. There is no global recipient setting and no email-delivery environment flag is supported by this release candidate.
 - In-app alerts remain the only notification channel implemented by the monitoring worker; optional webhook delivery is separately configured and is not email.
-- A future email integration must first add per-user verified-address preferences, explicit opt-in consent, disable/unsubscribe controls, owner-scoped recipient lookup, and isolated multi-account tests.
-- Google OAuth credentials are not configured and no real OAuth consent or inbox delivery has been tested. Never use a Gmail password or App Password.
+- Per-user email preference is implemented in server-managed Supabase Auth `app_metadata`: it is off by default, opt-in requires the account's confirmed email, and the latest consent/disable timestamps plus a consent version are recorded.
+- Users can review and disable their preference from the Monitoring panel. The API updates only the authenticated user's Auth record; the browser cannot supply a recipient address or owner ID.
+- The owner-scoped recipient resolver looks up only the monitoring site's trusted owner ID and returns an address only when that exact account has a confirmed email and current opt-in. It ignores user-editable `user_metadata`.
+- The Gmail sender adapter remains disconnected from the monitoring worker. Monitoring sends no email; in-app alerts remain the source of truth.
+- Before any future sender connection, require owner-led OAuth consent, an isolated real-inbox test, and a direct unsubscribe path in every email. Never use a Gmail password or App Password.
+- Supabase documents that `app_metadata` is server-managed while `user_metadata` is user-editable: https://supabase.com/docs/guides/auth/managing-user-data. Only the small consent state is stored there; no email address or secret is stored in metadata.
 
 ## Required server configuration
 
