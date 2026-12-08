@@ -1,12 +1,12 @@
 # Gmail API OAuth email delivery
 
-Status: **Draft adapter only. It is not connected to the monitoring worker, no OAuth credentials are configured, and no email has been sent.**
+Status: **Draft adapter plus per-user consent controls. The sender is not connected to the monitoring worker, no OAuth credentials are configured, and no email has been sent.**
 
 This change prepares a server-side Gmail API OAuth sender and unit tests for the provider adapter. Monitoring continues to use in-app alerts as its source of truth. No email recipient is selected by this code.
 
 ## Why delivery is not enabled
 
-A single global `SENTINEL_ALERT_EMAIL_TO` recipient is not safe for a multi-user monitoring product. Before any notification integration, Sentinel AI must implement per-user verified email addresses, explicit opt-in consent, disable/unsubscribe controls, tenant-scoped lookup from the authenticated site owner, and audit-safe delivery behavior. Those preferences and ownership checks must be covered by isolated multi-account tests.
+A single global `SENTINEL_ALERT_EMAIL_TO` recipient is not safe for a multi-user monitoring product; that integration was removed. PR #117 now implements per-user consent in server-managed Supabase `app_metadata` (default off, verified-email requirement, consent/disable timestamps, and a consent version), an account-level disable control, and an owner-ID-only recipient resolver. Unit and isolated Supabase Auth tests cover multi-account separation. The sender remains disconnected until owner-led OAuth consent, a non-production real-inbox test, and a direct unsubscribe path in every email are completed.
 
 ## Server-only OAuth configuration (not yet configured)
 
@@ -32,5 +32,5 @@ Never commit credentials, expose them in browser code, prefix them with `NEXT_PU
 
 - Adapter tests mock Google endpoints; they do not contact Google or send real messages.
 - Real OAuth consent, token refresh under the owner's account, sender authorization, and inbox delivery remain unverified.
-- Per-user verified preferences and tenant-isolation tests are mandatory before monitoring email can be connected.
+- Per-user verified preferences and owner-scoped isolation tests are implemented and covered by unit plus isolated Auth E2E tests. Real OAuth consent, real inbox delivery, and one-click email unsubscribe remain open.
 - No live Supabase schema/data, Google account settings, Vercel environment variables, or Production deployment are changed by this Draft.
