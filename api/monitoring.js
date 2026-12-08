@@ -115,7 +115,7 @@ export function readMonitoringEmailPreference(user) {
     user.email.length > 0 && Boolean(user.email_confirmed_at);
 
   return {
-    enabled: preference.enabled === true && emailVerified &&
+    enabled: preference.enabled === true &&
       typeof preference.consented_at === "string" &&
       preference.consent_version === 1,
     email: typeof user?.email === "string" ? user.email : null,
