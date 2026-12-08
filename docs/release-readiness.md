@@ -9,7 +9,7 @@
 - Owner-provided live Production page confirms successful sign-in, account active status, cloud scan history (32 saved scans), Analytics, Monitoring active for `project-3jyda.vercel.app` with latest 100/100 Low, Teams workspace, and Usage at 3/100 for the current UTC month.
 - Current account/monitoring verification is therefore no longer an open blocker. This does not prove every account flow or external notification delivery.
 - PR #116 current head: `6a2957ea501b47cc71e21113ca4afe2d7ddbab40`; open, non-Draft, mergeable (not merged), based on current main; 7/7 listed CI workflows passed.
-- PR #117 revised head: `46dc2d74099ea1759f2e7ca257bf0b7b8cc70367`; Draft, based on current main. Unsafe global-recipient integration was removed; OAuth sender is adapter-only. New CI is running. Previous head passed 6/6 workflows. Gmail calls are mocked; no real OAuth credentials or inbox delivery are verified.
+- PR #117 revised head: `46dc2d74099ea1759f2e7ca257bf0b7b8cc70367`; Draft, based on current main. Unsafe global-recipient integration was removed; OAuth sender is adapter-only. All 6/6 workflows passed, including isolated Supabase Auth E2E. Gmail calls are mocked; no real OAuth credentials or inbox delivery are verified.
 - PR #89, #108, and #110 have been closed as superseded; their branches/commits are preserved. #89's domain-verification/Smart Auto Verify and auth-flow behavior are present in stronger current-main implementations; #108/#110 feature/test scope is carried forward in #116.
 - PR #84 and #85 have been closed as superseded; their HTML5 parser and HTTP(S)-only scanner code/tests are already present on current main.
 - PR #90 is a 154-commit stale release branch, 16 commits behind current main and reports a merge conflict. Extract only verified missing changes; do not merge wholesale.
@@ -315,3 +315,7 @@ Therefore the older statements in this document saying the candidate's `20261124
 ### Current release decision
 
 PR #109 remains Draft and unmerged. No Production deployment, live Supabase schema/data/Auth-setting change, DNS/domain change, external webhook delivery, or resource deletion was performed. Keep the candidate in Preview until the migration history is reconciled and remaining operational gates are completed or explicitly risk-accepted by the owner. Passing CI does not close those gates.
+
+
+### PR #90 path reconciliation (2026-12-09)
+All 53 changed file paths from stale PR #90 were checked against current `main`; every path already exists on `main`. This does not prove old branch file contents are equivalent or safer. PR #90 is 154 commits ahead and 16 behind its base/current integration line and is not mergeable; do not merge wholesale. Preserve it for audit history and only port a specifically demonstrated, reviewed behavioral difference if one is found.
