@@ -18,8 +18,10 @@
 
 ## Current unresolved release gates
 
-- [ ] Review and integrate PR #116 safely; keep the Agent Security feature described as a static configuration review, not runtime protection or penetration testing.
-- [ ] Design per-user verified opt-in email preferences before enabling Gmail alerts; the current PR #117 candidate uses a single global recipient setting.
+Release status: **NOT READY TO RELEASE**. Production remains healthy on the existing deployment, but the integrated candidate is not complete. Do not merge or deploy until the gates below are closed.
+
+- [ ] Complete final review of PR #116 and merge only after all checks remain green; keep Agent Security described as static configuration review, not runtime protection or penetration testing.
+- [ ] Replace PR #117's single global recipient with per-user verified opt-in preferences, consent, disable/unsubscribe controls, and tenant-isolation tests before any release.
 - [ ] Owner-completed Google OAuth consent and a real non-production inbox delivery test.
 - [ ] Real external AI-provider request test in an authorized non-production environment; no paid call without cost approval.
 - [ ] Hosted protected Preview browser session without bypassing SSO or weakening Preview Safe Mode.
