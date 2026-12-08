@@ -34,9 +34,11 @@ test("sends a plain-text message through Gmail API using a refreshed OAuth token
   assert.equal(requests[0].options.method, "POST");
   assert.match(String(requests[0].options.body), /grant_type=refresh_token/);
   assert.ok(requests[0].options.signal instanceof AbortSignal);
+  assert.equal(requests[0].options.redirect, "error");
   assert.equal(requests[1].url, "https://gmail.googleapis.com/gmail/v1/users/me/messages/send");
   assert.equal(requests[1].options.headers.authorization, "Bearer access-token");
   assert.ok(requests[1].options.signal instanceof AbortSignal);
+  assert.equal(requests[1].options.redirect, "error");
   const raw = JSON.parse(requests[1].options.body).raw;
   assert.match(raw, /^[A-Za-z0-9_-]+$/);
   const mime = Buffer.from(raw.replace(/-/g, "+").replace(/_/g, "/"), "base64").toString("utf8");
@@ -120,4 +122,23 @@ test("does not expose provider response bodies when token refresh fails", async 
     error => error.message === "GMAIL_OAUTH_TOKEN_REFRESH_FAILED" &&
       !error.message.includes("sensitive")
   );
+});
+
+
+test("rejects redirects for both OAuth token and Gmail API requests", async () => {
+  const requests = [];
+  const sender = createGmailOAuthSender({
+    env: baseEnv,
+    fetchImpl: async (url, options) => {
+      requests.push({ url, options });
+      if (url === "https://oauth2.googleapis.com/token") {
+        return { ok: true, json: async () => ({ access_token: "redirect-test-token", expires_in: 3600 }) };
+      }
+      return { ok: true, json: async () => ({ id: "redirect-test-message" }) };
+    }
+  });
+
+  await sender.send({ to: "owner@example.com", subject: "Alert", text: "Body" });
+  assert.equal(requests.length, 2);
+  assert.ok(requests.every(({ options }) => options.redirect === "error"));
 });
