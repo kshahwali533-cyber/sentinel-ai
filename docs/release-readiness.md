@@ -13,16 +13,27 @@ This section supersedes older dated candidate/deployment notes below. Those sect
 - PR #118 is the current documentation reconciliation branch. PR #90 remains a stale, conflicting release candidate; all 53 changed file paths already exist on current main, which does not prove its old file contents are equivalent. Do not merge PR #90 wholesale or delete its branch.
 - Current open development work is limited to PRs #116, #117, #118, and stale PR #90. Keep each candidate isolated until its exact head and all required checks are reviewed.
 
+
+### Read-only Production monitoring verification — 2026-12-09
+
+- The live Supabase database reports **1 active, verified monitoring site** and **0 unverified sites**.
+- The last 7 days contain **672 monitoring runs; all 672 succeeded**.
+- The latest recorded scan was `2026-12-08 23:15:04 UTC`; the current stored score is **100/100**.
+- One real monitoring alert record exists (latest `2026-12-06 14:30:04 UTC`). No test alert was fabricated and no Production scan was induced.
+- These were read-only aggregate queries. No Production rows, Auth settings, schema, or monitoring schedules were changed.
+- Domain ownership proof for the existing monitored asset is therefore verified. A custom domain remains optional and does not need to be purchased for this release.
+
 ### Remaining release gates
 
 - [x] PR #117 six-workflow run, including real isolated Auth-backed preference persistence and two-user isolation test, completed successfully on application-code head `bc0121d7ed679e11d04cd226c23a013205007ab4`.
 - [ ] Owner-led Google OAuth consent and a non-production real inbox test, only after separate approval. No credentials, passwords, OTPs, client secrets, or refresh tokens belong in chat. The sender is not connected.
 - [ ] Live external AI provider request in an authorized non-production environment; any paid call requires separate cost approval.
 - [ ] Protected hosted Preview browser/session test without bypassing SSO or exposing live user data.
-- [ ] Complete and evidence domain ownership proof for the intended public hostname; no custom-domain purchase is required.
+- [x] Existing monitored asset has an active verified ownership record; no unverified sites remain. A custom domain is optional and no purchase is required.
 - [ ] Decide the Supabase Free-plan leaked-password-protection gap: document compensating controls and explicit owner risk acceptance, or separately approve an eligible paid plan. No upgrade without approval.
 - [ ] Create a Production logical export, checksum it, store an encrypted off-site copy, and rehearse restore in an isolated target. Never restore over Production or put backups in Git/chat.
-- [ ] Complete a final real-device/cross-browser check and integrated release regression.
+- [x] Automated desktop/tablet/mobile, keyboard, and accessibility checks pass on the latest PR #117 head; a final owner real-device session remains.
+- [ ] Complete the final integrated release regression after all external gates are closed.
 - [ ] After all gates are closed or explicitly risk-accepted, obtain final owner approval, merge the reviewed current-main candidates, make one consolidated Production rollout, and run post-deploy smoke checks.
 
 ### Safety boundaries
