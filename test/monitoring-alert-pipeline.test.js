@@ -407,3 +407,23 @@ test("recipient resolution uses only the exact monitoring owner and refuses unve
   assert.equal(await resolveMonitoringEmailRecipient(admin, "missing-user"), null);
   assert.deepEqual(lookups, ["owner-a", "owner-b", "missing-user"]);
 });
+
+
+test("monitoring email preference is exposed only through the signed-in monitoring route and never a global recipient", async () => {
+  const apiSource = await readFile(new URL("../api/monitoring.js", import.meta.url), "utf8");
+  const workerSource = await readFile(new URL("../api/_lib/monitoring-worker.js", import.meta.url), "utf8");
+  assert.match(apiSource, /action === "email_preferences"/);
+  assert.match(apiSource, /saveMonitoringEmailPreference\(supabaseAdmin, user, body\.enabled\)/);
+  assert.match(apiSource, /updateUserById\(user\.id/);
+  assert.doesNotMatch(apiSource, /SENTINEL_ALERT_EMAIL_TO/);
+  assert.doesNotMatch(workerSource, /gmail-oauth-delivery/);
+  assert.doesNotMatch(workerSource, /SENTINEL_ALERT_EMAIL_TO/);
+});
+
+test("monitoring email preference UI explains verification, consent, and inactive delivery", async () => {
+  const source = await readFile(new URL("../sentinel-app.js", import.meta.url), "utf8");
+  assert.match(source, /I consent to future monitoring alerts by email/);
+  assert.match(source, /Save email preference/);
+  assert.match(source, /Email delivery is not active in this release candidate/);
+  assert.match(source, /checkbox\.disabled = !preference\.email_verified && !preference\.enabled/);
+});
