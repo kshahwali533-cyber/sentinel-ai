@@ -89,3 +89,14 @@ A path-by-path check of all 53 filenames changed by PR #90 confirms that every o
 PR #117 application-code checkpoint `bc0121d7ed679e11d04cd226c23a013205007ab4` and latest documentation-only head `4ad9ac3c45faf2fe6284153169d398c16d0260ba` both passed all six workflows; the latest Vercel Preview is READY. The isolated Auth test confirms per-user consent persistence and two-account isolation. Neither checkpoint verifies live Google OAuth or real email delivery.
 
 A deeper feature comparison of the core PR #90 modules against current `main` also confirmed the major behaviors are already present: DNS/HTTPS-file/HTML-meta/automatic domain ownership verification; pinned SSRF-safe scanner and ownership fetches; HTML5 `parse5` link discovery; Preview fail-closed runtime configuration; monitoring worker retry/persistence handling; and current security response-header analysis. No unique release-required behavior was identified in these core areas, so no wholesale merge or speculative port is justified.
+
+## Live Production monitoring evidence — 2026-12-09
+
+Read-only aggregate checks against the main Supabase project confirm:
+- 1 active site with a non-null ownership verification timestamp; 0 unverified sites.
+- 672 monitoring runs in the last 7 days; 672 succeeded.
+- Latest recorded scan: 2026-12-08 23:15:04 UTC; current stored score 100/100.
+- 1 real alert record exists; latest 2026-12-06 14:30:04 UTC. No synthetic alert or Production regression was created.
+- The Supabase Security Advisor still reports one warning: Leaked Password Protection Disabled (Free-plan limitation). No paid upgrade or Auth setting change was made.
+
+The existing monitored asset's ownership gate is closed. Backup/restore, external OAuth/email delivery, external AI provider testing, risk acceptance for the leaked-password warning, protected hosted Preview session, and final owner-approved rollout remain open.
