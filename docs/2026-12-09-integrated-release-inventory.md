@@ -24,7 +24,7 @@ Five superseded PRs have now been closed without deleting their branches or comm
 
 | PR | Branch / scope | Current evidence | Disposition |
 |---|---|---|---|
-| #117 | feature/gmail-oauth-delivery-prep-20261207 — Gmail OAuth email adapter | Draft; based directly on current main; Gmail adapter only; monitoring email integration removed until per-user verified preferences and consent exist; new CI running | Retain as adapter-only candidate; no delivery enabled |
+| #117 | feature/gmail-oauth-delivery-prep-20261207 — Gmail OAuth email adapter | Draft; based directly on current main; Gmail adapter only; monitoring email integration removed until per-user verified preferences and consent exist; latest CI result recorded below | Retain as adapter-only candidate; no delivery enabled |
 | #116 | test/port-account-monitoring-e2e-main-20261207 — account-data E2E, team E2E, Agent Security first slice | Ready for review; based directly on current main; 7/7 workflows passed; mergeable | Primary integration candidate; review feedback and final security checks remain before merge |
 | #110 | test/isolated-supabase-account-alert-e2e — earlier account/alert E2E | Closed as superseded; branch preserved | Expanded E2E carried in #116 |
 | #108 | feature/agent-security-assessment-20261126 — Agent Security first slice | Closed as superseded; branch preserved | Engine and tests carried in #116; main security workflow runs the complete test suite |
@@ -36,7 +36,7 @@ Five superseded PRs have now been closed without deleting their branches or comm
 ## Candidate CI evidence
 
 - PR #116 head 6a2957ea501b47cc71e21113ca4afe2d7ddbab40: 7 completed workflows, all successful; GitHub currently reports it as open, non-Draft, and mergeable (Research Scope, CodeQL, Main Security Hardening, Preview browser/mobile audit, security API checks, isolated Supabase account-data/alert E2E, isolated Supabase Auth E2E).
-- PR #117 latest revised head 46dc2d74099ea1759f2e7ca257bf0b7b8cc70367: workflow rerun in progress after removing the unsafe global-recipient worker integration; prior head ee6b57517677a78d7aa996e6a6962f1aa2ff59fe had 6/6 workflows successful (Preview browser/mobile audit, CodeQL, Research Scope, security API checks, Main Security Hardening, isolated Supabase Auth E2E).
+- PR #117 latest revised head 46dc2d74099ea1759f2e7ca257bf0b7b8cc70367: 6/6 workflows passed after removing the unsafe global-recipient worker integration; Gmail remains adapter-only and no real OAuth or inbox delivery is claimed (Preview browser/mobile audit, CodeQL, Research Scope, security API checks, Main Security Hardening, isolated Supabase Auth E2E).
 - CI success is not proof of live Google delivery, a live external AI provider call, or a hosted protected-Preview interactive session.
 
 ## Technical findings requiring action
@@ -83,3 +83,6 @@ Five superseded PRs have now been closed without deleting their branches or comm
 ### PR #90 stale-branch reconciliation (2026-12-09)
 
 A path-by-path check of all 53 filenames changed by PR #90 confirms that every one of those paths already exists on current `main` (including the API modules, security/domain helpers, migration, tests, workflows, package files, and UI files). This establishes that PR #90 is not needed to introduce any missing file path. It does **not** establish that every old-branch file version is identical or safer than current `main`; its 154-commit/16-commit divergence and old base make wholesale merging unsafe. Keep the branch/PR preserved for audit history; do not merge it wholesale or delete it. Current main's versions remain authoritative unless a specific, reviewed behavioral difference is proven necessary.
+
+
+PR #117 revised head CI result: all six workflows completed successfully, including isolated Supabase Auth E2E. This validates the code/test branch only; it does not verify live Google OAuth or real email delivery.
