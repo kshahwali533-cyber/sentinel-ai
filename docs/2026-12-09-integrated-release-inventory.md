@@ -24,7 +24,7 @@ Five superseded PRs have now been closed without deleting their branches or comm
 
 | PR | Branch / scope | Current evidence | Disposition |
 |---|---|---|---|
-| #117 | feature/gmail-oauth-delivery-prep-20261207 — Gmail OAuth email adapter | Draft; based directly on current main; 6/6 listed workflows passed; no real OAuth credentials or real delivery | Retain as candidate; revise recipient model to per-user verified opt-in before release |
+| #117 | feature/gmail-oauth-delivery-prep-20261207 — Gmail OAuth email adapter | Draft; based directly on current main; Gmail adapter only; monitoring email integration removed until per-user verified preferences and consent exist; new CI running | Retain as adapter-only candidate; no delivery enabled |
 | #116 | test/port-account-monitoring-e2e-main-20261207 — account-data E2E, team E2E, Agent Security first slice | Ready for review; based directly on current main; 7/7 workflows passed; mergeable | Primary integration candidate; review feedback and final security checks remain before merge |
 | #110 | test/isolated-supabase-account-alert-e2e — earlier account/alert E2E | Closed as superseded; branch preserved | Expanded E2E carried in #116 |
 | #108 | feature/agent-security-assessment-20261126 — Agent Security first slice | Closed as superseded; branch preserved | Engine and tests carried in #116; main security workflow runs the complete test suite |
@@ -35,13 +35,13 @@ Five superseded PRs have now been closed without deleting their branches or comm
 
 ## Candidate CI evidence
 
-- PR #116 head 6a2957ea501b47cc71e21113ca4afe2d7ddbab40: 7 completed workflows, all successful (Research Scope, CodeQL, Main Security Hardening, Preview browser/mobile audit, security API checks, isolated Supabase account-data/alert E2E, isolated Supabase Auth E2E).
-- PR #117 head ee6b57517677a78d7aa996e6a6962f1aa2ff59fe: 6 completed workflows, all successful (Preview browser/mobile audit, CodeQL, Research Scope, security API checks, Main Security Hardening, isolated Supabase Auth E2E).
+- PR #116 head 6a2957ea501b47cc71e21113ca4afe2d7ddbab40: 7 completed workflows, all successful; GitHub currently reports it as open, non-Draft, and mergeable (Research Scope, CodeQL, Main Security Hardening, Preview browser/mobile audit, security API checks, isolated Supabase account-data/alert E2E, isolated Supabase Auth E2E).
+- PR #117 latest revised head 46dc2d74099ea1759f2e7ca257bf0b7b8cc70367: workflow rerun in progress after removing the unsafe global-recipient worker integration; prior head ee6b57517677a78d7aa996e6a6962f1aa2ff59fe had 6/6 workflows successful (Preview browser/mobile audit, CodeQL, Research Scope, security API checks, Main Security Hardening, isolated Supabase Auth E2E).
 - CI success is not proof of live Google delivery, a live external AI provider call, or a hosted protected-Preview interactive session.
 
 ## Technical findings requiring action
 
-1. Gmail delivery currently uses a single server-side SENTINEL_ALERT_EMAIL_TO destination. The monitoring worker has the site owner_id, but the candidate does not yet implement per-user verified email preferences and consent. Do not enable sending globally or ship this as a multi-user notification feature until ownership, consent, unsubscribe/disable controls, address verification, and delivery audit behavior are designed and tested.
+1. The first Gmail candidate wired a single global SENTINEL_ALERT_EMAIL_TO destination into the monitoring worker. That unsafe integration has now been removed from the PR branch; the OAuth sender remains adapter-only. Any future monitoring email integration requires per-user verified email preferences, explicit consent, disable/unsubscribe controls, owner-scoped recipient lookup, and multi-account isolation tests.
 2. Gmail OAuth tests mock Google endpoints. Real account consent, refresh-token behavior, sender authorization, and inbox delivery remain unverified. Never request passwords, OTPs, client secrets, or refresh tokens in chat.
 3. Agent Security is explicitly a static review of user-declared capability/safeguard fields. It does not inspect source code, execute agents, monitor runtime behavior, or enforce policies. Keep that limitation clear in the UI and product claims.
 4. The current release-readiness document on main still contains stale PR #109 / deployment references and older account/monitoring status. This inventory is the current reconciliation point; update the canonical release document as part of the integration candidate.
@@ -59,7 +59,7 @@ Five superseded PRs have now been closed without deleting their branches or comm
 - [ ] Complete code review and reconcile PR #116 against current main; confirm every included test is deterministic and no Preview/Production safety boundary is weakened.
 - [ ] Reconcile unique changes from #84, #85, #89, and #90 against current main; add missing regression tests on a fresh current-main branch.
 - [ ] Decide and implement per-user verified opt-in email preferences; retain in-app alerts as source of truth.
-- [ ] Owner completes Google OAuth consent and a non-production real inbox test. This requires the owner's account action and separate approval before configuring external credentials.
+- [ ] Owner completes Google OAuth consent and a non-production real inbox test only if/when per-user email delivery is implemented and separately approved. Current PR #117 intentionally does not send mail.
 - [ ] Live external AI provider request test in an authorized non-production environment; no paid call without explicit cost approval.
 - [ ] Hosted protected Preview browser test without bypassing SSO or exposing live data.
 - [ ] Full domain-ownership proof using a domain the owner controls; do not require purchasing a domain.
