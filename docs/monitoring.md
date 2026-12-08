@@ -18,11 +18,11 @@
 ## Alert delivery
 
 - In-app alerts are the source of truth.
-- Gmail API OAuth delivery is integrated in the monitoring worker but disabled by default.
-- Email sends only when `SENTINEL_MONITORING_EMAIL_ENABLED=true`, the Gmail OAuth variables are valid, and `SENTINEL_ALERT_EMAIL_TO` is explicitly configured.
-- The worker sends only after alert, site, and run persistence succeeds. Email failure does not undo a scan or its in-app alert.
-- Delivery is best-effort and not retried automatically to avoid duplicate messages. A failed/interrupted email remains visible as an in-app alert.
-- Google OAuth credentials must remain server-side. Never use a Gmail password or App Password.
+- Gmail API OAuth is a **standalone draft sender adapter only**; it is not imported or called by the monitoring worker.
+- Monitoring sends **no email**. There is no global recipient setting and no email-delivery environment flag is supported by this release candidate.
+- In-app alerts remain the only notification channel implemented by the monitoring worker; optional webhook delivery is separately configured and is not email.
+- A future email integration must first add per-user verified-address preferences, explicit opt-in consent, disable/unsubscribe controls, owner-scoped recipient lookup, and isolated multi-account tests.
+- Google OAuth credentials are not configured and no real OAuth consent or inbox delivery has been tested. Never use a Gmail password or App Password.
 
 ## Required server configuration
 
