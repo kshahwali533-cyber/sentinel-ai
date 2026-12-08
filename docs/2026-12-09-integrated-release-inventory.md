@@ -1,0 +1,76 @@
+# Sentinel AI — Integrated Release Inventory
+Date: 2026-12-09
+Branch: chore/release-integration-inventory-20261209
+Baseline: main at f49de80cd954714b1c77986a39914d85c57f2245
+Production deployment: dpl_7WYckCrUaDSKhnpQcn5T3oeeA7TM (READY)
+Production URL: https://project-3jyda.vercel.app/
+
+## Release objective
+
+Deliver one coherent, tested Cyber Defense Platform release. Do not merge stale branches wholesale, do not bypass a release gate, and do not change live Supabase schema/data/auth settings or Production configuration without the separate approval required for those operations. Preserve the current Production deployment as the rollback point. Do not delete branches, files, or deployments.
+
+## Current Production evidence
+
+- The owner supplied the current live page showing successful sign-in as the existing account, account status active, cloud scan history loaded (32 saved scans), Analytics loaded, Monitoring active for project-3jyda.vercel.app with a latest 100/100 Low result, Teams workspace available, and Usage showing 3/100 scans for the current UTC month.
+- This user-visible evidence supersedes older documentation that described account history/monitoring as unverified or empty.
+- Current Production deployment is READY. No new Production deployment is part of this inventory work.
+- The badssl.com score of 64/100 is a scan result for that test target, not a Sentinel AI production health score.
+
+## Open pull-request inventory (checked 2026-12-09)
+
+| PR | Branch / scope | Current evidence | Disposition |
+|---|---|---|---|
+| #117 | feature/gmail-oauth-delivery-prep-20261207 — Gmail OAuth email adapter | Draft; based directly on current main; 6/6 listed workflows passed; no real OAuth credentials or real delivery | Retain as candidate; revise recipient model to per-user verified opt-in before release |
+| #116 | test/port-account-monitoring-e2e-main-20261207 — account-data E2E, team E2E, Agent Security first slice | Draft; based directly on current main; 7/7 workflows passed | Primary integration candidate; review feature limits and test coverage, then prepare for review |
+| #110 | test/isolated-supabase-account-alert-e2e — earlier account/alert E2E | Draft; based on old release-candidate branch; its test scope is represented in #116 | Do not merge independently; compare for any unique test not carried into #116 |
+| #108 | feature/agent-security-assessment-20261126 — Agent Security first slice | Draft; based on old API-hardening branch; feature is also carried in #116 | Do not merge independently; compare for unique changes, then close only after confirmation (never delete branch) |
+| #90 | fix/api-request-size-limits-2026-11-24 — large release candidate | Draft; 154 commits; diverged from current main by 16 commits; merge conflict reported | Do not merge wholesale; extract only missing, still-relevant changes |
+| #89 | preview/integration-83-84-85-20261124 — domain verification and scanner hardening | Draft; 44 commits; diverged from current main by 16 commits; merge conflict reported | Reconcile individual changes against current main and tests |
+| #85 | security/url-scheme-allowlist-20261124 — HTTP(S)-only URL parsing | Draft; 4 commits; diverged by 16 commits; merge conflict reported | Verify whether current main already contains equivalent protections; carry only missing tests/fixes |
+| #84 | security/html5-link-parser-20261124 — HTML5 link parsing | Draft; 6 commits; based on old main; currently reports mergeable | Verify package and scanner integration against current main; do not merge stale branch without fresh tests |
+
+## Candidate CI evidence
+
+- PR #116 head 6a2957ea501b47cc71e21113ca4afe2d7ddbab40: 7 completed workflows, all successful (Research Scope, CodeQL, Main Security Hardening, Preview browser/mobile audit, security API checks, isolated Supabase account-data/alert E2E, isolated Supabase Auth E2E).
+- PR #117 head ee6b57517677a78d7aa996e6a6962f1aa2ff59fe: 6 completed workflows, all successful (Preview browser/mobile audit, CodeQL, Research Scope, security API checks, Main Security Hardening, isolated Supabase Auth E2E).
+- CI success is not proof of live Google delivery, a live external AI provider call, or a hosted protected-Preview interactive session.
+
+## Technical findings requiring action
+
+1. Gmail delivery currently uses a single server-side SENTINEL_ALERT_EMAIL_TO destination. The monitoring worker has the site owner_id, but the candidate does not yet implement per-user verified email preferences and consent. Do not enable sending globally or ship this as a multi-user notification feature until ownership, consent, unsubscribe/disable controls, address verification, and delivery audit behavior are designed and tested.
+2. Gmail OAuth tests mock Google endpoints. Real account consent, refresh-token behavior, sender authorization, and inbox delivery remain unverified. Never request passwords, OTPs, client secrets, or refresh tokens in chat.
+3. Agent Security is explicitly a static review of user-declared capability/safeguard fields. It does not inspect source code, execute agents, monitor runtime behavior, or enforce policies. Keep that limitation clear in the UI and product claims.
+4. The current release-readiness document on main still contains stale PR #109 / deployment references and older account/monitoring status. This inventory is the current reconciliation point; update the canonical release document as part of the integration candidate.
+5. The old PR #84/#85/#89/#90 branches predate current main. Check exact file-level overlap and preserve the current SSRF-safe scanner, pinned DNS, same-origin auth proxy, Preview Safe Mode, security headers, and Vercel Hobby function limit.
+6. PR #110 and #108 overlap with newer #116. Avoid duplicate commits and duplicate tests.
+7. Monitoring is scheduled and in-app alerts are the source of truth. A real, owner-controlled test alert and external delivery are separate gates; never induce a Production vulnerability or regression to manufacture an alert.
+
+## Release gates — do not mark complete until evidence exists
+
+- [x] Current Production account sign-in and account-status UI verified by owner-provided live page.
+- [x] Cloud scan history and Analytics loaded in Production.
+- [x] Monitoring active and latest project-3jyda.vercel.app result shown as 100/100 Low in owner-provided live page.
+- [x] PR #116 isolated account-data, team workspace, and Auth CI workflows passed.
+- [x] PR #117 Gmail adapter CI workflows passed with mocked provider calls.
+- [ ] Complete code review and reconcile PR #116 against current main; confirm every included test is deterministic and no Preview/Production safety boundary is weakened.
+- [ ] Reconcile unique changes from #84, #85, #89, and #90 against current main; add missing regression tests on a fresh current-main branch.
+- [ ] Decide and implement per-user verified opt-in email preferences; retain in-app alerts as source of truth.
+- [ ] Owner completes Google OAuth consent and a non-production real inbox test. This requires the owner's account action and separate approval before configuring external credentials.
+- [ ] Live external AI provider request test in an authorized non-production environment; no paid call without explicit cost approval.
+- [ ] Hosted protected Preview browser test without bypassing SSO or exposing live data.
+- [ ] Full domain-ownership proof using a domain the owner controls; do not require purchasing a domain.
+- [ ] Supabase Free-plan leaked-password protection gap: document compensating controls and obtain explicit risk acceptance, or seek separate approval for any paid upgrade. No upgrade without approval.
+- [ ] Execute the documented non-destructive backup/export, checksum, encrypted off-site storage, and isolated restore rehearsal. Do not restore over Production.
+- [ ] Real-device and cross-browser checks beyond the automated local Playwright suite.
+- [ ] Reconcile and update the canonical release-readiness document with current deployment IDs, current main SHA, verified account/monitoring evidence, and remaining gates.
+- [ ] Final security review, all CI green on one integrated current-main candidate, Preview validation, owner approval, then one consolidated Production release and post-deploy smoke test.
+
+## Non-negotiable release safeguards
+
+- No merge to main while a required release gate is open.
+- No Production deployment before final owner approval and a green integrated candidate.
+- No live Supabase schema, data, or Auth-setting mutation without separate explicit approval.
+- No paid plan, paid service, custom domain, or paid AI call without explicit cost approval.
+- No OAuth secrets, refresh tokens, passwords, or OTPs in chat or source control.
+- No destructive deletion of branches, files, deployments, or user data.
+- Keep the existing Production deployment available as rollback until the new release is verified.
