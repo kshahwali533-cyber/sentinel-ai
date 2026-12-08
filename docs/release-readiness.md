@@ -1,5 +1,40 @@
 # Sentinel AI Release Readiness
 
+# Current integrated release checkpoint — 2026-12-09
+
+> This checkpoint supersedes older PR numbers, deployment IDs, and account/monitoring statements in the historical notes below. Use [the integrated release inventory](./2026-12-09-integrated-release-inventory.md) as the current work ledger.
+
+- Current Production main: `f49de80cd954714b1c77986a39914d85c57f2245`.
+- Current known-good Production deployment: `dpl_7WYckCrUaDSKhnpQcn5T3oeeA7TM`, READY, `https://project-3jyda.vercel.app/`.
+- Owner-provided live Production page confirms successful sign-in, account active status, cloud scan history (32 saved scans), Analytics, Monitoring active for `project-3jyda.vercel.app` with latest 100/100 Low, Teams workspace, and Usage at 3/100 for the current UTC month.
+- Current account/monitoring verification is therefore no longer an open blocker. This does not prove every account flow or external notification delivery.
+- PR #116 current head: `6a2957ea501b47cc71e21113ca4afe2d7ddbab40`; Draft, based on current main; 7/7 listed CI workflows passed.
+- PR #117 current head: `ee6b57517677a78d7aa996e6a6962f1aa2ff59fe`; Draft, based on current main; 6/6 listed CI workflows passed. Gmail calls are mocked; no real OAuth credentials or real inbox delivery have been verified.
+- PR #108 and #110 are older workstreams whose main feature/test scope is carried in #116; compare for any unique missing coverage before closing them.
+- PR #84 and #85 scanner parser/HTTP(S)-only code and tests are already present on current main. PR #89 domain-verification and Smart Auto Verify implementation/tests are also present on current main. Do not merge these stale branches wholesale.
+- PR #90 is a 154-commit stale release branch, 16 commits behind current main and reports a merge conflict. Extract only verified missing changes; do not merge wholesale.
+- PR #118 is a documentation-only Draft that records the integrated inventory; it does not change Production or live Supabase.
+
+## Current unresolved release gates
+
+- [ ] Review and integrate PR #116 safely; keep the Agent Security feature described as a static configuration review, not runtime protection or penetration testing.
+- [ ] Design per-user verified opt-in email preferences before enabling Gmail alerts; the current PR #117 candidate uses a single global recipient setting.
+- [ ] Owner-completed Google OAuth consent and a real non-production inbox delivery test.
+- [ ] Real external AI-provider request test in an authorized non-production environment; no paid call without cost approval.
+- [ ] Hosted protected Preview browser session without bypassing SSO or weakening Preview Safe Mode.
+- [ ] Domain ownership end-to-end proof using a domain controlled by the owner; no domain purchase is required.
+- [ ] Supabase Free-plan leaked-password protection gap: documented compensating controls and explicit risk acceptance, or separate approval for any paid plan.
+- [ ] Non-destructive backup export, checksum, encrypted off-site copy, and isolated restore rehearsal. Never restore over Production.
+- [ ] Additional real-device and cross-browser verification.
+- [ ] Final consolidated current-main candidate with all CI green, Preview validation, owner approval, one Production release, and post-deploy smoke tests.
+
+## Current release safety
+
+No merge to main, Production deployment, live Supabase schema/data/Auth-setting change, paid upgrade, external OAuth credential configuration, or destructive deletion is performed by this documentation update. Keep the existing Production deployment available for rollback. Any live Supabase mutation and external account authorization still require separate explicit approval.
+
+---
+
+
 Status: **Reconciled release candidate; NOT yet approved for Production rollout.**
 
 Candidate PR: #109 (draft, base `main`; GitHub currently reports mergeable)
