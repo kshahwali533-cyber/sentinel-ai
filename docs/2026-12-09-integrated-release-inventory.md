@@ -36,7 +36,7 @@ Five superseded PRs have now been closed without deleting their branches or comm
 ## Candidate CI evidence
 
 - PR #116 head 6a2957ea501b47cc71e21113ca4afe2d7ddbab40: 7 completed workflows, all successful; GitHub currently reports it as open, non-Draft, and mergeable (Research Scope, CodeQL, Main Security Hardening, Preview browser/mobile audit, security API checks, isolated Supabase account-data/alert E2E, isolated Supabase Auth E2E).
-- PR #117 latest revised head 687a8957b086a4859d92d0ed51377f1518a76beb: Main Security Hardening (358 passed, 0 failed, 3 skipped), Security API checks, Research Scope, CodeQL, and Preview browser/mobile audit passed; isolated Supabase Auth E2E is still running at this checkpoint. Vercel Preview status is success. The branch now includes server-managed per-user email consent and owner-scoped recipient resolution; Gmail sending remains disconnected.
+- PR #117 application-code head bc0121d7ed679e11d04cd226c23a013205007ab4: all six workflows passed, including real isolated Supabase Auth E2E for per-user consent and two-account isolation. Main Security Hardening: 358 passed, 0 failed, 4 skipped (the local-only Auth test is skipped in the non-Auth suite and runs in the dedicated Auth workflow). Security API, Research Scope, CodeQL, and Preview browser/mobile also passed. Latest PR head 4ad9ac3c45faf2fe6284153169d398c16d0260ba is documentation-only; its Vercel Preview status is pending at this checkpoint. Gmail sending remains disconnected.
 - CI success is not proof of live Google delivery, a live external AI provider call, or a hosted protected-Preview interactive session.
 
 ## Technical findings requiring action
@@ -55,11 +55,11 @@ Five superseded PRs have now been closed without deleting their branches or comm
 - [x] Cloud scan history and Analytics loaded in Production.
 - [x] Monitoring active and latest project-3jyda.vercel.app result shown as 100/100 Low in owner-provided live page.
 - [x] PR #116 isolated account-data, team workspace, and Auth CI workflows passed.
-- [x] PR #117 Gmail adapter CI and per-user preference unit tests passed with mocked provider calls; no real OAuth or inbox delivery is claimed.
+- [x] PR #117 six workflows passed, including isolated Auth-backed per-user preference persistence and two-account isolation; Google OAuth and real inbox delivery remain unverified.
 - [ ] Complete code review and reconcile PR #116 against current main; confirm every included test is deterministic and no Preview/Production safety boundary is weakened.
 - [ ] Reconcile unique changes from #84, #85, #89, and #90 against current main; add missing regression tests on a fresh current-main branch.
 - [x] Per-user verified opt-in preference, explicit consent, server-managed storage, and account disable control implemented in PR #117; in-app alerts remain the source of truth.
-- [ ] Complete real isolated Supabase Auth integration test for preference persistence and two-account isolation; connect no sender until this passes and OAuth is separately approved.
+- [x] Real isolated Supabase Auth integration test for preference persistence and two-account isolation passed; connect no sender until OAuth is separately approved and a real non-production inbox test succeeds.
 - [ ] Owner completes Google OAuth consent and a non-production real inbox test only if/when per-user email delivery is implemented and separately approved. Current PR #117 intentionally does not send mail.
 - [ ] Live external AI provider request test in an authorized non-production environment; no paid call without explicit cost approval.
 - [ ] Hosted protected Preview browser test without bypassing SSO or exposing live data.
@@ -86,4 +86,4 @@ Five superseded PRs have now been closed without deleting their branches or comm
 A path-by-path check of all 53 filenames changed by PR #90 confirms that every one of those paths already exists on current `main` (including the API modules, security/domain helpers, migration, tests, workflows, package files, and UI files). This establishes that PR #90 is not needed to introduce any missing file path. It does **not** establish that every old-branch file version is identical or safer than current `main`; its 154-commit/16-commit divergence and old base make wholesale merging unsafe. Keep the branch/PR preserved for audit history; do not merge it wholesale or delete it. Current main's versions remain authoritative unless a specific, reviewed behavioral difference is proven necessary.
 
 
-PR #117 latest checkpoint is `687a8957b086a4859d92d0ed51377f1518a76beb`: five workflows are green (Main Security Hardening, Security API checks, Research Scope, CodeQL, and Preview browser/mobile); the isolated Supabase Auth E2E job is still running. This validates the completed checks only; it does not verify live Google OAuth or real email delivery.
+PR #117 application-code checkpoint `bc0121d7ed679e11d04cd226c23a013205007ab4` passed all six workflows, including real isolated Supabase Auth consent persistence and two-account isolation. Latest head `4ad9ac3c45faf2fe6284153169d398c16d0260ba` is documentation-only. Neither checkpoint verifies live Google OAuth or real email delivery.
