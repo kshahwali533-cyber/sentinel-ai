@@ -96,7 +96,7 @@ export function createGmailOAuthSender({
     }
     const expiresIn = Number(token.expires_in);
     if (typeof token.access_token !== "string" ||
-        !/^[\\x21-\\x7e]{1,8192}$/.test(token.access_token) ||
+        !/^[\x21-\x7e]{1,8192}$/.test(token.access_token) ||
         !Number.isFinite(expiresIn) || expiresIn <= 0 || expiresIn > 86400) {
       throw new Error("GMAIL_OAUTH_TOKEN_RESPONSE_INVALID");
     }
