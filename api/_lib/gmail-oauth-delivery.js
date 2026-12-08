@@ -72,7 +72,7 @@ export function createGmailOAuthSender({
   }
 
   async function request(url, options) {
-    return fetchImpl(url, { ...options, signal: AbortSignal.timeout(timeoutMs) });
+    return fetchImpl(url, { ...options, redirect: "error", signal: AbortSignal.timeout(timeoutMs) });
   }
 
   async function accessToken(config) {
