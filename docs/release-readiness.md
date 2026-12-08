@@ -10,10 +10,11 @@
 - Current account/monitoring verification is therefore no longer an open blocker. This does not prove every account flow or external notification delivery.
 - PR #116 current head: `6a2957ea501b47cc71e21113ca4afe2d7ddbab40`; Draft, based on current main; 7/7 listed CI workflows passed.
 - PR #117 current head: `ee6b57517677a78d7aa996e6a6962f1aa2ff59fe`; Draft, based on current main; 6/6 listed CI workflows passed. Gmail calls are mocked; no real OAuth credentials or real inbox delivery have been verified.
-- PR #108 and #110 are older workstreams whose main feature/test scope is carried in #116; compare for any unique missing coverage before closing them.
-- PR #84 and #85 scanner parser/HTTP(S)-only code and tests are already present on current main. PR #89 domain-verification and Smart Auto Verify implementation/tests are also present on current main. Do not merge these stale branches wholesale.
+- PR #108 and #110 have been closed as superseded; their branches/commits are preserved, and their feature/test scope is carried forward in #116.
+- PR #84 and #85 have been closed as superseded; their HTML5 parser and HTTP(S)-only scanner code/tests are already present on current main. PR #89 domain-verification and Smart Auto Verify behavior are present, but its monitoring/UI/auth files still differ and require a file-level reconciliation before closure.
 - PR #90 is a 154-commit stale release branch, 16 commits behind current main and reports a merge conflict. Extract only verified missing changes; do not merge wholesale.
 - PR #118 is a documentation-only Draft that records the integrated inventory; it does not change Production or live Supabase.
+- PR #84, #85, #108, and #110 were closed after verifying their code/test scope was superseded; no branches, commits, files, or deployments were deleted.
 
 ## Current unresolved release gates
 
