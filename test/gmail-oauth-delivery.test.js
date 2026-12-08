@@ -142,3 +142,25 @@ test("rejects redirects for both OAuth token and Gmail API requests", async () =
   assert.equal(requests.length, 2);
   assert.ok(requests.every(({ options }) => options.redirect === "error"));
 });
+
+
+test("rejects malformed or implausible OAuth token lifetimes before Gmail delivery", async () => {
+  for (const expiresIn of [0, -1, 86401, "not-a-number"]) {
+    let gmailCalls = 0;
+    const sender = createGmailOAuthSender({
+      env: baseEnv,
+      fetchImpl: async url => {
+        if (url === "https://oauth2.googleapis.com/token") {
+          return { ok: true, json: async () => ({ access_token: "access-token", expires_in: expiresIn }) };
+        }
+        gmailCalls += 1;
+        return { ok: true, json: async () => ({ id: "must-not-send" }) };
+      }
+    });
+    await assert.rejects(
+      sender.send({ to: "owner@example.com", subject: "Alert", text: "Body" }),
+      /GMAIL_OAUTH_TOKEN_RESPONSE_INVALID/
+    );
+    assert.equal(gmailCalls, 0);
+  }
+});
