@@ -72,13 +72,9 @@ No merge to main, Production deployment, live Supabase schema/data/Auth-setting 
 ---
 
 
-Status: **Reconciled release candidate; NOT yet approved for Production rollout.**
+## Historical release-candidate record — 2026-11-29
 
-Candidate PR: #109 (draft, base `main`; GitHub currently reports mergeable)
-Candidate branch: `reconcile/release-candidate-2026-11-27`
-Latest verified Preview candidate checkpoint: `a2e16afc35dbbd5679a55c18afa5fbb40ffcf841` (2026-11-29); Vercel deployment `dpl_3hGtgUjxBHR7w13Dh1DWmk14CFWh` is READY.
-Latest documentation-only candidate checkpoint: the current PR #109 head; use the PR's exact commit and attached status checks for traceability.
-Current known-good Production deployment to preserve for rollback: `dpl_9eJzwsTPcCLcVLWJNXXHS7nge9ae` (Production target, `main`, commit `e8c0ae65d7b9f79291b3e2cdfb890af6b3ebd401`).
+The following PR #109 notes are retained for audit history only. Their candidate SHA and deployment IDs are superseded by the current authoritative checkpoint at the top of this document.
 
 ## Included development work
 
