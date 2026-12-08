@@ -27,6 +27,8 @@ This section supersedes older dated candidate/deployment notes below. Those sect
 
 - [x] PR #117 six-workflow run, including real isolated Auth-backed preference persistence and two-user isolation test, completed successfully on application-code head `bc0121d7ed679e11d04cd226c23a013205007ab4`.
 - [ ] Owner-led Google OAuth consent and a non-production real inbox test, only after separate approval. No credentials, passwords, OTPs, client secrets, or refresh tokens belong in chat. The sender is not connected.
+- [x] In-app monitoring alert generation/persistence is evidenced by one existing real alert record and passing isolated owner-scoped alert E2E; no synthetic Production alert was created.
+- [ ] External notification delivery (Gmail/webhook) is not configured or tested; it remains separate from the in-app alert source of truth.
 - [ ] Live external AI provider request in an authorized non-production environment; any paid call requires separate cost approval.
 - [ ] Protected hosted Preview browser/session test without bypassing SSO or exposing live user data.
 - [x] Existing monitored asset has an active verified ownership record; no unverified sites remain. A custom domain is optional and no purchase is required.
