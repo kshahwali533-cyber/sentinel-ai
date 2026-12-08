@@ -8,8 +8,8 @@
 - Current known-good Production deployment: `dpl_7WYckCrUaDSKhnpQcn5T3oeeA7TM`, READY, `https://project-3jyda.vercel.app/`.
 - Owner-provided live Production page confirms successful sign-in, account active status, cloud scan history (32 saved scans), Analytics, Monitoring active for `project-3jyda.vercel.app` with latest 100/100 Low, Teams workspace, and Usage at 3/100 for the current UTC month.
 - Current account/monitoring verification is therefore no longer an open blocker. This does not prove every account flow or external notification delivery.
-- PR #116 current head: `6a2957ea501b47cc71e21113ca4afe2d7ddbab40`; Ready for review (not merged), based on current main; 7/7 listed CI workflows passed.
-- PR #117 current head: `ee6b57517677a78d7aa996e6a6962f1aa2ff59fe`; Draft, based on current main; 6/6 listed CI workflows passed. Gmail calls are mocked; no real OAuth credentials or real inbox delivery have been verified.
+- PR #116 current head: `6a2957ea501b47cc71e21113ca4afe2d7ddbab40`; open, non-Draft, mergeable (not merged), based on current main; 7/7 listed CI workflows passed.
+- PR #117 revised head: `46dc2d74099ea1759f2e7ca257bf0b7b8cc70367`; Draft, based on current main. Unsafe global-recipient integration was removed; OAuth sender is adapter-only. New CI is running. Previous head passed 6/6 workflows. Gmail calls are mocked; no real OAuth credentials or inbox delivery are verified.
 - PR #89, #108, and #110 have been closed as superseded; their branches/commits are preserved. #89's domain-verification/Smart Auto Verify and auth-flow behavior are present in stronger current-main implementations; #108/#110 feature/test scope is carried forward in #116.
 - PR #84 and #85 have been closed as superseded; their HTML5 parser and HTTP(S)-only scanner code/tests are already present on current main.
 - PR #90 is a 154-commit stale release branch, 16 commits behind current main and reports a merge conflict. Extract only verified missing changes; do not merge wholesale.
