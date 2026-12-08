@@ -18,7 +18,7 @@ Deliver one coherent, tested Cyber Defense Platform release. Do not merge stale 
 
 ## Pull-request inventory (checked 2026-12-09)
 
-Four superseded PRs have now been closed without deleting their branches or commits: #84 and #85 (their parser/URL protections and tests are already on current main), #108 (Agent Security code/tests carried in #116), and #110 (expanded account-data E2E carried in #116).
+Five superseded PRs have now been closed without deleting their branches or commits: #84 and #85 (their parser/URL protections and tests are already on current main), #89 (domain verification/Smart Auto Verify and auth-flow improvements superseded by stronger current-main implementations), #108 (Agent Security code/tests carried in #116), and #110 (expanded account-data E2E carried in #116).
 
 | PR | Branch / scope | Current evidence | Disposition |
 |---|---|---|---|
@@ -27,7 +27,7 @@ Four superseded PRs have now been closed without deleting their branches or comm
 | #110 | test/isolated-supabase-account-alert-e2e — earlier account/alert E2E | Closed as superseded; branch preserved | Expanded E2E carried in #116 |
 | #108 | feature/agent-security-assessment-20261126 — Agent Security first slice | Closed as superseded; branch preserved | Engine and tests carried in #116; main security workflow runs the complete test suite |
 | #90 | fix/api-request-size-limits-2026-11-24 — large release candidate | Draft; 154 commits; diverged from current main by 16 commits; merge conflict reported | Do not merge wholesale; extract only missing, still-relevant changes |
-| #89 | preview/integration-83-84-85-20261124 — domain verification and scanner hardening | Draft; 44 commits; diverged from current main by 16 commits; merge conflict reported; files still differ from main | Reconcile remaining monitoring/UI/auth differences individually; do not merge wholesale |
+| #89 | preview/integration-83-84-85-20261124 — domain verification and scanner hardening | Closed as superseded; branch preserved | Domain verification, Smart Auto Verify, pinned verification fetches, and auth-flow coverage are present in stronger current-main implementations |
 | #85 | security/url-scheme-allowlist-20261124 — HTTP(S)-only URL parsing | Draft; 4 commits; diverged by 16 commits; merge conflict reported | Verify whether current main already contains equivalent protections; carry only missing tests/fixes |
 | #84 | security/html5-link-parser-20261124 — HTML5 link parsing | Closed as superseded; branch preserved | HTML5 parser, dependency, and tests already on current main |
 
