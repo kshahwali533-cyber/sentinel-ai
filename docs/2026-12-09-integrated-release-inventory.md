@@ -87,3 +87,5 @@ A path-by-path check of all 53 filenames changed by PR #90 confirms that every o
 
 
 PR #117 application-code checkpoint `bc0121d7ed679e11d04cd226c23a013205007ab4` passed all six workflows, including real isolated Supabase Auth consent persistence and two-account isolation. Latest head `4ad9ac3c45faf2fe6284153169d398c16d0260ba` is documentation-only. Neither checkpoint verifies live Google OAuth or real email delivery.
+
+A deeper feature comparison of the core PR #90 modules against current `main` also confirmed the major behaviors are already present: DNS/HTTPS-file/HTML-meta/automatic domain ownership verification; pinned SSRF-safe scanner and ownership fetches; HTML5 `parse5` link discovery; Preview fail-closed runtime configuration; monitoring worker retry/persistence handling; and current security response-header analysis. No unique release-required behavior was identified in these core areas, so no wholesale merge or speculative port is justified.
