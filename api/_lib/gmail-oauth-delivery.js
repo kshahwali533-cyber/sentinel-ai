@@ -94,12 +94,14 @@ export function createGmailOAuthSender({
     try { token = await response.json(); } catch {
       throw new Error("GMAIL_OAUTH_TOKEN_RESPONSE_INVALID");
     }
-    if (typeof token.access_token !== "string" || !token.access_token ||
-        !Number.isFinite(Number(token.expires_in))) {
+    const expiresIn = Number(token.expires_in);
+    if (typeof token.access_token !== "string" ||
+        !/^[\\x21-\\x7e]{1,8192}$/.test(token.access_token) ||
+        !Number.isFinite(expiresIn) || expiresIn <= 0 || expiresIn > 86400) {
       throw new Error("GMAIL_OAUTH_TOKEN_RESPONSE_INVALID");
     }
     cachedAccessToken = token.access_token;
-    tokenExpiresAt = now() + Math.max(0, Number(token.expires_in)) * 1000;
+    tokenExpiresAt = now() + expiresIn * 1000;
     return cachedAccessToken;
   }
 
