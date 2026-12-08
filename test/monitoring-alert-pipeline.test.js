@@ -215,8 +215,9 @@ test("the real dashboard renderer displays saved alerts and safely escapes untru
     "document",
     "escapeHTML",
     "monitoringDate",
+    "ensureMonitoringEmailPreferencePanel",
     rendererSource + "\nreturn renderMonitoringDashboard;"
-  )(document, escapeHTML, monitoringDate);
+  )(document, escapeHTML, monitoringDate, () => null);
   renderMonitoringDashboard({
     sites: [],
     runs: [],
@@ -425,5 +426,5 @@ test("monitoring email preference UI explains verification, consent, and inactiv
   assert.match(source, /I consent to future monitoring alerts by email/);
   assert.match(source, /Save email preference/);
   assert.match(source, /Email delivery is not active in this release candidate/);
-  assert.match(source, /checkbox\.disabled = !preference\.email_verified && !preference\.enabled/);
+  assert.match(source, /emailCheckbox\.disabled = !preference\.email_verified && !preference\.enabled/);
 });
