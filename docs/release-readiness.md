@@ -1,5 +1,39 @@
 # Sentinel AI Release Readiness
 
+Status: **NOT READY for Production rollout.** Current Production is preserved on commit `f49de80cd954714b1c77986a39914d85c57f2245`; deployment `dpl_7WYckCrUaDSKhnpQcn5T3oeeA7TM` is READY at https://project-3jyda.vercel.app/.
+
+## Current authoritative release checkpoint — 2026-12-09
+
+This section supersedes older dated candidate/deployment notes below. Those sections are retained as historical audit evidence, not current release status.
+
+- Production remains on `main` commit `f49de80cd954714b1c77986a39914d85c57f2245`. No merge, Production deployment, live Supabase schema/data/Auth mutation, domain change, or external email delivery has been performed by this preparation.
+- PR #116 (`6a2957ea501b47cc71e21113ca4afe2d7ddbab40`) is open, non-Draft, mergeable, and has 7/7 successful workflows plus a successful Vercel Preview status. It remains unmerged pending final review and owner approval.
+- PR #117 is Draft and based on current main. Its latest head is `bc0121d7ed679e11d04cd226c23a013205007ab4`. Previous head `687a8957b086a4859d92d0ed51377f1518a76beb` passed all six workflows. The latest head adds a real isolated Supabase Auth test for per-user email consent; its six workflows are running and must be rechecked before claiming success.
+- PR #117 now stores a small per-user email preference in server-managed Supabase `app_metadata`: opt-in defaults off, enabling requires a confirmed account email, consent/disable timestamps and a version are recorded, and the monitoring UI exposes a disable control. An owner-ID-only resolver checks the exact site's owner, verified Auth email, and consent. The Gmail sender remains disconnected from the monitoring worker; no email is sent.
+- PR #118 is the current documentation reconciliation branch. PR #90 remains a stale, conflicting release candidate; all 53 changed file paths already exist on current main, which does not prove its old file contents are equivalent. Do not merge PR #90 wholesale or delete its branch.
+- Current open development work is limited to PRs #116, #117, #118, and stale PR #90. Keep each candidate isolated until its exact head and all required checks are reviewed.
+
+### Remaining release gates
+
+- [ ] Complete the latest PR #117 six-workflow run, including the real isolated Auth-backed preference persistence and two-user isolation test.
+- [ ] Owner-led Google OAuth consent and a non-production real inbox test, only after separate approval. No credentials, passwords, OTPs, client secrets, or refresh tokens belong in chat. The sender is not connected.
+- [ ] Live external AI provider request in an authorized non-production environment; any paid call requires separate cost approval.
+- [ ] Protected hosted Preview browser/session test without bypassing SSO or exposing live user data.
+- [ ] Complete and evidence domain ownership proof for the intended public hostname; no custom-domain purchase is required.
+- [ ] Decide the Supabase Free-plan leaked-password-protection gap: document compensating controls and explicit owner risk acceptance, or separately approve an eligible paid plan. No upgrade without approval.
+- [ ] Create a Production logical export, checksum it, store an encrypted off-site copy, and rehearse restore in an isolated target. Never restore over Production or put backups in Git/chat.
+- [ ] Complete a final real-device/cross-browser check and integrated release regression.
+- [ ] After all gates are closed or explicitly risk-accepted, obtain final owner approval, merge the reviewed current-main candidates, make one consolidated Production rollout, and run post-deploy smoke checks.
+
+### Safety boundaries
+
+- Do not merge, deploy Production, alter live Supabase schema/data/Auth settings, configure Google OAuth secrets, enable email delivery, change DNS, buy a domain, or make paid AI/API calls without the separate owner approval required for that action.
+- Do not induce a Production vulnerability to manufacture a monitoring alert.
+- Do not delete branches, files, deployments, user data, or backups.
+- Preserve the current READY Production deployment as the rollback point until the new release is verified.
+
+---
+
 # Current integrated release checkpoint — 2026-12-09
 
 > This checkpoint supersedes older PR numbers, deployment IDs, and account/monitoring statements in the historical notes below. Use [the integrated release inventory](./2026-12-09-integrated-release-inventory.md) as the current work ledger.
