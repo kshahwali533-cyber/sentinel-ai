@@ -23,7 +23,7 @@ Five superseded PRs have now been closed without deleting their branches or comm
 | PR | Branch / scope | Current evidence | Disposition |
 |---|---|---|---|
 | #117 | feature/gmail-oauth-delivery-prep-20261207 — Gmail OAuth email adapter | Draft; based directly on current main; 6/6 listed workflows passed; no real OAuth credentials or real delivery | Retain as candidate; revise recipient model to per-user verified opt-in before release |
-| #116 | test/port-account-monitoring-e2e-main-20261207 — account-data E2E, team E2E, Agent Security first slice | Draft; based directly on current main; 7/7 workflows passed | Primary integration candidate; review feature limits and test coverage, then prepare for review |
+| #116 | test/port-account-monitoring-e2e-main-20261207 — account-data E2E, team E2E, Agent Security first slice | Ready for review; based directly on current main; 7/7 workflows passed; mergeable | Primary integration candidate; review feedback and final security checks remain before merge |
 | #110 | test/isolated-supabase-account-alert-e2e — earlier account/alert E2E | Closed as superseded; branch preserved | Expanded E2E carried in #116 |
 | #108 | feature/agent-security-assessment-20261126 — Agent Security first slice | Closed as superseded; branch preserved | Engine and tests carried in #116; main security workflow runs the complete test suite |
 | #90 | fix/api-request-size-limits-2026-11-24 — large release candidate | Draft; 154 commits; diverged from current main by 16 commits; merge conflict reported | Do not merge wholesale; extract only missing, still-relevant changes |
