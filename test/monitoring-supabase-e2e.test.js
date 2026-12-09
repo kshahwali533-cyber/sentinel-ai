@@ -17,7 +17,8 @@ function createResponse() {
     body: null,
     setHeader(name, value) { this.headers[name] = value; return this; },
     status(code) { this.statusCode = code; return this; },
-    json(value) { this.body = value; return this; }
+    json(value) { this.body = value; return this; },
+    send(value) { this.body = value; return this; }
   };
 }
 
@@ -189,6 +190,20 @@ test("isolated Supabase Auth persists verified email consent per owner and enfor
         },
         () => Date.parse("2026-12-09T14:00:00.000Z")
       ));
+      const confirmation = createResponse();
+      await monitoringHandler({
+        method: "GET",
+        headers: {},
+        query: {
+          action: "unsubscribe_email",
+          token: unsubscribeUrl.searchParams.get("token")
+        },
+        body: null
+      }, confirmation);
+      assert.equal(confirmation.statusCode, 200);
+      assert.match(confirmation.body, /Confirm below to stop future monitoring email notifications/);
+      assert.equal((await resolveMonitoringEmailRecipient(admin, owner.id)).email, owner.email);
+
       const response = createResponse();
       await monitoringHandler({
         method: "POST",
