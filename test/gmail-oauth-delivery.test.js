@@ -48,7 +48,8 @@ test("sends a plain-text message through Gmail API using a refreshed OAuth token
   assert.match(mime, /To: owner@example\.com/);
   assert.match(mime, /List-Unsubscribe: <https:\/\/project-3jyda\.vercel\.app\/api\/monitoring\?action=unsubscribe_email&token=test\.payload>/);
   assert.match(mime, /List-Unsubscribe-Post: List-Unsubscribe=One-Click/);
-  assert.ok(mime.includes("Unsubscribe: " + UNSUBSCRIBE_URL));
+  const decodedBody = Buffer.from(mime.split("\r\n\r\n")[1].replace(/\r\n/g, ""), "base64").toString("utf8");
+  assert.ok(decodedBody.includes("Unsubscribe: " + UNSUBSCRIBE_URL));
   assert.ok(mime.includes("=?UTF-8?B?" + Buffer.from("Sentinel alert: security posture changed", "utf8").toString("base64") + "?="));
 });
 
