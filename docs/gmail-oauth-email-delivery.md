@@ -21,6 +21,12 @@ Potential server-side variables, only after owner-led OAuth consent and a separa
 
 Never commit credentials, expose them in browser code, prefix them with `NEXT_PUBLIC_`, or paste passwords, OTPs, client secrets, or refresh tokens into chat. Do not enable Production delivery from this draft.
 
+## One-click unsubscribe
+
+The signed unsubscribe route is implemented at `POST /api/monitoring?action=unsubscribe_email`. Every Gmail message must include both `List-Unsubscribe` and `List-Unsubscribe-Post: List-Unsubscribe=One-Click` headers plus a visible unsubscribe URL. The sender refuses to send if a valid HTTPS unsubscribe URL is not supplied. Tokens are HMAC-SHA256 signed, bound to one Auth user ID, expire after one year, and only disable that user's server-managed email preference. Unit tests cover signature, tampering, expiry, and HTTPS origin validation; isolated Supabase Auth E2E covers the actual disable operation.
+
+Before any future sender integration, the owner must generate a random secret of at least 32 bytes and set `SENTINEL_UNSUBSCRIBE_SECRET` and the canonical HTTPS `SENTINEL_PUBLIC_URL` privately in Vercel. Do not paste the secret into ChatGPT or commit it to GitHub. The Gmail sender remains disconnected until the separate OAuth and real-inbox checks are completed.
+
 ## Google OAuth owner steps
 
 1. Enable Gmail API in the intended Google Cloud project.
