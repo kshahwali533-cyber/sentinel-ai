@@ -214,6 +214,19 @@ export default async function handler(req, res) {
   }
 
   try {
+    if (req.method === "GET" && req.query?.action === "unsubscribe_email") {
+      const token = typeof req.query?.token === "string" ? req.query.token : "";
+      const userId = verifyMonitoringUnsubscribeToken(token, process.env.SENTINEL_UNSUBSCRIBE_SECRET);
+      res.setHeader("Content-Type", "text/html; charset=utf-8");
+      if (!userId) {
+        return res.status(400).send("<!doctype html><html lang=\"en\"><meta charset=\"utf-8\"><title>Unsubscribe link invalid</title><p>This unsubscribe link is invalid or expired. Sign in to Sentinel AI to manage notification preferences.</p></html>");
+      }
+      const actionUrl = "/api/monitoring?action=unsubscribe_email&token=" + encodeURIComponent(token);
+      return res.status(200).send(
+        "<!doctype html><html lang=\"en\"><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>Unsubscribe from Sentinel AI alerts</title><main><h1>Unsubscribe from monitoring email</h1><p>Confirm below to stop future monitoring email notifications for this account. In-app alerts will continue.</p><form method=\"POST\" action=\"" + actionUrl + "\"><input type=\"hidden\" name=\"List-Unsubscribe\" value=\"One-Click\"><button type=\"submit\">Unsubscribe</button></form></main></html>"
+      );
+    }
+
     if (req.method === "POST" && req.query?.action === "unsubscribe_email") {
       if (!isOneClickUnsubscribeBody(req.body)) {
         return send(res, 400, { error: "A valid one-click unsubscribe request is required." });
