@@ -3713,10 +3713,85 @@ function monitoringDate(value) {
   return Number.isNaN(date.getTime()) ? "Unknown" : date.toLocaleString();
 }
 
+function ensureMonitoringEmailPreferencePanel() {
+  const status = document.getElementById("monitorStatus");
+  if (!status) return null;
+  let panel = document.getElementById("monitorEmailPreferences");
+  if (panel) return panel;
+
+  panel = document.createElement("div");
+  panel.id = "monitorEmailPreferences";
+  panel.className = "analytics-panel";
+  panel.innerHTML = `
+    <h3>Email notification preference</h3>
+    <p class="monitoring-meta">Choose whether Sentinel AI may use your verified account email for future monitoring alerts. You can turn this off at any time.</p>
+    <div id="monitorEmailAccount" class="monitoring-meta">Checking your account email…</div>
+    <label class="monitoring-meta" for="monitorEmailEnabled">
+      <input id="monitorEmailEnabled" type="checkbox" disabled>
+      I consent to future monitoring alerts by email at this account address.
+    </label>
+    <button id="monitorEmailSave" class="secondary-button" type="button">Save email preference</button>
+    <div id="monitorEmailPreferenceStatus" class="monitoring-meta">Email delivery is not active in this release candidate. In-app alerts remain available.</div>
+  `;
+  status.insertAdjacentElement("afterend", panel);
+  panel.querySelector("#monitorEmailSave")?.addEventListener("click", saveMonitoringEmailPreference);
+  return panel;
+}
+
+async function saveMonitoringEmailPreference() {
+  const checkbox = document.getElementById("monitorEmailEnabled");
+  const saveButton = document.getElementById("monitorEmailSave");
+  const status = document.getElementById("monitorEmailPreferenceStatus");
+  if (!checkbox || !saveButton || !status) return;
+
+  const enabled = checkbox.checked;
+  saveButton.disabled = true;
+  checkbox.disabled = true;
+  status.textContent = "Saving your account email preference…";
+  try {
+    const result = await monitoringRequest({ action: "email_preferences", enabled });
+    await loadMonitoringDashboard();
+    const refreshedStatus = document.getElementById("monitorEmailPreferenceStatus");
+    if (refreshedStatus) {
+      refreshedStatus.textContent = result.message ||
+        (enabled ? "Email preference saved. Delivery is not active yet." : "Email notifications are disabled.");
+    }
+  } catch (error) {
+    status.className = "error";
+    status.textContent = error?.message || "Unable to save the email preference.";
+    checkbox.disabled = false;
+    saveButton.disabled = false;
+  }
+}
+
 function renderMonitoringDashboard(data) {
   const sitesNode = document.getElementById("monitorSites");
   const alertsNode = document.getElementById("monitorAlerts");
   const runsNode = document.getElementById("monitorRuns");
+  const emailPanel = ensureMonitoringEmailPreferencePanel();
+  if (emailPanel) {
+    const preference = data.emailPreference || {};
+    const emailAccount = emailPanel.querySelector("#monitorEmailAccount");
+    const emailCheckbox = emailPanel.querySelector("#monitorEmailEnabled");
+    const emailStatus = emailPanel.querySelector("#monitorEmailPreferenceStatus");
+    const saveButton = emailPanel.querySelector("#monitorEmailSave");
+    if (emailAccount) {
+      emailAccount.textContent = preference.email_verified
+        ? "Verified account email: " + (preference.email || "Unavailable")
+        : "Your account email is not verified. Confirm it before opting in.";
+    }
+    if (emailCheckbox) {
+      emailCheckbox.checked = preference.enabled === true;
+      emailCheckbox.disabled = !preference.email_verified && !preference.enabled;
+    }
+    if (saveButton) saveButton.disabled = false;
+    if (emailStatus) {
+      emailStatus.className = "monitoring-meta";
+      emailStatus.textContent = preference.email_verified
+        ? "Your preference is saved securely in server-managed account metadata. Email delivery is not active in this release candidate; in-app alerts continue."
+        : "No email will be sent. Verify your account email before opting in; you can always leave this setting off.";
+    }
+  }
 
   if (sitesNode) {
     const sites = Array.isArray(data.sites) ? data.sites : [];
@@ -3795,6 +3870,7 @@ async function loadMonitoringDashboard() {
   const status = document.getElementById("monitorStatus");
   const sitesNode = document.getElementById("monitorSites");
   if (!status) return;
+  ensureMonitoringEmailPreferencePanel();
 
   try {
     const data = await monitoringRequest();
