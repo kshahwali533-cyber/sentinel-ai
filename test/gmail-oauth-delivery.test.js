@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { createGmailOAuthSender } from "../api/_lib/gmail-oauth-delivery.js";
 
+const UNSUBSCRIBE_URL = "https://project-3jyda.vercel.app/api/monitoring?action=unsubscribe_email&token=test.payload";
+
 const baseEnv = {
   GOOGLE_OAUTH_CLIENT_ID: "client-id",
   GOOGLE_OAUTH_CLIENT_SECRET: "client-secret",
@@ -23,7 +25,7 @@ test("sends a plain-text message through Gmail API using a refreshed OAuth token
     }
   });
 
-  const result = await sender.send({
+  const result = await sender.send({ unsubscribeUrl: UNSUBSCRIBE_URL,
     to: "owner@example.com",
     subject: "Sentinel alert: security posture changed",
     text: "A monitoring alert needs your attention.\nReview it in Sentinel AI."
@@ -44,6 +46,9 @@ test("sends a plain-text message through Gmail API using a refreshed OAuth token
   const mime = Buffer.from(raw.replace(/-/g, "+").replace(/_/g, "/"), "base64").toString("utf8");
   assert.match(mime, /From: kshahwali533@gmail\.com/);
   assert.match(mime, /To: owner@example\.com/);
+  assert.match(mime, /List-Unsubscribe: <https:\/\/project-3jyda\.vercel\.app\/api\/monitoring\?action=unsubscribe_email&token=test\.payload>/);
+  assert.match(mime, /List-Unsubscribe-Post: List-Unsubscribe=One-Click/);
+  assert.ok(mime.includes("Unsubscribe: " + UNSUBSCRIBE_URL));
   assert.ok(mime.includes("=?UTF-8?B?" + Buffer.from("Sentinel alert: security posture changed", "utf8").toString("base64") + "?="));
 });
 
@@ -59,7 +64,7 @@ test("wraps MIME base64 body lines to the RFC-compatible 76-character limit", as
       return { ok: true, json: async () => ({ id: "wrapped-message" }) };
     }
   });
-  await captureSender.send({ to: "owner@example.com", subject: "Alert", text: "x".repeat(200) });
+  await captureSender.send({ unsubscribeUrl: UNSUBSCRIBE_URL, to: "owner@example.com", subject: "Alert", text: "x".repeat(200) });
   const mime = Buffer.from(rawMessage.replace(/-/g, "+").replace(/_/g, "/"), "base64").toString("utf8");
   const body = mime.split("\r\n\r\n")[1];
   assert.ok(body.split("\r\n").every(line => line.length <= 76));
@@ -79,8 +84,8 @@ test("reuses a valid access token for subsequent messages", async () => {
       return { ok: true, json: async () => ({ id: "message-" + refreshCount }) };
     }
   });
-  await sender.send({ to: "owner@example.com", subject: "Alert one", text: "First alert" });
-  await sender.send({ to: "owner@example.com", subject: "Alert two", text: "Second alert" });
+  await sender.send({ unsubscribeUrl: UNSUBSCRIBE_URL, to: "owner@example.com", subject: "Alert one", text: "First alert" });
+  await sender.send({ unsubscribeUrl: UNSUBSCRIBE_URL, to: "owner@example.com", subject: "Alert two", text: "Second alert" });
   assert.equal(refreshCount, 1);
 });
 
@@ -90,7 +95,7 @@ test("fails closed when OAuth settings are incomplete", async () => {
     fetchImpl: async () => { throw new Error("network must not be called"); }
   });
   await assert.rejects(
-    sender.send({ to: "owner@example.com", subject: "Alert", text: "Body" }),
+    sender.send({ unsubscribeUrl: UNSUBSCRIBE_URL, to: "owner@example.com", subject: "Alert", text: "Body" }),
     /GMAIL_OAUTH_NOT_CONFIGURED/
   );
 });
@@ -102,11 +107,11 @@ test("rejects header injection, invalid recipient addresses, and oversized subje
     fetchImpl: async () => { calls += 1; throw new Error("network must not be called"); }
   });
   await assert.rejects(
-    sender.send({ to: "owner@example.com\r\nBcc: attacker@example.net", subject: "Alert", text: "Body" }),
+    sender.send({ unsubscribeUrl: UNSUBSCRIBE_URL, to: "owner@example.com\r\nBcc: attacker@example.net", subject: "Alert", text: "Body" }),
     /GMAIL_TO_INVALID/
   );
   await assert.rejects(
-    sender.send({ to: "owner@example.com", subject: "S".repeat(100), text: "Body" }),
+    sender.send({ unsubscribeUrl: UNSUBSCRIBE_URL, to: "owner@example.com", subject: "S".repeat(100), text: "Body" }),
     /GMAIL_SUBJECT_INVALID/
   );
   assert.equal(calls, 0);
@@ -118,7 +123,7 @@ test("does not expose provider response bodies when token refresh fails", async 
     fetchImpl: async () => ({ ok: false, status: 401, text: async () => "sensitive provider details" })
   });
   await assert.rejects(
-    sender.send({ to: "owner@example.com", subject: "Alert", text: "Body" }),
+    sender.send({ unsubscribeUrl: UNSUBSCRIBE_URL, to: "owner@example.com", subject: "Alert", text: "Body" }),
     error => error.message === "GMAIL_OAUTH_TOKEN_REFRESH_FAILED" &&
       !error.message.includes("sensitive")
   );
@@ -138,7 +143,7 @@ test("rejects redirects for both OAuth token and Gmail API requests", async () =
     }
   });
 
-  await sender.send({ to: "owner@example.com", subject: "Alert", text: "Body" });
+  await sender.send({ unsubscribeUrl: UNSUBSCRIBE_URL, to: "owner@example.com", subject: "Alert", text: "Body" });
   assert.equal(requests.length, 2);
   assert.ok(requests.every(({ options }) => options.redirect === "error"));
 });
@@ -158,9 +163,27 @@ test("rejects malformed or implausible OAuth token lifetimes before Gmail delive
       }
     });
     await assert.rejects(
-      sender.send({ to: "owner@example.com", subject: "Alert", text: "Body" }),
+      sender.send({ unsubscribeUrl: UNSUBSCRIBE_URL, to: "owner@example.com", subject: "Alert", text: "Body" }),
       /GMAIL_OAUTH_TOKEN_RESPONSE_INVALID/
     );
     assert.equal(gmailCalls, 0);
   }
+});
+
+
+test("requires an HTTPS one-click unsubscribe URL before contacting Google", async () => {
+  let calls = 0;
+  const sender = createGmailOAuthSender({
+    env: baseEnv,
+    fetchImpl: async () => { calls += 1; throw new Error("network must not be called"); }
+  });
+  await assert.rejects(
+    sender.send({ to: "owner@example.com", subject: "Alert", text: "Body" }),
+    /GMAIL_UNSUBSCRIBE_URL_INVALID/
+  );
+  await assert.rejects(
+    sender.send({ to: "owner@example.com", subject: "Alert", text: "Body", unsubscribeUrl: "http://example.com/unsubscribe" }),
+    /GMAIL_UNSUBSCRIBE_URL_INVALID/
+  );
+  assert.equal(calls, 0);
 });
