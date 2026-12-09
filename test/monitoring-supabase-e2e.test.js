@@ -2,12 +2,24 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import test from "node:test";
 import { createClient } from "@supabase/supabase-js";
+import monitoringHandler, { buildMonitoringUnsubscribeUrl } from "../api/monitoring.js";
 import { processMonitoringQueue } from "../api/_lib/monitoring-worker.js";
 import { getMonitoringDashboardData } from "../api/_lib/monitoring-dashboard.js";
 import {
   saveMonitoringEmailPreference,
   resolveMonitoringEmailRecipient
 } from "../api/monitoring.js";
+
+function createResponse() {
+  return {
+    statusCode: 200,
+    headers: {},
+    body: null,
+    setHeader(name, value) { this.headers[name] = value; return this; },
+    status(code) { this.statusCode = code; return this; },
+    json(value) { this.body = value; return this; }
+  };
+}
 
 test("isolated Supabase persists monitoring alerts and keeps dashboards owner-scoped", {
   skip: !process.env.SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY
@@ -165,18 +177,41 @@ test("isolated Supabase Auth persists verified email consent per owner and enfor
     assert.ifError(attemptedUserMetadataOptIn.error);
     assert.equal(await resolveMonitoringEmailRecipient(admin, otherOwner.id), null);
 
-    const refreshedOwner = await admin.auth.admin.getUserById(owner.id);
-    assert.ifError(refreshedOwner.error);
-    const disabled = await saveMonitoringEmailPreference(
-      admin,
-      refreshedOwner.data.user,
-      false,
-      () => new Date("2026-12-09T13:00:00.000Z")
-    );
-    assert.equal(disabled.enabled, false);
-    assert.equal(disabled.consented_at, "2026-12-09T12:00:00.000Z");
-    assert.equal(disabled.disabled_at, "2026-12-09T13:00:00.000Z");
-    assert.equal(await resolveMonitoringEmailRecipient(admin, owner.id), null);
+    const priorSecret = process.env.SENTINEL_UNSUBSCRIBE_SECRET;
+    const unsubscribeSecret = "local-e2e-unsubscribe-secret-long-enough-for-hmac";
+    process.env.SENTINEL_UNSUBSCRIBE_SECRET = unsubscribeSecret;
+    try {
+      const unsubscribeUrl = new URL(buildMonitoringUnsubscribeUrl(
+        owner.id,
+        {
+          SENTINEL_UNSUBSCRIBE_SECRET: unsubscribeSecret,
+          SENTINEL_PUBLIC_URL: "https://project-3jyda.vercel.app"
+        },
+        () => Date.parse("2026-12-09T14:00:00.000Z")
+      ));
+      const response = createResponse();
+      await monitoringHandler({
+        method: "POST",
+        headers: {},
+        query: {
+          action: "unsubscribe_email",
+          token: unsubscribeUrl.searchParams.get("token")
+        },
+        body: { "List-Unsubscribe": "One-Click" }
+      }, response);
+      assert.equal(response.statusCode, 200);
+      assert.equal(response.body.success, true);
+      assert.equal(await resolveMonitoringEmailRecipient(admin, owner.id), null);
+      const refreshedOwner = await admin.auth.admin.getUserById(owner.id);
+      assert.ifError(refreshedOwner.error);
+      const preference = refreshedOwner.data.user.app_metadata.sentinel_monitoring_email_notifications;
+      assert.equal(preference.enabled, false);
+      assert.equal(preference.consented_at, "2026-12-09T12:00:00.000Z");
+      assert.ok(preference.disabled_at);
+    } finally {
+      if (priorSecret === undefined) delete process.env.SENTINEL_UNSUBSCRIBE_SECRET;
+      else process.env.SENTINEL_UNSUBSCRIBE_SECRET = priorSecret;
+    }
   } finally {
     for (const user of users) {
       const removed = await admin.auth.admin.deleteUser(user.id);
