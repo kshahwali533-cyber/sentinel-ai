@@ -10,6 +10,7 @@ import { randomBytes } from "node:crypto";
 import { extractVerificationMetaToken, chooseOwnershipVerificationMethod } from "./_lib/domain-verification.js";
 import { createSupabaseAdmin } from "./_lib/supabase-admin.js";
 import { isWithinJsonBodyLimit } from "./_lib/request-size.js";
+import { createMonitoringUnsubscribeUrl, verifyMonitoringUnsubscribeToken } from "./_lib/monitoring-unsubscribe.js";
 
 // Bound incoming JSON before route-specific work.
 export const config = { api: { bodyParser: { sizeLimit: "32kb" } } };
@@ -93,6 +94,26 @@ async function getUser(req) {
   const { data, error } = await supabaseAdmin.auth.getUser(token);
   if (error || !data?.user?.id) return null;
   return data.user;
+}
+
+export function buildMonitoringUnsubscribeUrl(userId, env = process.env, now = Date.now) {
+  const publicUrl = env.SENTINEL_PUBLIC_URL ||
+    (env.VERCEL_PROJECT_PRODUCTION_URL ? "https://" + env.VERCEL_PROJECT_PRODUCTION_URL : "https://project-3jyda.vercel.app");
+  return createMonitoringUnsubscribeUrl(userId, {
+    secret: env.SENTINEL_UNSUBSCRIBE_SECRET,
+    publicUrl,
+    now
+  });
+}
+
+function isOneClickUnsubscribeBody(body) {
+  let parsed = body;
+  if (typeof body === "string") {
+    try { parsed = Object.fromEntries(new URLSearchParams(body)); }
+    catch { return false; }
+  }
+  return isPlainRecord(parsed) &&
+    (parsed["List-Unsubscribe"] === "One-Click" || parsed["list-unsubscribe"] === "One-Click");
 }
 
 const MONITORING_EMAIL_PREFERENCE_KEY = "sentinel_monitoring_email_notifications";
@@ -193,6 +214,28 @@ export default async function handler(req, res) {
   }
 
   try {
+    if (req.method === "POST" && req.query?.action === "unsubscribe_email") {
+      if (!isOneClickUnsubscribeBody(req.body)) {
+        return send(res, 400, { error: "A valid one-click unsubscribe request is required." });
+      }
+      const userId = verifyMonitoringUnsubscribeToken(
+        req.query?.token,
+        process.env.SENTINEL_UNSUBSCRIBE_SECRET
+      );
+      if (!userId) {
+        return send(res, 400, { error: "This unsubscribe link is invalid or expired." });
+      }
+      const { data, error } = await supabaseAdmin.auth.admin.getUserById(userId);
+      if (error || !data?.user) {
+        return send(res, 404, { error: "The notification preference could not be found." });
+      }
+      await saveMonitoringEmailPreference(supabaseAdmin, data.user, false);
+      return send(res, 200, {
+        success: true,
+        message: "Monitoring email notifications have been disabled."
+      });
+    }
+
     const user = await getUser(req);
     if (!user) return send(res, 401, { error: "Please sign in to manage monitoring." });
 
