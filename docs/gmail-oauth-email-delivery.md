@@ -1,0 +1,36 @@
+# Gmail API OAuth email delivery
+
+Status: **Draft adapter plus per-user consent controls. The sender is not connected to the monitoring worker, no OAuth credentials are configured, and no email has been sent.**
+
+This change prepares a server-side Gmail API OAuth sender and unit tests for the provider adapter. Monitoring continues to use in-app alerts as its source of truth. No email recipient is selected by this code.
+
+## Why delivery is not enabled
+
+A single global `SENTINEL_ALERT_EMAIL_TO` recipient is not safe for a multi-user monitoring product; that integration was removed. PR #117 now implements per-user consent in server-managed Supabase `app_metadata` (default off, verified-email requirement, consent/disable timestamps, and a consent version), an account-level disable control, and an owner-ID-only recipient resolver. Unit and isolated Supabase Auth tests cover multi-account separation. The sender remains disconnected until owner-led OAuth consent, a non-production real-inbox test, and a direct unsubscribe path in every email are completed.
+
+## Server-only OAuth configuration (not yet configured)
+
+Potential server-side variables, only after owner-led OAuth consent and a separate approval:
+
+- `GOOGLE_OAUTH_CLIENT_ID`
+- `GOOGLE_OAUTH_CLIENT_SECRET`
+- `GOOGLE_OAUTH_REFRESH_TOKEN`
+- `SENTINEL_GMAIL_FROM`
+
+Never commit credentials, expose them in browser code, prefix them with `NEXT_PUBLIC_`, or paste passwords, OTPs, client secrets, or refresh tokens into chat. Do not enable Production delivery from this draft.
+
+## Google OAuth owner steps
+
+1. Enable Gmail API in the intended Google Cloud project.
+2. Configure the consent screen with the minimum `gmail.send` scope.
+3. Create the OAuth client and configure its exact redirect URI.
+4. Complete authorization and obtain offline access privately.
+5. Review test-user, publishing, verification, and refresh-token expiry requirements.
+6. The owner performs all account identity checks and consent personally.
+
+## Validation and release gates
+
+- Adapter tests mock Google endpoints; they do not contact Google or send real messages.
+- Real OAuth consent, token refresh under the owner's account, sender authorization, and inbox delivery remain unverified.
+- Per-user verified preferences and owner-scoped isolation tests are implemented and covered by unit plus isolated Auth E2E tests. Real OAuth consent, real inbox delivery, and one-click email unsubscribe remain open.
+- No live Supabase schema/data, Google account settings, Vercel environment variables, or Production deployment are changed by this Draft.
