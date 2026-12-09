@@ -6,7 +6,7 @@ This change prepares a server-side Gmail API OAuth sender and unit tests for the
 
 ## Why delivery is not enabled
 
-A single global `SENTINEL_ALERT_EMAIL_TO` recipient is not safe for a multi-user monitoring product; that integration was removed. PR #117 now implements per-user consent in server-managed Supabase `app_metadata` (default off, verified-email requirement, consent/disable timestamps, and a consent version), an account-level disable control, and an owner-ID-only recipient resolver. Unit and isolated Supabase Auth tests cover multi-account separation. The sender remains disconnected until owner-led OAuth consent, a non-production real-inbox test, and a direct unsubscribe path in every email are completed.
+A single global `SENTINEL_ALERT_EMAIL_TO` recipient is not safe for a multi-user monitoring product; that integration was removed. PR #117 now implements per-user consent in server-managed Supabase `app_metadata` (default off, verified-email requirement, consent/disable timestamps, and a consent version), an account-level disable control, and an owner-ID-only recipient resolver. Unit and isolated Supabase Auth tests cover multi-account separation. The sender remains disconnected until owner-led OAuth consent and a non-production real-inbox test are completed.
 
 ## Server-only OAuth configuration (not yet configured)
 
@@ -16,6 +16,8 @@ Potential server-side variables, only after owner-led OAuth consent and a separa
 - `GOOGLE_OAUTH_CLIENT_SECRET`
 - `GOOGLE_OAUTH_REFRESH_TOKEN`
 - `SENTINEL_GMAIL_FROM`
+- `SENTINEL_UNSUBSCRIBE_SECRET` (at least 32 random bytes; server-only)
+- `SENTINEL_PUBLIC_URL` (canonical HTTPS production origin; defaults to `https://project-3jyda.vercel.app`)
 
 Never commit credentials, expose them in browser code, prefix them with `NEXT_PUBLIC_`, or paste passwords, OTPs, client secrets, or refresh tokens into chat. Do not enable Production delivery from this draft.
 
@@ -32,5 +34,5 @@ Never commit credentials, expose them in browser code, prefix them with `NEXT_PU
 
 - Adapter tests mock Google endpoints; they do not contact Google or send real messages.
 - Real OAuth consent, token refresh under the owner's account, sender authorization, and inbox delivery remain unverified.
-- Per-user verified preferences and owner-scoped isolation tests are implemented and covered by unit plus isolated Auth E2E tests. Real OAuth consent, real inbox delivery, and one-click email unsubscribe remain open.
+- Per-user verified preferences, owner-scoped isolation, and signed one-click unsubscribe are implemented and covered by unit plus isolated Auth E2E tests. Real OAuth consent and real inbox delivery remain open.
 - No live Supabase schema/data, Google account settings, Vercel environment variables, or Production deployment are changed by this Draft.
