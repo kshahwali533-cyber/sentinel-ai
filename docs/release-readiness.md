@@ -1,12 +1,13 @@
 # Sentinel AI Release Readiness
 
-Status: **Reconciled release candidate; NOT yet approved for Production rollout.**
+Status: **Production baseline is healthy; global release is NOT yet approved.**
 
-Candidate PR: #109 (draft, base `main`; GitHub currently reports mergeable)
-Candidate branch: `reconcile/release-candidate-2026-11-27`
-Latest verified Preview candidate checkpoint: `a2e16afc35dbbd5679a55c18afa5fbb40ffcf841` (2026-11-29); Vercel deployment `dpl_3hGtgUjxBHR7w13Dh1DWmk14CFWh` is READY.
-Latest documentation-only candidate checkpoint: the current PR #109 head; use the PR's exact commit and attached status checks for traceability.
-Current known-good Production deployment to preserve for rollback: `dpl_9eJzwsTPcCLcVLWJNXXHS7nge9ae` (Production target, `main`, commit `e8c0ae65d7b9f79291b3e2cdfb890af6b3ebd401`).
+Current Production main: `f49de80cd954714b1c77986a39914d85c57f2245` (PR #115 merge).
+Current known-good Production deployment: `dpl_7WYckCrUaDSKhnpQcn5T3oeeA7TM` (READY; aliased to `https://project-3jyda.vercel.app/`).
+Current isolated account-data/monitoring E2E work: PR #116, branch `test/port-account-monitoring-e2e-main-20261207`, head `63874c8313cc1af9d17aa9d0d73e47c1c9d7624a`; remains Draft and unmerged. Preview deployment `dpl_3gf9jtUXkMBx1HbuG2UJRr3tQcs2` is READY.
+All seven CI workflows on PR #116 head `63874c8313cc1af9d17aa9d0d73e47c1c9d7624a` passed: Main Security Hardening, Security API checks, Research Scope Gate, CodeQL, Preview browser/mobile audit, isolated Supabase Auth E2E, and isolated Supabase account-data/alert E2E. The Vercel Preview is READY and returned HTTP 200 with the Cyber Defense Platform title, all seven agent capability fields, all eight safeguard fields, and the assessment action.
+The account-data E2E passed against a disposable local Supabase stack and verified scan-history persistence/isolation, monitoring dashboard ownership, alert creation/isolation, mark-read persistence, report generation and `report.generated` usage recording, AI Mentor built-in fallback and `mentor.used` usage recording, and cross-account usage-event isolation. The AI Mentor test deliberately disables external provider credentials; it does not prove a live OpenAI upstream call. This is isolated test evidence, not a live Production write or external notification-delivery test.
+PR #116 is not merged; Production and live Supabase remain unchanged by this test work.
 
 ## Included development work
 
@@ -38,12 +39,26 @@ The monitoring tests use fake database and scan clients. They prove simulated wo
 
 The Security API job applies the candidate private-table RLS migration to its disposable CI PostgreSQL service. It has **not** been applied to live Supabase.
 
+## Current release gate reconciliation — 2026-12-07
+
+- [x] **Isolated Auth workflow:** signup, sign-in, sign-out, recovery, and password update passed on PR #116 head `2b870adf932662d5d00a9c9359746f6f4a1e7c46`.
+- [x] **Isolated account-data and in-app alert workflow:** one disposable local Supabase E2E test passed. It verifies two-account scan-history isolation, monitoring dashboard ownership, worker scan persistence, risk-change alert creation, cross-account alert denial, and owner mark-read persistence.
+- [x] **Report and AI Mentor account-data E2E:** isolated local Supabase tests prove report generation and usage-event persistence, plus the AI Mentor built-in fallback and usage-event persistence. [ ] **External AI provider E2E:** a live paid upstream request is not exercised in CI because no external AI credential is supplied.
+- [ ] **External alert delivery:** no verified webhook/email destination and secret are configured. In-app alert persistence is tested; actual external delivery is not.
+- [x] **Team workspace multi-account E2E:** PR #116's isolated local Supabase test passed on 2026-12-07. It exercises owner creation, email-bound invitation visibility and acceptance, analyst/admin role permissions, owner-only policy changes, invitation/audit-export policy enforcement, audit-event persistence, RLS visibility for a member versus a non-member, asset/policy endpoint isolation, member removal, and cleanup.
+- [ ] **Hosted protected Preview interactive browser test:** local browser/mobile audit passes; hosted SSO-protected interactive session remains unverified.
+- [ ] **Domain ownership proof with a controlled domain:** unit logic is tested; a full proof flow on a controlled real domain remains unverified.
+- [ ] **Supabase Free-plan Auth protection gap:** leaked-password protection remains unavailable on the current tier; document compensating controls and obtain explicit risk acceptance or separate approval for an eligible paid plan.
+- [ ] **Backup and restore:** actual export, checksum, encrypted off-site copy, and isolated restore remain unverified.
+- [ ] **Production SMTP/email delivery:** Auth settings report email enabled, but delivery to a real inbox has not been verified.
+- [ ] **Cross-browser/real-device verification:** automated local desktop/tablet/mobile checks pass; broader hosted and real-device coverage remains open.
+
 ## Remaining release blockers
 
 - [ ] **Protected hosted Preview browser test:** latest CI successfully ran desktop/tablet/mobile, keyboard, and Axe WCAG checks against an isolated local Preview-safe build (run `46205142479`). It did not bypass Vercel SSO or access the protected hosted Preview interactively; authenticated hosted HTTP smoke remains separate.
 - [ ] **Domain ownership end-to-end test:** DNS TXT, HTTPS file, homepage meta-tag, and Smart Auto Verify logic have automated unit coverage. A full proof using a real domain controlled by the user remains unverified. Do not require the user to buy a domain; use a controlled test domain or isolated test harness where possible.
-- [ ] **Account-data end-to-end test:** the isolated local Supabase Auth browser workflow now PASSES sign-up, sign-in, sign-out, recovery email, and password update (run `46205142485`, all steps successful). Separate isolated integration coverage for scan history, reports, and AI/account-data flows remains open. Generic Preview database access remains intentionally blocked.
-- [ ] **Monitoring alert end-to-end:** live read-only verification on 2026-11-27 found one active, verified owned project hostname (`project-3jyda.vercel.app`), 171 successful monitoring runs, and the latest 10 runs all 100/100 Low with no errors. The alert table is currently empty; no controlled alert was triggered, and external email/webhook delivery is not configured. Do not induce a Production regression merely to create an alert.
+- [x] **Account-data and in-app alert isolation:** PR #116 head `63874c8313cc1af9d17aa9d0d73e47c1c9d7624a` passes isolated local Supabase Auth and account-data E2E. Coverage includes scan-history persistence/isolation, monitoring dashboard ownership, alert creation/isolation, and owner mark-read persistence. Reports and AI Mentor usage/account-event E2E remain open. Generic Preview database access remains intentionally blocked.
+- [x] **Isolated monitoring alert pipeline:** PR #116 passes a disposable local Supabase E2E that triggers a risk-change alert, verifies cross-account isolation, and verifies owner mark-read persistence. [ ] **Production/external delivery:** no real Production alert was induced, and no external email/webhook destination is configured; do not induce a Production regression merely to create an alert.
 - [ ] **Supabase Auth hardening:** leaked-password protection is not included in the Supabase Free plan (current plan documentation). It cannot be treated as a setting we can simply enable on the current tier. Before public release, either obtain an eligible plan with separate user approval or document an explicit risk acceptance and compensating controls; do not attempt a paid upgrade.
 - [x] **Private-table RLS defense-in-depth:** live migration history contains `20261125121456 enable_rls_private_scan_usage_reservations`. Read-only checks confirm RLS is enabled, there are no client-facing table grants or policies, and the three SECURITY DEFINER allowance functions are owned by `postgres`, executable by `service_role` only, and not executable by `anon` or `authenticated`. The Supabase advisor's INFO finding (RLS enabled/no policy) is expected for this private fail-closed table.
 - [ ] **Backup readiness:** the Free-plan export/restore runbook is documented, but no Production export, checksum, encrypted off-site copy, or isolated restore has been performed.
@@ -277,3 +292,5 @@ Therefore the older statements in this document saying the candidate's `20261124
 ### Current release decision
 
 PR #109 remains Draft and unmerged. No Production deployment, live Supabase schema/data/Auth-setting change, DNS/domain change, external webhook delivery, or resource deletion was performed. Keep the candidate in Preview until the migration history is reconciled and remaining operational gates are completed or explicitly risk-accepted by the owner. Passing CI does not close those gates.
+
+- [x] **AI Agent Security configuration review:** PR #116 adds a deterministic static assessment engine, API route through the existing assistant function, and responsive browser inventory UI. Seven capability and eight safeguard fields require explicit declarations; unknown values cannot produce a Low risk result. No tool execution, external target traffic, or persistence occurs.

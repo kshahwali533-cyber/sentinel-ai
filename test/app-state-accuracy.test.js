@@ -33,3 +33,32 @@ test("monitoring page and verification API accurately describe scheduler activat
   assert.ok(!page.includes("worker is configured."));
   assert.ok(!monitoringApi.includes("worker is configured."));
 });
+
+
+test("AI Agent Security UI requires explicit capability and safeguard declarations", () => {
+  assert.match(page, /<section id="agent-security">/);
+  assert.equal((page.match(/data-agent-capability=/g) || []).length, 7);
+  assert.equal((page.match(/data-agent-control=/g) || []).length, 8);
+  assert.equal((page.match(/<option value="">Not assessed<\/option>/g) || []).length, 15);
+  assert.match(page, /data-action="assess-agent-security"/);
+});
+
+test("AI Agent Security assessment is stateless and available in protected Preview", () => {
+  assert.match(app, /async function assessAgentSecurityFromForm\(/);
+  assert.match(app, /action: "agent_security_assessment"/);
+  assert.match(app, /assess-agent-security/);
+  assert.match(app, /data\.assessmentStatus === "complete"/);
+  assert.match(app, /button\.dataset\.action === "assess-agent-security"/);
+});
+
+
+test("public page positions Sentinel AI as a cyber defense platform without claiming a public bug bounty", () => {
+  assert.match(page, /<title>Sentinel AI \| Cyber Defense Platform<\/title>/);
+  assert.match(page, /AI-Powered Cyber Defense Platform/);
+  assert.match(page, /Continuous Monitoring/);
+  assert.match(page, /Vulnerability Intelligence/);
+  assert.match(page, /AI Agent Security/);
+  assert.match(page, /Controlled Research Workspace/);
+  assert.match(page, /Team Workspaces/);
+  assert.match(page, /not a public bug-bounty program/i);
+});

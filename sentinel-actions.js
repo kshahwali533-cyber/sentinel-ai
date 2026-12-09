@@ -80,6 +80,7 @@
       case "sign-in-user": window.signInUser(); break;
       case "update-password": window.updatePassword(); break;
       case "sign-out-user": window.signOutUser(); break;
+      case "assess-agent-security": window.assessAgentSecurityFromForm(); break;
       case "run-security-scan": {
         const result = document.getElementById("result");
         if (typeof window.runSecurityScan !== "function") {
