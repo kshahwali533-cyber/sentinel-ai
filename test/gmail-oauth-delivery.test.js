@@ -68,7 +68,8 @@ test("wraps MIME base64 body lines to the RFC-compatible 76-character limit", as
   const mime = Buffer.from(rawMessage.replace(/-/g, "+").replace(/_/g, "/"), "base64").toString("utf8");
   const body = mime.split("\r\n\r\n")[1];
   assert.ok(body.split("\r\n").every(line => line.length <= 76));
-  assert.equal(body.replace(/\r\n/g, ""), Buffer.from("x".repeat(200)).toString("base64"));
+  const expectedText = "x".repeat(200) + "\r\n\r\nUnsubscribe: " + UNSUBSCRIBE_URL;
+  assert.equal(body.replace(/\r\n/g, ""), Buffer.from(expectedText).toString("base64"));
 });
 
 test("reuses a valid access token for subsequent messages", async () => {
