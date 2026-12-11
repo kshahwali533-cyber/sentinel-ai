@@ -100,3 +100,36 @@ Read-only aggregate checks against the main Supabase project confirm:
 - The Supabase Security Advisor still reports one warning: Leaked Password Protection Disabled (Free-plan limitation). No paid upgrade or Auth setting change was made.
 
 The existing monitored asset's ownership gate is closed. Backup/restore, external OAuth/email delivery, external AI provider testing, risk acceptance for the leaked-password warning, protected hosted Preview session, and final owner-approved rollout remain open.
+
+
+## Current verified checkpoint — 2026-12-11
+
+This section supersedes the dated PR inventory and CI checkpoint above where they conflict. Historical entries are retained for audit context.
+
+- Current Production `main`: `4a7f25fa3321ab45afd5fbb9d690c3c6d485a6a4`; the authorized Vercel Production deployment remains READY on that exact commit. No Production deployment or main-branch change was made during this checkpoint.
+- Open pull requests currently verified: #119 (Draft; current candidate) and #118 (Draft; this inventory). PR #119 head is `8465cdd6840ce28c4173d459f3c92217062fd98d`, based on `main`, not merged.
+- PR #119 Vercel Preview deployment `dpl_64GJZppgbqNV1BjUBU7ivm4sYHt7` is READY. This is a Preview build, not Production.
+- All 9 GitHub check-runs on PR #119 head `8465cdd6840ce28c4173d459f3c92217062fd98d` completed successfully: CodeQL, local Auth E2E, disposable Supabase data E2E, Vercel Preview Comments, Preview browser audit, security tests, JavaScript analysis, syntax/SSRF guard, and scope-gate tests. 9 passed, 0 failed, 0 pending at the time checked.
+- The Gmail OAuth adapter now bounds Google token and Gmail API response bodies to 16 KiB and applies a 10-second overall body-read timeout; malformed/oversized provider responses fail closed without exposing provider response content. Two regression tests cover oversized token and send responses.
+- The unsubscribe expiry tests were made time-independent (use the runtime clock rather than a fixed 2026-12-09 timestamp); the complete PR #119 workflow suite then passed. This is test determinism only; no live Supabase data or Auth settings were changed.
+- PR #119 remains deliberately disconnected from the monitoring worker. No email is sent, and no OAuth secret, refresh token, unsubscribe secret, or Vercel environment variable was configured.
+
+### Non-Google work completed in this checkpoint
+
+- Reviewed the current-main SSRF path: pinned DNS lookup, pinned socket transport, per-redirect target validation, redirect ceiling, IPv4/IPv6 public-address policy, and streamed response-body limits have dedicated unit/integration coverage.
+- Reviewed AI Mentor validation and upstream response parsing: bounded request input, normalized evidence, fixed scanner finding/severity/status, defensive response checks, and bounded OpenAI response parsing are covered by tests.
+- Reviewed Report API request and evidence normalization tests, including website scheme restrictions, score/check-count bounds, field-size limits, and safe evidence fields.
+- Research workspace already has owner-scoped finding creation, update, delete, notes, and authorization-case workflow in current `main`; the older roadmap wording that finding editing is still outstanding is stale.
+- No current evidence justifies importing stale PR #90 code: its unique file paths and core security behavior were previously reconciled against current `main`. It remains closed/preserved and must not be merged wholesale.
+
+### Remaining gates not requiring Google setup
+
+- [ ] Hosted protected Preview interactive session: requires the owner's authenticated browser session; do not bypass SSO or access protected account data.
+- [ ] Controlled-domain ownership proof: requires a domain the owner controls or a user-approved test domain.
+- [ ] Backup/export, checksum, encrypted off-site storage, and isolated restore rehearsal: requires an explicitly approved data-handling destination and must never restore over Production.
+- [ ] Supabase Free-plan leaked-password-protection gap: document compensating controls and obtain explicit owner risk acceptance; no paid upgrade or Auth-setting change without approval.
+- [ ] Real-device/cross-browser verification: automated Preview browser audit passed, but physical-device testing is not established by CI.
+- [ ] External AI provider request: not run because a paid upstream call needs explicit cost approval; built-in fallback and isolated account-data tests are not evidence of a live paid provider call.
+- [ ] Final integrated release review, owner approval, one consolidated Production rollout, and post-deploy smoke test.
+
+Do not mark any of these gates complete from unit tests or a READY Preview alone. No main merge, Production deployment, Supabase schema/data/environment change, paid action, or destructive deletion is authorized by this checkpoint.
