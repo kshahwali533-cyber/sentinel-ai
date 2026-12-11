@@ -22,7 +22,9 @@ This is the authoritative status addendum for the release-readiness document. It
 
 ## Latest verification — PR #120 and account reliability
 
-- PR #120 head `2b7345dcb7b5c95bd52d3d9206db8fb3824c0301` completed all 7 required workflows successfully, including isolated Supabase Auth E2E, account-data/alert E2E, Preview browser/mobile audit, CodeQL, Main Security Hardening, Research Scope Gate Tests, and Security API checks. Its Preview is READY. PR #120 remains Draft and unmerged.
+- PR #120 latest documentation head `8917f42b31fa076e31e81bdd4f2c0373297ff65a` completed all 7 required workflows successfully, including isolated Supabase Auth E2E, account-data/alert E2E, Preview browser/mobile audit, CodeQL, Main Security Hardening, Research Scope Gate Tests, and Security API checks. It remains Draft and unmerged.
+- PR #121 account-status/dashboard isolation fix, head `12b84e50c62bd5d3e48634b3e9e89f5d1399fdd2`, passed all 7 required workflows and is Ready for Review, not merged.
+- PR #122 installable PWA, head `e724c0229cfbddb1d11ff1804f8e4f412f9b83d7`, passed all 7 required workflows and its Preview deployment `dpl_F8V96dA4CaoCeNLokMJhAZ1UaReW` is READY at https://project-3jyda-nd1pxxxa5-sentinel-ai14.vercel.app. PR #122 is Ready for Review, not merged. It provides browser-based installation and a restricted offline app shell; it is not an APK or Play Store release.
 - Read-only Vercel review found no Production runtime error clusters in the last 24 hours. The exact Production deployment also returned no matching `error`/`fatal` runtime-log entries in the latest 50-minute query. This does not rule out browser-only failures.
 - Code review confirms the browser auth flow uses the same-origin Supabase proxy, subscribes to auth-state changes synchronously, defers UI refresh outside the callback, and bounds `getSession()` with an 8-second timeout. Existing isolated Auth E2E and auth-flow regression tests pass. A protected owner browser session and physical Android verification remain open; no private account session was accessed.
 
