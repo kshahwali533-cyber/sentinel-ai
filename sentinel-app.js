@@ -2678,9 +2678,8 @@ async function generateProfessionalReport(button) {
 <section>
   <h2>Limitations and Disclaimer</h2>
   <p>${safe(report.disclaimer)}</p>
-  <p>Sentinel AI checks publicly observable security signals. This report is not a substitute for a complete professional security assessment.</p>
 </section>
-<p>Sentinel AI · AI Cybersecurity Scanner &amp; Security Education Platform</p>
+<p>Sentinel AI · Global Cyber Defense Platform</p>
 <script type="application/json" id="sentinelReportData">${reportDataJSON}</script>
 </body>
 </html>`;
