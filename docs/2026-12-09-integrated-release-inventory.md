@@ -133,3 +133,12 @@ This section supersedes the dated PR inventory and CI checkpoint above where the
 - [ ] Final integrated release review, owner approval, one consolidated Production rollout, and post-deploy smoke test.
 
 Do not mark any of these gates complete from unit tests or a READY Preview alone. No main merge, Production deployment, Supabase schema/data/environment change, paid action, or destructive deletion is authorized by this checkpoint.
+
+
+### Follow-up verification — 2026-12-11 (PR #119 head e56dbd749c857378271aa18def9c195157c40517)
+
+- PR #119 remains Draft and unmerged. Its latest head is `e56dbd749c857378271aa18def9c195157c40517`; its Vercel Preview deployment `dpl_G7dLaNo9LtySo7CBjvEjdQp1YygF` is READY at `https://project-3jyda-ac8zjoc41-sentinel-ai14.vercel.app`.
+- All 7 required GitHub workflows completed successfully on that exact head: CodeQL, isolated Supabase Auth E2E, isolated Supabase account-data/alert E2E, Preview browser/mobile audit, Main Security Hardening, Research Scope, and security API checks. 7 passed, 0 failed, 0 pending when checked.
+- Additional review found that HTTPS-only unsubscribe validation did not yet bind the link to the configured Sentinel public origin. The Gmail sender now requires the unsubscribe URL origin to exactly match the configured public origin (or the existing Production-host fallback); cross-origin HTTPS links fail before any Google network request. A custom HTTPS Sentinel domain is accepted when it is the explicitly configured public URL. Regression tests cover both cases.
+- The sender remains disconnected from the monitoring worker. This is code-level validation only: no Google OAuth, real inbox delivery, secret, Vercel environment variable, Supabase data/schema/Auth setting, Production deployment, or main merge was changed.
+- The other non-Google release gates listed above remain open. A READY Preview and green CI do not replace owner-only protected-session testing, controlled-domain proof, approved backup/restore rehearsal, risk acceptance for the Free-plan leaked-password-protection gap, physical-device testing, or final owner release approval.
