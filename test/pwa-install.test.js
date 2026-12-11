@@ -1,0 +1,31 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+const read = path => readFileSync(new URL(path, import.meta.url), "utf8");
+const html = read("../index.html");
+const manifest = JSON.parse(read("../manifest.webmanifest"));
+const worker = read("../sw.js");
+const install = read("../pwa.js");
+
+test("PWA manifest declares standalone app and root scope", () => {
+  assert.equal(manifest.start_url, "/");
+  assert.equal(manifest.scope, "/");
+  assert.equal(manifest.display, "standalone");
+  assert.ok(manifest.icons.some(icon => icon.src === "/public/favicon.svg"));
+  assert.match(html, /rel="manifest" href="\/manifest\.webmanifest"/);
+});
+test("mobile page provides accessible installation UI", () => {
+  assert.match(html, /id="installAppButton"/);
+  assert.match(html, /id="installAppStatus"[^>]*aria-live="polite"/);
+  assert.match(html, /<script defer src="\/pwa\.js"><\/script>/);
+  assert.match(install, /beforeinstallprompt/);
+  assert.match(install, /appinstalled/);
+  assert.match(install, /Add to Home screen/);
+});
+test("offline worker bypasses private APIs and supports offline app shell", () => {
+  assert.match(worker, /request\.method !== "GET"/);
+  assert.match(worker, /url\.pathname\.startsWith\("\/api\/"\)/);
+  assert.match(worker, /url\.pathname\.startsWith\("\/__sentinel-supabase\/"\)/);
+  assert.match(worker, /request\.mode === "navigate"/);
+  assert.match(worker, /caches\.match\("\/"\)/);
+});
