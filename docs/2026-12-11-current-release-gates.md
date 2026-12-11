@@ -34,6 +34,12 @@ PR #119 is a Draft candidate and is not Production functionality. Its seven requ
 | Final integrated security review | PENDING | Review one current-main candidate, exact commit CI, Preview evidence, and rollback point |
 | Production rollout | NOT AUTHORIZED YET | Owner's explicit final approval, then one consolidated rollout and post-deploy smoke test |
 
+## Latest verification — PR #120 and account reliability
+
+- PR #120 head `2b7345dcb7b5c95bd52d3d9206db8fb3824c0301` completed all 7 required workflows successfully: isolated Supabase Auth E2E, account-data/alert E2E, Preview browser/mobile audit, CodeQL, Main Security Hardening, Research Scope Gate Tests, and Security API checks. Its Preview is READY. PR #120 remains Draft and unmerged.
+- Read-only Vercel review found no Production runtime error clusters in the last 24 hours and no matching `error`/`fatal` logs for the exact Production deployment in the latest 50-minute query. This is server-side evidence only; it cannot exclude browser/network failures.
+- Static review confirms the same-origin Supabase proxy, synchronous auth-state subscription with deferred UI refresh, and an 8-second `getSession()` timeout. Existing isolated Auth E2E and auth-flow regression tests pass. The protected owner browser session and real Android check remain pending; no private account session was accessed.
+
 ## Verified evidence at this checkpoint
 
 - Current Production commit `4a7f25fa3321ab45afd5fbb9d690c3c6d485a6a4`; deployment `dpl_6F1aoAaTHCUBb6WgHs2c8xu3L7s5` is READY.
