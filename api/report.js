@@ -229,7 +229,7 @@ export default async function handler(req, res) {
       nextSteps,
 
       disclaimer:
-        "Sentinel AI provides security-awareness and defensive guidance based on publicly observable security signals. It is not a substitute for a complete professional security assessment."
+        "Sentinel AI provides defensive security findings and remediation guidance based on publicly observable security signals. It is not a substitute for a complete professional security assessment."
     };
 
     if (authenticatedUser && supabaseAdmin) {

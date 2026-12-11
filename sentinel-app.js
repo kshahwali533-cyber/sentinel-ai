@@ -2136,8 +2136,8 @@ if (surfaceFindings.length > 0) {
 
       <p class="message">
 
-        Generate a structured security-awareness
-        report from this scan.
+        Generate a structured technical report with findings,
+        risk context, and prioritized remediation guidance.
 
       </p>
 
@@ -2645,7 +2645,7 @@ async function generateProfessionalReport(button) {
 <button class="print" type="button" data-action="export-security-report-csv">Download CSV</button>
 <header>
   <h1>🛡️ Sentinel AI</h1>
-  <h2>Professional Security-Awareness Report</h2>
+  <h2>Professional Website Security Report</h2>
   <p><strong>Website:</strong> ${safe(report.website)}</p>
   <p><strong>Scan ID:</strong> ${safe(report.scanId || "N/A")}</p>
   <p><strong>Generated:</strong> ${safe(report.generatedAt)}</p>
