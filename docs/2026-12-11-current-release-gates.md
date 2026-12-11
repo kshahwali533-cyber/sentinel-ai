@@ -36,9 +36,9 @@ PR #119 is a Draft candidate and is not Production functionality. Its seven requ
 
 ## Latest verification — PR #120 and account reliability
 
-- PR #120 latest documentation head `2b04968021cb360c270b63e0512f527322bf247d` completed all 7 required workflows successfully. Its Vercel Preview deployment `dpl_7pFzXTUqZfhBCU9wyhaVVK3QQpz9` is READY at https://project-3jyda-k1i1hb2lm-sentinel-ai14.vercel.app. It remains Draft/unmerged.
+- PR #120 latest documentation head `3c1752b4ea41325616ebb379857567c414a48106` completed all 7 required workflows successfully. Its Vercel Preview deployment `dpl_7u6xje9CW9HgREYy6vsxtXVhchRo` is READY at https://project-3jyda-p1rjsavme-sentinel-ai14.vercel.app. It remains Draft/unmerged.
 - PR #121 account-status/dashboard isolation fix, head `12b84e50c62bd5d3e48634b3e9e89f5d1399fdd2`, passed all 7 required workflows and is Ready for Review, not merged.
-- PR #122 installable PWA, head `e724c0229cfbddb1d11ff1804f8e4f412f9b83d7`, passed all 7 required workflows. Preview `dpl_F8V96dA4CaoCeNLokMJhAZ1UaReW` is READY. PR #122 is Ready for Review, not merged. It supports browser installation and a restricted offline app shell, not APK/Play Store distribution.
+- PR #122 installable PWA, head `a26772b78d0492c01645c8ebce528453b83ead57`, passed all 7 required workflows before a final HTML whitespace correction. Corrected head `a26772b78d0492c01645c8ebce528453b83ead57` Preview `dpl_2grSAYohPXRBSETzP1efRoWjvbif` is READY; CI on that corrected head is still being re-verified. PR #122 is Ready for Review, not merged. It supports browser installation and a restricted offline app shell, not APK/Play Store distribution.
 - Read-only Vercel review found no Production runtime error clusters in the last 24 hours and no matching `error`/`fatal` logs for the exact Production deployment in the latest 50-minute query. This is server-side evidence only; it cannot exclude browser/network failures.
 - Static review confirms the same-origin Supabase proxy, synchronous auth-state subscription with deferred UI refresh, and an 8-second `getSession()` timeout. Existing isolated Auth E2E and auth-flow regression tests pass. The protected owner browser session and real Android check remain pending; no private account session was accessed.
 
