@@ -16,14 +16,12 @@ test("external browser scripts parse without inline scripts", () => {
   }
 });
 
-test("generated report loads local assets through relative same-origin paths", () => {
+test("generated blob report loads action and stylesheet assets from its app origin", () => {
   const start = app.indexOf("const reportHTML =");
   assert.notEqual(start, -1);
   const reportTemplate = app.slice(start);
-  assert.ok(reportTemplate.includes('src="/sentinel-actions.js"'));
-  assert.ok(reportTemplate.includes('href="/sentinel-report.css"'));
-  assert.equal(reportTemplate.includes("window.location.origin)/sentinel-actions.js"), false);
-  assert.equal(reportTemplate.includes("window.location.origin)/sentinel-report.css"), false);
+  assert.ok(reportTemplate.includes('src="${safe(window.location.origin)}/sentinel-actions.js"'));
+  assert.ok(reportTemplate.includes('href="${safe(window.location.origin)}/sentinel-report.css"'));
 });
 
 test("generated professional report markup contains no inline style attributes", () => {
