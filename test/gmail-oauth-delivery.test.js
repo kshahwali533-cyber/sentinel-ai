@@ -190,6 +190,47 @@ test("requires an HTTPS one-click unsubscribe URL before contacting Google", asy
   assert.equal(calls, 0);
 });
 
+test("rejects an HTTPS unsubscribe URL on an origin other than the configured Sentinel origin", async () => {
+  let calls = 0;
+  const sender = createGmailOAuthSender({
+    env: baseEnv,
+    fetchImpl: async () => { calls += 1; throw new Error("network must not be called"); }
+  });
+  await assert.rejects(
+    sender.send({
+      to: "owner@example.com",
+      subject: "Alert",
+      text: "Body",
+      unsubscribeUrl: "https://attacker.example/api/monitoring?action=unsubscribe_email&token=opaque"
+    }),
+    /GMAIL_UNSUBSCRIBE_URL_INVALID/
+  );
+  assert.equal(calls, 0);
+});
+
+test("accepts the exact configured HTTPS origin for a custom Sentinel domain", async () => {
+  const customEnv = { ...baseEnv, SENTINEL_PUBLIC_URL: "https://security.example" };
+  let calls = 0;
+  const sender = createGmailOAuthSender({
+    env: customEnv,
+    fetchImpl: async url => {
+      calls += 1;
+      if (url === "https://oauth2.googleapis.com/token") {
+        return new Response(JSON.stringify({ access_token: "token", expires_in: 3600 }), { status: 200 });
+      }
+      return new Response(JSON.stringify({ id: "custom-domain-message" }), { status: 200 });
+    }
+  });
+  const result = await sender.send({
+    to: "owner@example.com",
+    subject: "Alert",
+    text: "Body",
+    unsubscribeUrl: "https://security.example/api/monitoring?action=unsubscribe_email&token=opaque"
+  });
+  assert.deepEqual(result, { sent: true, messageId: "custom-domain-message" });
+  assert.equal(calls, 2);
+});
+
 test("rejects oversized OAuth token responses before Gmail delivery", async () => {
   let gmailCalls = 0;
   const sender = createGmailOAuthSender({
