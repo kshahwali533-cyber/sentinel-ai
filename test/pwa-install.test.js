@@ -25,7 +25,7 @@ test("mobile page provides accessible installation UI", () => {
 test("offline worker bypasses private APIs and supports offline app shell", () => {
   assert.match(worker, /request\.method !== "GET"/);
   assert.match(worker, /url\.pathname\.startsWith\("\/api\/"\)/);
-  assert.match(worker, /"\\/__sentinel-supabase\\/"/);
+  assert.ok(worker.includes('"/__sentinel-supabase/"'));
   assert.match(worker, /request\.mode === "navigate"/);
   assert.match(worker, /caches\.match\("\/"\)/);
 });
