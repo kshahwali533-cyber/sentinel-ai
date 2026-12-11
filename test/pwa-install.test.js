@@ -8,21 +8,24 @@ const worker = read("../sw.js");
 const install = read("../pwa.js");
 
 test("PWA manifest declares standalone app and root scope", () => {
+  assert.equal(manifest.id, "/");
   assert.equal(manifest.start_url, "/");
   assert.equal(manifest.scope, "/");
   assert.equal(manifest.display, "standalone");
   assert.ok(manifest.icons.some(icon => icon.src === "/public/favicon.svg"));
   assert.match(html, /rel="manifest" href="\/manifest\.webmanifest"/);
 });
-test("mobile page always displays an accessible installation button", () => {
-  assert.match(html, /<button id="installAppButton" class="btn primary" type="button">/);
-  assert.doesNotMatch(html, /id="installAppButton"[^>]*hidden/);
-  assert.match(html, /id="installAppStatus"[^>]*aria-live="polite"/);
+test("install promotion appears automatically when the browser signals eligibility", () => {
+  assert.doesNotMatch(html, /id="installAppButton"/);
   assert.match(html, /<script defer src="\/pwa\.js"><\/script>/);
   assert.match(install, /beforeinstallprompt/);
+  assert.match(install, /event\.preventDefault\(\)/);
+  assert.match(install, /showPromo\(\)/);
+  assert.match(install, /Install Sentinel AI/);
+  assert.match(install, /promptEvent\.prompt\(\)/);
   assert.match(install, /appinstalled/);
-  assert.match(install, /prompt\.prompt\(\)/);
-  assert.match(install, /Add to Home screen/);
+  assert.match(install, /sentinel-install-dismissed-until/);
+  assert.match(install, /navigator\.serviceWorker\.register/);
 });
 test("offline worker bypasses private APIs and supports offline app shell", () => {
   assert.match(worker, /request\.method !== "GET"/);
