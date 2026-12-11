@@ -19,9 +19,9 @@ test("sends a plain-text message through Gmail API using a refreshed OAuth token
     fetchImpl: async (url, options) => {
       requests.push({ url, options });
       if (url === "https://oauth2.googleapis.com/token") {
-        return { ok: true, json: async () => ({ access_token: "access-token", expires_in: 3600 }) };
+        return new Response(JSON.stringify({ access_token: "access-token", expires_in: 3600 }), { status: 200, headers: { "content-type": "application/json" } });
       }
-      return { ok: true, json: async () => ({ id: "gmail-message-id" }) };
+      return new Response(JSON.stringify({ id: "gmail-message-id" }), { status: 200, headers: { "content-type": "application/json" } });
     }
   });
 
@@ -59,10 +59,10 @@ test("wraps MIME base64 body lines to the RFC-compatible 76-character limit", as
     env: baseEnv,
     fetchImpl: async (url, options) => {
       if (url === "https://oauth2.googleapis.com/token") {
-        return { ok: true, json: async () => ({ access_token: "token", expires_in: 3600 }) };
+        return new Response(JSON.stringify({ access_token: "token", expires_in: 3600 }), { status: 200, headers: { "content-type": "application/json" } });
       }
       rawMessage = JSON.parse(options.body).raw;
-      return { ok: true, json: async () => ({ id: "wrapped-message" }) };
+      return new Response(JSON.stringify({ id: "wrapped-message" }), { status: 200, headers: { "content-type": "application/json" } });
     }
   });
   await captureSender.send({ unsubscribeUrl: UNSUBSCRIBE_URL, to: "owner@example.com", subject: "Alert", text: "x".repeat(200) });
@@ -81,9 +81,9 @@ test("reuses a valid access token for subsequent messages", async () => {
     fetchImpl: async url => {
       if (url === "https://oauth2.googleapis.com/token") {
         refreshCount += 1;
-        return { ok: true, json: async () => ({ access_token: "cached-token", expires_in: 3600 }) };
+        return new Response(JSON.stringify({ access_token: "cached-token", expires_in: 3600 }), { status: 200, headers: { "content-type": "application/json" } });
       }
-      return { ok: true, json: async () => ({ id: "message-" + refreshCount }) };
+      return new Response(JSON.stringify({ id: "message-" + refreshCount }), { status: 200, headers: { "content-type": "application/json" } });
     }
   });
   await sender.send({ unsubscribeUrl: UNSUBSCRIBE_URL, to: "owner@example.com", subject: "Alert one", text: "First alert" });
@@ -139,9 +139,9 @@ test("rejects redirects for both OAuth token and Gmail API requests", async () =
     fetchImpl: async (url, options) => {
       requests.push({ url, options });
       if (url === "https://oauth2.googleapis.com/token") {
-        return { ok: true, json: async () => ({ access_token: "redirect-test-token", expires_in: 3600 }) };
+        return new Response(JSON.stringify({ access_token: "redirect-test-token", expires_in: 3600 }), { status: 200, headers: { "content-type": "application/json" } });
       }
-      return { ok: true, json: async () => ({ id: "redirect-test-message" }) };
+      return new Response(JSON.stringify({ id: "redirect-test-message" }), { status: 200, headers: { "content-type": "application/json" } });
     }
   });
 
@@ -158,10 +158,10 @@ test("rejects malformed or implausible OAuth token lifetimes before Gmail delive
       env: baseEnv,
       fetchImpl: async url => {
         if (url === "https://oauth2.googleapis.com/token") {
-          return { ok: true, json: async () => ({ access_token: "access-token", expires_in: expiresIn }) };
+          return new Response(JSON.stringify({ access_token: "access-token", expires_in: expiresIn }), { status: 200, headers: { "content-type": "application/json" } });
         }
         gmailCalls += 1;
-        return { ok: true, json: async () => ({ id: "must-not-send" }) };
+        return new Response(JSON.stringify({ id: "must-not-send" }), { status: 200, headers: { "content-type": "application/json" } });
       }
     });
     await assert.rejects(
@@ -188,4 +188,42 @@ test("requires an HTTPS one-click unsubscribe URL before contacting Google", asy
     /GMAIL_UNSUBSCRIBE_URL_INVALID/
   );
   assert.equal(calls, 0);
+});
+
+test("rejects oversized OAuth token responses before Gmail delivery", async () => {
+  let gmailCalls = 0;
+  const sender = createGmailOAuthSender({
+    env: baseEnv,
+    fetchImpl: async url => {
+      if (url === "https://oauth2.googleapis.com/token") {
+        return new Response(JSON.stringify({ access_token: "token", expires_in: 3600, padding: "x".repeat(20 * 1024) }), { status: 200 });
+      }
+      gmailCalls += 1;
+      return new Response(JSON.stringify({ id: "must-not-send" }), { status: 200 });
+    }
+  });
+  await assert.rejects(
+    sender.send({ unsubscribeUrl: UNSUBSCRIBE_URL, to: "owner@example.com", subject: "Alert", text: "Body" }),
+    error => error.message === "GMAIL_OAUTH_TOKEN_RESPONSE_INVALID"
+  );
+  assert.equal(gmailCalls, 0);
+});
+
+test("rejects oversized Gmail send responses without exposing provider content", async () => {
+  let calls = 0;
+  const sender = createGmailOAuthSender({
+    env: baseEnv,
+    fetchImpl: async url => {
+      calls += 1;
+      if (url === "https://oauth2.googleapis.com/token") {
+        return new Response(JSON.stringify({ access_token: "token", expires_in: 3600 }), { status: 200 });
+      }
+      return new Response(JSON.stringify({ id: "message-id", provider_detail: "x".repeat(20 * 1024) }), { status: 200 });
+    }
+  });
+  await assert.rejects(
+    sender.send({ unsubscribeUrl: UNSUBSCRIBE_URL, to: "owner@example.com", subject: "Alert", text: "Body" }),
+    error => error.message === "GMAIL_MESSAGE_RESPONSE_INVALID" && !error.message.includes("provider_detail")
+  );
+  assert.equal(calls, 2);
 });

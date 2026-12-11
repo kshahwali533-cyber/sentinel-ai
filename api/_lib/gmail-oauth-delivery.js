@@ -1,6 +1,28 @@
+import { readTextLimited } from "./read-limited.js";
 const EMAIL_PATTERN = /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/;
 const REQUEST_TIMEOUT_MS = 10000;
 const MAX_SUBJECT_BYTES = 45;
+const MAX_PROVIDER_RESPONSE_BYTES = 16 * 1024;
+
+async function readProviderJson(response, errorCode) {
+  let text;
+  try {
+    text = await readTextLimited(response, MAX_PROVIDER_RESPONSE_BYTES, REQUEST_TIMEOUT_MS);
+  } catch {
+    throw new Error(errorCode);
+  }
+  try {
+    return JSON.parse(text);
+  } catch {
+    throw new Error(errorCode);
+  }
+}
+
+async function cancelProviderResponse(response) {
+  try { await response.body?.cancel(); } catch {
+    // Provider error details are intentionally discarded.
+  }
+}
 
 function assertHeaderValue(value, code, maxBytes = 998) {
   if (typeof value !== "string" || !value.trim() || /[\r\n]/.test(value)) {
@@ -106,12 +128,12 @@ export function createGmailOAuthSender({
         grant_type: "refresh_token"
       })
     });
-    if (!response.ok) throw new Error("GMAIL_OAUTH_TOKEN_REFRESH_FAILED");
-
-    let token;
-    try { token = await response.json(); } catch {
-      throw new Error("GMAIL_OAUTH_TOKEN_RESPONSE_INVALID");
+    if (!response.ok) {
+      await cancelProviderResponse(response);
+      throw new Error("GMAIL_OAUTH_TOKEN_REFRESH_FAILED");
     }
+
+    const token = await readProviderJson(response, "GMAIL_OAUTH_TOKEN_RESPONSE_INVALID");
     const expiresIn = Number(token.expires_in);
     if (typeof token.access_token !== "string" ||
         !/^[\x21-\x7e]{1,8192}$/.test(token.access_token) ||
@@ -136,11 +158,11 @@ export function createGmailOAuthSender({
         },
         body: JSON.stringify({ raw })
       });
-      if (!response.ok) throw new Error("GMAIL_MESSAGE_SEND_FAILED");
-      let result;
-      try { result = await response.json(); } catch {
-        throw new Error("GMAIL_MESSAGE_RESPONSE_INVALID");
+      if (!response.ok) {
+        await cancelProviderResponse(response);
+        throw new Error("GMAIL_MESSAGE_SEND_FAILED");
       }
+      const result = await readProviderJson(response, "GMAIL_MESSAGE_RESPONSE_INVALID");
       if (typeof result.id !== "string" || !result.id) {
         throw new Error("GMAIL_MESSAGE_RESPONSE_INVALID");
       }
