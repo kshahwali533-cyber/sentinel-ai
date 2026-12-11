@@ -12,17 +12,24 @@ self.addEventListener("fetch", event => {
   if (request.method !== "GET") return;
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
-  // Private account, scanner, and API data must never enter the offline cache.
-  if (["/api/", "/__sentinel-supabase/", "/auth/", "/rest/", "/storage/"].some(prefix => url.pathname.startsWith(prefix))) return;
+
+  // Keep all account, scanner, API, and unknown dynamic responses out of offline storage.
   if (request.mode === "navigate") {
     event.respondWith(fetch(request).then(response => {
-      if (response.ok) caches.open(CACHE_NAME).then(cache => cache.put("/", response.clone()));
+      if (response.ok && url.pathname === "/") {
+        caches.open(CACHE_NAME).then(cache => cache.put("/", response.clone()));
+      }
       return response;
     }).catch(async () => (await caches.match("/")) || Response.error()));
     return;
   }
+
+  // Only the explicitly listed static app-shell files may be cached.
+  if (!APP_SHELL.includes(url.pathname) || url.pathname === "/") return;
   event.respondWith(caches.match(request).then(cached => cached || fetch(request).then(response => {
-    if (response.ok && response.type === "basic") caches.open(CACHE_NAME).then(cache => cache.put(request, response.clone()));
+    if (response.ok && response.type === "basic") {
+      caches.open(CACHE_NAME).then(cache => cache.put(request, response.clone()));
+    }
     return response;
   })));
 });
