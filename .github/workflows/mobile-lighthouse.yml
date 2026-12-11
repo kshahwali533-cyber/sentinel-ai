@@ -26,15 +26,26 @@ jobs:
           npm config set fetch-retries 5
           npm config set fetch-retry-mintimeout 10000
           npm config set fetch-retry-maxtimeout 60000
-      - name: Run Lighthouse mobile audit
+      - name: Run Lighthouse mobile audit (retry transient Chrome trace failures)
         run: |
-          npx --yes lighthouse@13.6.0 https://project-3jyda.vercel.app \
-            --form-factor=mobile \
-            --only-categories=performance,accessibility,best-practices,seo \
-            --chrome-flags="--headless=new --no-sandbox" \
-            --output=json \
-            --output-path=./lighthouse-mobile.json \
-            --quiet
+          for attempt in 1 2 3; do
+            echo "Lighthouse attempt ${attempt}/3"
+            if npx --yes lighthouse@13.6.0 https://project-3jyda.vercel.app \
+              --form-factor=mobile \
+              --only-categories=performance,accessibility,best-practices,seo \
+              --chrome-flags="--headless=new --no-sandbox --disable-dev-shm-usage" \
+              --output=json \
+              --output-path=./lighthouse-mobile.json \
+              --quiet; then
+              exit 0
+            fi
+            if [ "$attempt" -lt 3 ]; then
+              echo "Lighthouse failed; retrying after a short delay."
+              sleep 20
+            fi
+          done
+          echo "Lighthouse failed after three attempts."
+          exit 1
       - name: Print mobile audit scores
         run: |
           node --input-type=module -e '
