@@ -2076,7 +2076,9 @@ if (surfaceFindings.length > 0) {
         <ol>
 
           <li>
-            Start with the highest-priority warning.
+            ${warnings > 0
+              ? "Start with the highest-priority warning."
+              : "No warnings were detected. Review informational observations for additional hardening opportunities."}
           </li>
 
           <li>
