@@ -37,12 +37,12 @@ function encodeHeader(value) {
   return "=?UTF-8?B?" + Buffer.from(value, "utf8").toString("base64") + "?=";
 }
 
-function assertUnsubscribeUrl(value) {
+function assertUnsubscribeUrl(value, expectedOrigin) {
   const normalized = assertHeaderValue(value, "GMAIL_UNSUBSCRIBE_URL_INVALID", 2048);
   let url;
   try { url = new URL(normalized); }
   catch { throw new Error("GMAIL_UNSUBSCRIBE_URL_INVALID"); }
-  if (url.protocol !== "https:" || url.username || url.password ||
+  if (url.protocol !== "https:" || url.origin !== expectedOrigin || url.username || url.password ||
       url.pathname !== "/api/monitoring" ||
       url.searchParams.get("action") !== "unsubscribe_email" ||
       !url.searchParams.get("token")) {
@@ -60,7 +60,7 @@ function wrapBase64(value) {
   return value.match(/.{1,76}/g)?.join("\r\n") || "";
 }
 
-function buildRawMessage({ from, to, subject, text, unsubscribeUrl }) {
+function buildRawMessage({ from, to, subject, text, unsubscribeUrl, expectedOrigin }) {
   const sender = assertHeaderValue(from, "GMAIL_FROM_INVALID");
   const recipient = assertHeaderValue(to, "GMAIL_TO_INVALID");
   const title = assertHeaderValue(subject, "GMAIL_SUBJECT_INVALID", MAX_SUBJECT_BYTES);
@@ -70,7 +70,7 @@ function buildRawMessage({ from, to, subject, text, unsubscribeUrl }) {
   if (typeof text !== "string" || !text.trim() || text.length > 100000) {
     throw new Error("GMAIL_BODY_INVALID");
   }
-  const unsubscribe = assertUnsubscribeUrl(unsubscribeUrl);
+  const unsubscribe = assertUnsubscribeUrl(unsubscribeUrl, expectedOrigin);
   const messageText = text.trim() + "\r\n\r\nUnsubscribe: " + unsubscribe;
   const body = wrapBase64(Buffer.from(messageText.replace(/\r?\n/g, "\r\n"), "utf8").toString("base64"));
   const mime = [
@@ -96,6 +96,21 @@ export function createGmailOAuthSender({
 } = {}) {
   let cachedAccessToken = "";
   let tokenExpiresAt = 0;
+
+  function expectedPublicOrigin() {
+    const configured = env.SENTINEL_PUBLIC_URL ||
+      (env.VERCEL_PROJECT_PRODUCTION_URL
+        ? "https://" + env.VERCEL_PROJECT_PRODUCTION_URL
+        : "https://project-3jyda.vercel.app");
+    let url;
+    try { url = new URL(configured); }
+    catch { throw new Error("GMAIL_UNSUBSCRIBE_URL_INVALID"); }
+    if (url.protocol !== "https:" || url.username || url.password ||
+        url.pathname !== "/" || url.search || url.hash) {
+      throw new Error("GMAIL_UNSUBSCRIBE_URL_INVALID");
+    }
+    return url.origin;
+  }
 
   function configuration() {
     const clientId = env.GOOGLE_OAUTH_CLIENT_ID;
@@ -148,7 +163,7 @@ export function createGmailOAuthSender({
   return {
     async send({ to, subject, text, unsubscribeUrl }) {
       const config = configuration();
-      const raw = buildRawMessage({ from: config.from, to, subject, text, unsubscribeUrl });
+      const raw = buildRawMessage({ from: config.from, to, subject, text, unsubscribeUrl, expectedOrigin: expectedPublicOrigin() });
       const token = await accessToken(config);
       const response = await request("https://gmail.googleapis.com/gmail/v1/users/me/messages/send", {
         method: "POST",
