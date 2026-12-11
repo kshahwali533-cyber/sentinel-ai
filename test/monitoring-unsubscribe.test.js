@@ -10,14 +10,14 @@ const USER_ID = "2b4b8bc7-d006-4bea-b521-b54f52d49669";
 const SECRET = "sentinel-test-unsubscribe-secret-which-is-long-enough";
 
 test("creates and verifies an expiring signed unsubscribe token", () => {
-  const now = Date.parse("2026-12-09T12:00:00.000Z");
+  const now = Date.now();
   const token = createMonitoringUnsubscribeToken(USER_ID, SECRET, now + 86400000);
   assert.equal(verifyMonitoringUnsubscribeToken(token, SECRET, now), USER_ID);
   assert.equal(verifyMonitoringUnsubscribeToken(token, SECRET, now + 86400001), null);
 });
 
 test("rejects tampered, malformed, expired, and wrongly signed unsubscribe tokens", () => {
-  const now = Date.parse("2026-12-09T12:00:00.000Z");
+  const now = Date.now();
   const token = createMonitoringUnsubscribeToken(USER_ID, SECRET, now + 86400000);
   const [payload, signature] = token.split(".");
   const tampered = payload + "." + (signature[0] === "A" ? "B" : "A") + signature.slice(1);
@@ -36,7 +36,7 @@ test("creates only HTTPS one-click unsubscribe URLs on the configured Sentinel o
   const url = new URL(createMonitoringUnsubscribeUrl(USER_ID, {
     secret: SECRET,
     publicUrl: "https://project-3jyda.vercel.app",
-    now: () => Date.parse("2026-12-09T12:00:00.000Z")
+    now: () => Date.now()
   }));
   assert.equal(url.origin, "https://project-3jyda.vercel.app");
   assert.equal(url.pathname, "/api/monitoring");
