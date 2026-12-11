@@ -14,12 +14,14 @@ test("PWA manifest declares standalone app and root scope", () => {
   assert.ok(manifest.icons.some(icon => icon.src === "/public/favicon.svg"));
   assert.match(html, /rel="manifest" href="\/manifest\.webmanifest"/);
 });
-test("mobile page provides accessible installation UI", () => {
-  assert.match(html, /id="installAppButton"/);
+test("mobile page always displays an accessible installation button", () => {
+  assert.match(html, /<button id="installAppButton" class="btn primary" type="button">/);
+  assert.doesNotMatch(html, /id="installAppButton"[^>]*hidden/);
   assert.match(html, /id="installAppStatus"[^>]*aria-live="polite"/);
   assert.match(html, /<script defer src="\/pwa\.js"><\/script>/);
   assert.match(install, /beforeinstallprompt/);
   assert.match(install, /appinstalled/);
+  assert.match(install, /prompt\.prompt\(\)/);
   assert.match(install, /Add to Home screen/);
 });
 test("offline worker bypasses private APIs and supports offline app shell", () => {
@@ -27,7 +29,6 @@ test("offline worker bypasses private APIs and supports offline app shell", () =
   assert.match(worker, /Only the explicitly listed static app-shell files may be cached/);
   assert.match(worker, /!APP_SHELL\.includes\(url\.pathname\)/);
   assert.match(worker, /url\.pathname === "\/"/);
-  assert.match(worker, /request\.mode === "navigate"/);
   assert.match(worker, /request\.mode === "navigate"/);
   assert.match(worker, /caches\.match\("\/"\)/);
 });
