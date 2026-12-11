@@ -20,6 +20,12 @@ This is the authoritative status addendum for the release-readiness document. It
 - PR #119 contains per-user email consent and Gmail OAuth sender work. The sender is disconnected from the monitoring worker. No email is sent and no live OAuth credentials are configured.
 - A READY Preview and green CI are not Production approval.
 
+## Latest verification — PR #120 and account reliability
+
+- PR #120 head `2b7345dcb7b5c95bd52d3d9206db8fb3824c0301` completed all 7 required workflows successfully, including isolated Supabase Auth E2E, account-data/alert E2E, Preview browser/mobile audit, CodeQL, Main Security Hardening, Research Scope Gate Tests, and Security API checks. Its Preview is READY. PR #120 remains Draft and unmerged.
+- Read-only Vercel review found no Production runtime error clusters in the last 24 hours. The exact Production deployment also returned no matching `error`/`fatal` runtime-log entries in the latest 50-minute query. This does not rule out browser-only failures.
+- Code review confirms the browser auth flow uses the same-origin Supabase proxy, subscribes to auth-state changes synchronously, defers UI refresh outside the callback, and bounds `getSession()` with an 8-second timeout. Existing isolated Auth E2E and auth-flow regression tests pass. A protected owner browser session and physical Android verification remain open; no private account session was accessed.
+
 ## Explicitly deferred by owner
 
 1. **Backup/export/restore:** the runbook is prepared, but no database export, encrypted off-site copy, new project, or restore has been performed. Keep this DEFERRED. Do not ask the owner to arrange a computer/cloud workstation now, create cloud resources, or incur charges.
