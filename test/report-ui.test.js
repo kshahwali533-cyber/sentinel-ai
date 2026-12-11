@@ -43,3 +43,9 @@ test("professional report waits for the API and does not open an empty popup", (
   assert.ok(!fn.includes("window.open("), "report should not open a blank popup");
   assert.ok(fn.includes("Report generation failed"), "API errors should be shown to the user");
 });
+
+test("recommended report action plan does not refer to warnings when none exist", () => {
+  assert.ok(app.includes("${warnings > 0"), "action plan should branch on the warning count");
+  assert.ok(app.includes("No warnings were detected. Review informational observations"), "zero-warning reports should show an accurate next step");
+  assert.ok(app.includes("Start with the highest-priority warning."), "reports with warnings should retain the priority guidance");
+});
