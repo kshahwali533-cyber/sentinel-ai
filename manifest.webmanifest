@@ -1,0 +1,19 @@
+{
+  "id": "/",
+  "name": "Sentinel AI — Cyber Defense Platform",
+  "short_name": "Sentinel AI",
+  "description": "Cyber defense workspace for website security checks, monitoring, vulnerability intelligence, research, and AI security guidance.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#07111f",
+  "theme_color": "#07111f",
+  "categories": ["security", "utilities", "productivity"],
+  "icons": [{
+    "src": "/public/favicon.svg",
+    "sizes": "any",
+    "type": "image/svg+xml",
+    "purpose": "any maskable"
+  }]
+}
