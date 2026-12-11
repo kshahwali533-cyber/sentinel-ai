@@ -36,7 +36,9 @@ PR #119 is a Draft candidate and is not Production functionality. Its seven requ
 
 ## Latest verification — PR #120 and account reliability
 
-- PR #120 head `2b7345dcb7b5c95bd52d3d9206db8fb3824c0301` completed all 7 required workflows successfully: isolated Supabase Auth E2E, account-data/alert E2E, Preview browser/mobile audit, CodeQL, Main Security Hardening, Research Scope Gate Tests, and Security API checks. Its Preview is READY. PR #120 remains Draft and unmerged.
+- PR #120 latest documentation head `8917f42b31fa076e31e81bdd4f2c0373297ff65a` completed all 7 required workflows successfully and remains Draft/unmerged.
+- PR #121 account-status/dashboard isolation fix, head `12b84e50c62bd5d3e48634b3e9e89f5d1399fdd2`, passed all 7 required workflows and is Ready for Review, not merged.
+- PR #122 installable PWA, head `e724c0229cfbddb1d11ff1804f8e4f412f9b83d7`, passed all 7 required workflows. Preview `dpl_F8V96dA4CaoCeNLokMJhAZ1UaReW` is READY. PR #122 is Ready for Review, not merged. It supports browser installation and a restricted offline app shell, not APK/Play Store distribution.
 - Read-only Vercel review found no Production runtime error clusters in the last 24 hours and no matching `error`/`fatal` logs for the exact Production deployment in the latest 50-minute query. This is server-side evidence only; it cannot exclude browser/network failures.
 - Static review confirms the same-origin Supabase proxy, synchronous auth-state subscription with deferred UI refresh, and an 8-second `getSession()` timeout. Existing isolated Auth E2E and auth-flow regression tests pass. The protected owner browser session and real Android check remain pending; no private account session was accessed.
 
