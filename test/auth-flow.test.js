@@ -38,6 +38,21 @@ test("login, signup, password update and logout defer refresh instead of awaitin
   }
 });
 
+test("dashboard panel failures cannot be reported as authentication failures", () => {
+  const start = app.indexOf("async function updateAuthUI()");
+  const end = app.indexOf("\nfunction togglePassword()", start);
+  assert.ok(start >= 0 && end > start, "auth UI refresh function is present");
+  const refresh = app.slice(start, end);
+  assert.match(refresh, /Your Sentinel AI account is active/);
+  assert.match(refresh, /Promise\.allSettled\(/);
+  assert.match(refresh, /Dashboard panel failed to load:/);
+  assert.doesNotMatch(
+    refresh,
+    /await loadSupabaseHistory\(\);[\s\S]*?await loadMonitoringDashboard\(\);[\s\S]*?await loadAnalyticsDashboard\(\);/,
+    "dashboard loaders must not share the auth status error boundary"
+  );
+});
+
 test("password recovery UI matches the supported email-link flow", () => {
   assert.match(app, /resetPasswordForEmail\(email/);
   assert.match(app, /event === "PASSWORD_RECOVERY"/);

@@ -265,12 +265,31 @@ if (error) {
           "Enter an exact CVE ID to search NIST NVD and the CISA KEV catalog.";
       }
 
-      await loadSupabaseHistory();
-      await loadMonitoringDashboard();
-      await loadAnalyticsDashboard();
-      await loadResearchWorkspace();
-      await loadOrganizationWorkspace();
-      await loadUsageSummary();
+      // Authentication is already confirmed above. Dashboard services are
+      // independent: one unavailable panel must never turn a valid session
+      // into an account-status failure.
+      const dashboardLoads = [
+        ["cloud history", loadSupabaseHistory],
+        ["monitoring", loadMonitoringDashboard],
+        ["analytics", loadAnalyticsDashboard],
+        ["research", loadResearchWorkspace],
+        ["team workspace", loadOrganizationWorkspace],
+        ["usage", loadUsageSummary]
+      ];
+
+      const dashboardResults = await Promise.allSettled(
+        dashboardLoads.map(([, load]) => Promise.resolve().then(load))
+      );
+
+      dashboardResults.forEach((result, index) => {
+        if (result.status === "rejected") {
+          console.error(
+            "Dashboard panel failed to load:",
+            dashboardLoads[index][0],
+            result.reason
+          );
+        }
+      });
 
     } else {
       authStatus.className = "notice";
