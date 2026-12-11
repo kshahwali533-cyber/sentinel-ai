@@ -142,3 +142,9 @@ Do not mark any of these gates complete from unit tests or a READY Preview alone
 - Additional review found that HTTPS-only unsubscribe validation did not yet bind the link to the configured Sentinel public origin. The Gmail sender now requires the unsubscribe URL origin to exactly match the configured public origin (or the existing Production-host fallback); cross-origin HTTPS links fail before any Google network request. A custom HTTPS Sentinel domain is accepted when it is the explicitly configured public URL. Regression tests cover both cases.
 - The sender remains disconnected from the monitoring worker. This is code-level validation only: no Google OAuth, real inbox delivery, secret, Vercel environment variable, Supabase data/schema/Auth setting, Production deployment, or main merge was changed.
 - The other non-Google release gates listed above remain open. A READY Preview and green CI do not replace owner-only protected-session testing, controlled-domain proof, approved backup/restore rehearsal, risk acceptance for the Free-plan leaked-password-protection gap, physical-device testing, or final owner release approval.
+
+
+### Backup/restore preparation — 2026-12-11
+
+- Added `docs/backup-restore-runbook.md` on the documentation-only PR #118 branch. It records the current Supabase Free-plan limitation (no automatic daily backups), official CLI logical-export commands, exclusions such as Storage object bytes and platform Auth/Function/Realtime settings, checksum/encryption requirements, and an isolated restore rehearsal that must never target Production.
+- This is preparation only. No database export, secret access, off-site transfer, new Supabase project, restore, or live data change was performed. The backup/restore release gate remains **PENDING** until the owner approves a secure destination and an authorized workstation/operator completes and verifies the rehearsal.
