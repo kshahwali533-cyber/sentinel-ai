@@ -1,61 +1,55 @@
 # Sentinel AI — Current Release Status
 
 Date: 2026-12-12  
-This is the authoritative status addendum for the release-readiness document. It supersedes older PR numbers, deployment IDs, and gate statements where they conflict with the evidence below. Historical records remain preserved.
+This document is the current release-status addendum. Older release notes remain historical and must not override the evidence below.
 
 ## Production baseline
 
 - Production branch: `main`
-- Production commit: `4a7f25fa3321ab45afd5fbb9d690c3c6d485a6a4`
-- Production Vercel deployment: `dpl_6F1aoAaTHCUBb6WgHs2c8xu3L7s5`
-- Production state: **READY**
+- Production commit: `f71e0c551a321249d9ebf2edf6c8c49c06a564b0`
+- Vercel deployment: `dpl_WPrvYat7tU6RuGtSybtYTqTbQkpB`
+- Deployment state: **READY**
 - Production URL: https://project-3jyda.vercel.app/
-- Six workflows on the exact Production commit completed successfully: Main Security Hardening, Security API checks, Production Scanner Smoke Test, CodeQL, Mobile Lighthouse Audit, and Production Passive Security Baseline. 6 passed, 0 failed.
-- Owner-provided live page evidence previously confirmed sign-in/account status, cloud scan history, Analytics, Monitoring, Teams, and Usage working. The integrated inventory records 672 successful monitoring runs in a seven-day read-only check. Do not use older issue text that predates this evidence as current status.
+- PR #129 was merged after all 7 GitHub workflow runs completed successfully. Its Production build completed and Vercel confirmed READY.
+- PR #129 makes report action-plan guidance accurate when scans have zero warnings.
+- PR #128 previously merged the report print/PDF and CSV export asset-path fix. The code is deployed; real-device confirmation remains pending.
+- Owner-provided live page evidence showed account status/sign-in, cloud scan history, scanner, Analytics, Monitoring, Intelligence, Research, Teams, and Usage available. A shared self-scan showed 100/100 Low risk at that point in time; it is not a guarantee for future scans or other targets.
 
-## Candidate code
+## Recently merged PRs
 
-- PR #119 remains Draft and unmerged. Head: `e56dbd749c857378271aa18def9c195157c40517`.
-- All 7 required workflows passed on that exact head; Preview deployment `dpl_G7dLaNo9LtySo7CBjvEjdQp1YygF` is READY.
-- PR #119 contains per-user email consent and Gmail OAuth sender work. The sender is disconnected from the monitoring worker. No email is sent and no live OAuth credentials are configured.
-- A READY Preview and green CI are not Production approval.
+- #121 account-status/dashboard isolation.
+- #122 installable PWA with restricted offline app shell.
+- #124 automatic PWA install offer.
+- #125 product positioning and Lighthouse retry.
+- #126 professional report title and accurate API disclaimer.
+- #127 duplicate disclaimer cleanup and global cyber-defense footer.
+- #128 report print/PDF and CSV export asset-path correction.
+- #129 zero-warning report action-plan correction.
 
-## Latest verification — PR #120 and account reliability
+PWA installation is browser-based; it is not an APK or Play Store release.
 
-- PR #120 latest documentation head `3c1752b4ea41325616ebb379857567c414a48106` completed all 7 required workflows successfully, including isolated Supabase Auth E2E, account-data/alert E2E, Preview browser/mobile audit, CodeQL, Main Security Hardening, Research Scope Gate Tests, and Security API checks. Its Vercel Preview deployment `dpl_7u6xje9CW9HgREYy6vsxtXVhchRo` is READY at https://project-3jyda-p1rjsavme-sentinel-ai14.vercel.app. It remains Draft and unmerged.
-- PR #121 account-status/dashboard isolation fix, head `12b84e50c62bd5d3e48634b3e9e89f5d1399fdd2`, passed all 7 required workflows and is Ready for Review, not merged.
-- PR #122 installable PWA, head `a26772b78d0492c01645c8ebce528453b83ead57`, passed all 7 required workflows before a final HTML whitespace correction. The corrected head `a26772b78d0492c01645c8ebce528453b83ead57` has a READY Preview deployment `dpl_2grSAYohPXRBSETzP1efRoWjvbif`; CI on the corrected head is still being re-verified at https://project-3jyda-og86jk17j-sentinel-ai14.vercel.app. PR #122 is Ready for Review, not merged. It provides browser-based installation and a restricted offline app shell; it is not an APK or Play Store release.
-- Read-only Vercel review found no Production runtime error clusters in the last 24 hours. The exact Production deployment also returned no matching `error`/`fatal` runtime-log entries in the latest 50-minute query. This does not rule out browser-only failures.
-- Code review confirms the browser auth flow uses the same-origin Supabase proxy, subscribes to auth-state changes synchronously, defers UI refresh outside the callback, and bounds `getSession()` with an 8-second timeout. Existing isolated Auth E2E and auth-flow regression tests pass. A protected owner browser session and physical Android verification remain open; no private account session was accessed.
+## Draft / deferred work
 
-## Explicitly deferred by owner
+- PR #119 remains Draft and unmerged. Gmail OAuth and external email delivery are intentionally deferred; sender remains disconnected, and no live credentials or real inbox delivery are configured.
+- Database backup/export/restore rehearsal remains DEFERRED. A runbook exists, but no database export, off-site transfer, new project, or restore has been performed.
+- Do not reopen these deferred items or ask the owner for passwords, OTPs, OAuth secrets, or refresh tokens unless the owner explicitly asks to resume that work.
 
-1. **Backup/export/restore:** the runbook is prepared, but no database export, encrypted off-site copy, new project, or restore has been performed. Keep this DEFERRED. Do not ask the owner to arrange a computer/cloud workstation now, create cloud resources, or incur charges.
-2. **Gmail/OAuth/external email:** defer OAuth consent, refresh-token setup, sender configuration, worker integration, and real inbox delivery. Keep the sender disconnected; do not send email or request secrets/OTP/passwords.
+## Remaining owner-side verification
 
-Do not make these two items active tasks until the owner explicitly reopens them.
-
-## Remaining gates
-
-| Gate | State | Evidence/closure |
+| Gate | State | Closure |
 |---|---|---|
-| Protected hosted Preview interactive session | PENDING | Owner's authenticated browser session; no SSO bypass |
-| Real Android device verification | PENDING | Owner checks key flows on their phone; automated CI is not a physical-device test |
-| Controlled-domain ownership proof | PENDING / optional for default-host beta | Use a domain already controlled by the owner or an approved test domain; no purchase required |
-| Supabase Free leaked-password protection | PENDING decision | Document compensating controls and obtain explicit owner risk acceptance; no paid upgrade/Auth change without approval |
-| External paid AI provider request | DEFERRED pending explicit cost approval | No paid upstream request without permission |
-| Final integrated security review | PENDING | Review a single current-main candidate and exact-commit CI/Preview evidence |
-| Production rollout | NOT AUTHORIZED | Requires final owner approval, one consolidated rollout, and post-deploy smoke test |
+| Protected hosted Preview interactive session | PENDING | Owner tests in their authenticated browser session; no SSO bypass |
+| Physical Android verification | PENDING | Owner tests installation, opening, offline shell, and key report actions; CI does not replace device testing |
+| Supabase Free leaked-password protection | PENDING decision | Document compensating controls and obtain explicit risk acceptance, or separately approve a paid plan/Auth change |
+| Final integrated security review | PENDING | Review current Production commit, exact-commit CI, deployment, known limitations, and rollback point |
+| Public-beta acceptance | PENDING | Owner reviews the live service and explicitly accepts remaining limitations |
 
-## Safe work that can continue
-
-- Non-invasive review and automated tests for account/login reliability, scanner safety, reports, monitoring persistence, Research ownership isolation, Team role isolation, and mobile responsiveness.
-- Reconcile old issue/roadmap statements against current evidence; do not duplicate already integrated features.
-- Keep all candidate changes on branches/Preview until final release approval.
+The default Vercel hostname is sufficient for beta. A custom domain is optional and must not be purchased without approval. No paid AI provider request or paid-plan upgrade is authorized.
 
 ## Safety boundaries
 
-- No Production merge/deployment is authorized by this status note.
-- No live Supabase schema/data/Auth changes, paid plans/services, custom-domain purchase, OAuth secret handling, or destructive deletion.
-- Preserve the existing Production deployment as rollback.
-- Keep PR #119 Draft while Gmail delivery is deferred.
+- Keep Gmail/OAuth and backup/export/restore deferred.
+- No live Supabase schema/data/Auth changes without explicit approval.
+- No paid services, custom-domain purchase, external email delivery, or destructive deletion without explicit approval.
+- Preserve the current Production deployment as rollback.
+- Automated CI and Vercel READY status are evidence for the tested commit, not a substitute for owner-side browser/device checks or a guarantee against third-party network failures.
