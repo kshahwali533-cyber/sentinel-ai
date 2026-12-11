@@ -27,23 +27,30 @@ For Sentinel AI, record and separately protect (without putting values in Git or
 
 Never commit SQL dumps, database URLs, passwords, service-role keys, OAuth secrets, refresh tokens, or exported personal data to this repository.
 
-## 3. Preflight — owner-operated workstation required
+## 3. Preflight — trusted execution environment required
 
-The current owner workflow is mobile-only. This runbook therefore remains **not executable by the assistant** until the owner has access to a trusted computer or another approved secure workstation.
+The owner currently works from a mobile phone and does not have a computer. **A personal computer is not an absolute requirement**, but a phone browser by itself is not enough to safely perform and verify the complete CLI export and isolated restore.
 
+Possible execution options:
+- A trusted computer operated by the owner; or
+- An owner-approved managed cloud workstation/shell that supports the required Supabase CLI and PostgreSQL tooling, offers private encrypted storage, and has a clearly verified no-charge/free usage path.
+
+A cloud workstation is only a possible alternative, not yet verified or configured for this project. Do not create or start one, enable billing, install an unfamiliar mobile terminal app, or enter database credentials into an untrusted service without the owner's explicit approval. If no trusted no-cost environment is available, leave this gate pending; do not improvise a partial export and call it a backup.
+
+Before execution:
 1. Confirm the exact project ref is `vceqmqwszvisvxxbgbfs` (Sentinel AI main), not the separate Auth test project.
 2. Confirm the export destination is private, encrypted at rest, access-controlled, and approved by the owner. Do not use a public GitHub repository, public bucket, or an unapproved third-party drive.
-3. Install the Supabase CLI and Docker Desktop/Postgres prerequisites on the trusted workstation.
+3. Confirm the chosen environment has the Supabase CLI and Docker/Postgres prerequisites needed by the current CLI workflow.
 4. Check the installed CLI syntax first:
    ```sh
    supabase --version
    supabase db dump --help
    ```
-5. Obtain a database connection string from the Supabase Dashboard's Connect panel. Prefer a connection mode supported by the workstation/network. Keep the password only in a local secret manager or protected shell environment; never paste it into chat or commit it.
+5. Obtain a database connection string from the Supabase Dashboard's Connect panel. Prefer a connection mode supported by the chosen environment/network. Keep the password only in a local secret manager or protected shell environment; never paste it into chat or commit it.
 
 ## 4. Create a manual logical export
 
-Set `SUPABASE_DB_URL` in a protected local shell session. Do not hardcode the connection string in scripts or shell history.
+Set `SUPABASE_DB_URL` in a protected shell session. Do not hardcode the connection string in scripts or shell history.
 
 Run the three separate exports documented by Supabase:
 
@@ -57,7 +64,7 @@ Before considering the export valid:
 - Confirm all three commands exit successfully.
 - Confirm the files are non-empty and have plausible sizes.
 - Calculate SHA-256 checksums and store the checksum manifest beside the encrypted backup.
-- Encrypt the files before transferring them off the workstation.
+- Encrypt the files before transferring them off the execution environment.
 - Record UTC export time, project ref, CLI version, operator, and file checksums in a private backup manifest (not in this public repository).
 - Confirm the encrypted backup can be decrypted by the authorized owner before deleting any temporary local plaintext copies.
 
