@@ -11,8 +11,8 @@ const reportRenderer = fs.readFileSync("sentinel-report.js", "utf8");
 const scripts = [app, analytics, reportRenderer];
 
 test("external browser scripts parse without inline scripts", () => {
-  assert.equal([...html.matchAll(/<script\\b(?![^>]*\\bsrc=)[^>]*>/gi)].length, 0);
-  assert.equal([...reportPage.matchAll(/<script\\b(?![^>]*\\bsrc=)[^>]*>/gi)].length, 0);
+  assert.equal([...html.matchAll(/<script\b(?![^>]*\bsrc=)[^>]*>/gi)].length, 0);
+  assert.equal([...reportPage.matchAll(/<script\b(?![^>]*\bsrc=)[^>]*>/gi)].length, 0);
   assert.ok(scripts.length > 0, "Expected external application scripts");
   for (const source of scripts) {
     assert.doesNotThrow(() => new vm.Script(source), "External browser script should parse");
@@ -28,8 +28,8 @@ test("professional report uses a same-origin page with same-origin action and st
 });
 
 test("professional report markup contains no inline style attributes", () => {
-  assert.doesNotMatch(reportPage, /\\sstyle\\s*=/i);
-  assert.doesNotMatch(reportRenderer, /\\sstyle\\s*=/i);
+  assert.doesNotMatch(reportPage, /\sstyle\s*=/i);
+  assert.doesNotMatch(reportRenderer, /\sstyle\s*=/i);
 });
 
 test("professional report waits for the API and does not open an empty popup", () => {
