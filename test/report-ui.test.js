@@ -6,29 +6,30 @@ import vm from "node:vm";
 const html = fs.readFileSync("index.html", "utf8");
 const app = fs.readFileSync("sentinel-app.js", "utf8");
 const analytics = fs.readFileSync("sentinel-analytics.js", "utf8");
-const scripts = [app, analytics];
+const reportPage = fs.readFileSync("report.html", "utf8");
+const reportRenderer = fs.readFileSync("sentinel-report.js", "utf8");
+const scripts = [app, analytics, reportRenderer];
 
 test("external browser scripts parse without inline scripts", () => {
   assert.equal([...html.matchAll(/<script\b(?![^>]*\bsrc=)[^>]*>/gi)].length, 0);
+  assert.equal([...reportPage.matchAll(/<script\b(?![^>]*\bsrc=)[^>]*>/gi)].length, 0);
   assert.ok(scripts.length > 0, "Expected external application scripts");
   for (const source of scripts) {
     assert.doesNotThrow(() => new vm.Script(source), "External browser script should parse");
   }
 });
 
-test("generated blob report loads action and stylesheet assets from its app origin", () => {
-  const start = app.indexOf("const reportHTML =");
-  assert.notEqual(start, -1);
-  const reportTemplate = app.slice(start);
-  assert.ok(reportTemplate.includes('src="${safe(window.location.origin)}/sentinel-actions.js"'));
-  assert.ok(reportTemplate.includes('href="${safe(window.location.origin)}/sentinel-report.css"'));
+test("professional report uses a same-origin page with same-origin action and stylesheet assets", () => {
+  assert.ok(app.includes('sessionStorage.setItem("sentinelProfessionalReport"'));
+  assert.ok(app.includes('window.location.assign("/report.html")'));
+  assert.ok(reportPage.includes('src="/sentinel-actions.js"'));
+  assert.ok(reportPage.includes('src="/sentinel-report.js"'));
+  assert.ok(reportPage.includes('href="/sentinel-report.css"'));
 });
 
-test("generated professional report markup contains no inline style attributes", () => {
-  const start = app.indexOf("const reportHTML =");
-  assert.notEqual(start, -1, "report HTML template should exist");
-  const reportTemplate = app.slice(start);
-  assert.doesNotMatch(reportTemplate, /\sstyle\s*=/i);
+test("professional report markup contains no inline style attributes", () => {
+  assert.doesNotMatch(reportPage, /\sstyle\s*=/i);
+  assert.doesNotMatch(reportRenderer, /\sstyle\s*=/i);
 });
 
 test("professional report waits for the API and does not open an empty popup", () => {
