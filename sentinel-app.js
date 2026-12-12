@@ -2612,6 +2612,7 @@ async function generateProfessionalReport(button) {
     }
 
     trackSentinelEvent("report_generated");
+    await loadUsageSummary();
     window.location.assign("/report.html");
   } catch (error) {
     console.error("Professional Report Error:", error);
