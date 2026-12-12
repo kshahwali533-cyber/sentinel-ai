@@ -63,9 +63,12 @@
     link.download = "sentinel-security-report.csv";
     link.hidden = true;
     document.body.appendChild(link);
+    document.body.appendChild(link);
     link.click();
     link.remove();
-    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    const status = document.getElementById("reportActionStatus");
+    if (status) status.textContent = "CSV export started. Check your browser downloads for sentinel-security-report.csv.";
+    window.setTimeout(() => URL.revokeObjectURL(url), 60000);
   }
 
   document.addEventListener("click", function (event) {
@@ -119,7 +122,12 @@
       case "accept-organization-invitation": window.acceptOrganizationInvitation(); break;
       case "ask-security-mentor": window.askSecurityMentor(Number(data.index)); break;
       case "generate-professional-report": window.generateProfessionalReport(target); break;
-      case "print-report": window.print(); break;
+      case "print-report": {
+        const status = document.getElementById("reportActionStatus");
+        if (status) status.textContent = "Opening your browser print options. Choose Save as PDF to save the report.";
+        window.print();
+        break;
+      }
       case "export-security-report-csv": exportSecurityReportCsv(); break;
       case "export-research-project": window.exportResearchProject(data.projectId); break;
       case "set-research-project-status": window.setResearchProjectStatus(data.projectId, data.status); break;
