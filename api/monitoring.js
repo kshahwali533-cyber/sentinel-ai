@@ -10,6 +10,7 @@ import { randomBytes } from "node:crypto";
 import { extractVerificationMetaToken, chooseOwnershipVerificationMethod } from "./_lib/domain-verification.js";
 import { createSupabaseAdmin } from "./_lib/supabase-admin.js";
 import { isWithinJsonBodyLimit } from "./_lib/request-size.js";
+import { createMonitoringUnsubscribeUrl, verifyMonitoringUnsubscribeToken } from "./_lib/monitoring-unsubscribe.js";
 
 // Bound incoming JSON before route-specific work.
 export const config = { api: { bodyParser: { sizeLimit: "32kb" } } };
@@ -95,6 +96,111 @@ async function getUser(req) {
   return data.user;
 }
 
+export function buildMonitoringUnsubscribeUrl(userId, env = process.env, now = Date.now) {
+  const publicUrl = env.SENTINEL_PUBLIC_URL ||
+    (env.VERCEL_PROJECT_PRODUCTION_URL ? "https://" + env.VERCEL_PROJECT_PRODUCTION_URL : "https://project-3jyda.vercel.app");
+  return createMonitoringUnsubscribeUrl(userId, {
+    secret: env.SENTINEL_UNSUBSCRIBE_SECRET,
+    publicUrl,
+    now
+  });
+}
+
+function isOneClickUnsubscribeBody(body) {
+  let parsed = body;
+  if (typeof body === "string") {
+    try { parsed = Object.fromEntries(new URLSearchParams(body)); }
+    catch { return false; }
+  }
+  return isPlainRecord(parsed) &&
+    (parsed["List-Unsubscribe"] === "One-Click" || parsed["list-unsubscribe"] === "One-Click");
+}
+
+const MONITORING_EMAIL_PREFERENCE_KEY = "sentinel_monitoring_email_notifications";
+
+function isPlainRecord(value) {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
+/**
+ * Read the current user's server-managed email consent.
+ * app_metadata is only writable by a trusted server; never trust user_metadata
+ * or a recipient address supplied by the browser for notification authorization.
+ */
+export function readMonitoringEmailPreference(user) {
+  const metadata = isPlainRecord(user?.app_metadata) ? user.app_metadata : {};
+  const preference = isPlainRecord(metadata[MONITORING_EMAIL_PREFERENCE_KEY])
+    ? metadata[MONITORING_EMAIL_PREFERENCE_KEY]
+    : {};
+  const emailVerified = typeof user?.email === "string" &&
+    user.email.length > 0 && Boolean(user.email_confirmed_at);
+
+  return {
+    enabled: preference.enabled === true &&
+      typeof preference.consented_at === "string" &&
+      preference.consent_version === 1,
+    email: typeof user?.email === "string" ? user.email : null,
+    email_verified: emailVerified,
+    consented_at: typeof preference.consented_at === "string" ? preference.consented_at : null,
+    disabled_at: typeof preference.disabled_at === "string" ? preference.disabled_at : null,
+    consent_version: preference.consent_version === 1 ? 1 : null
+  };
+}
+
+export async function saveMonitoringEmailPreference(admin, user, enabled, now = () => new Date()) {
+  if (!user?.id || typeof enabled !== "boolean") {
+    throw new Error("MONITORING_EMAIL_PREFERENCE_INVALID");
+  }
+  if (enabled && !(typeof user.email === "string" && user.email && user.email_confirmed_at)) {
+    const error = new Error("MONITORING_EMAIL_REQUIRES_VERIFIED_EMAIL");
+    error.code = "MONITORING_EMAIL_REQUIRES_VERIFIED_EMAIL";
+    throw error;
+  }
+
+  const metadata = isPlainRecord(user.app_metadata) ? user.app_metadata : {};
+  const current = isPlainRecord(metadata[MONITORING_EMAIL_PREFERENCE_KEY])
+    ? metadata[MONITORING_EMAIL_PREFERENCE_KEY]
+    : {};
+  const timestamp = now().toISOString();
+  const preference = {
+    enabled,
+    consented_at: enabled ? timestamp :
+      (typeof current.consented_at === "string" ? current.consented_at : null),
+    disabled_at: enabled ? null : timestamp,
+    consent_version: 1
+  };
+  const appMetadata = {
+    ...metadata,
+    [MONITORING_EMAIL_PREFERENCE_KEY]: preference
+  };
+  const { data, error } = await admin.auth.admin.updateUserById(user.id, {
+    app_metadata: appMetadata
+  });
+  if (error || !data?.user) {
+    console.error("Monitoring email preference update failed:", error?.message || "AUTH_ADMIN_UPDATE_FAILED");
+    throw new Error("MONITORING_EMAIL_PREFERENCE_SAVE_FAILED");
+  }
+  return readMonitoringEmailPreference(data.user);
+}
+
+/**
+ * Resolve a recipient only from the monitoring site's trusted owner ID.
+ * No global recipient or browser-supplied email address is accepted.
+ */
+export async function resolveMonitoringEmailRecipient(admin, ownerId) {
+  if (typeof ownerId !== "string" || !ownerId) return null;
+  const { data, error } = await admin.auth.admin.getUserById(ownerId);
+  if (error || !data?.user) return null;
+  const preference = readMonitoringEmailPreference(data.user);
+  if (!preference.enabled || !preference.email_verified || !preference.email) return null;
+  return {
+    user_id: data.user.id,
+    email: preference.email,
+    consented_at: preference.consented_at,
+    consent_version: preference.consent_version
+  };
+}
+
 export default async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
   if (!supabaseAdmin) return send(res, 503, { error: "Monitoring service is not configured." });
@@ -108,17 +214,75 @@ export default async function handler(req, res) {
   }
 
   try {
+    if (req.method === "GET" && req.query?.action === "unsubscribe_email") {
+      const token = typeof req.query?.token === "string" ? req.query.token : "";
+      const userId = verifyMonitoringUnsubscribeToken(token, process.env.SENTINEL_UNSUBSCRIBE_SECRET);
+      res.setHeader("Content-Type", "text/html; charset=utf-8");
+      if (!userId) {
+        return res.status(400).send("<!doctype html><html lang=\"en\"><meta charset=\"utf-8\"><title>Unsubscribe link invalid</title><p>This unsubscribe link is invalid or expired. Sign in to Sentinel AI to manage notification preferences.</p></html>");
+      }
+      const actionUrl = "/api/monitoring?action=unsubscribe_email&token=" + encodeURIComponent(token);
+      return res.status(200).send(
+        "<!doctype html><html lang=\"en\"><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>Unsubscribe from Sentinel AI alerts</title><main><h1>Unsubscribe from monitoring email</h1><p>Confirm below to stop future monitoring email notifications for this account. In-app alerts will continue.</p><form method=\"POST\" action=\"" + actionUrl + "\"><input type=\"hidden\" name=\"List-Unsubscribe\" value=\"One-Click\"><button type=\"submit\">Unsubscribe</button></form></main></html>"
+      );
+    }
+
+    if (req.method === "POST" && req.query?.action === "unsubscribe_email") {
+      if (!isOneClickUnsubscribeBody(req.body)) {
+        return send(res, 400, { error: "A valid one-click unsubscribe request is required." });
+      }
+      const userId = verifyMonitoringUnsubscribeToken(
+        req.query?.token,
+        process.env.SENTINEL_UNSUBSCRIBE_SECRET
+      );
+      if (!userId) {
+        return send(res, 400, { error: "This unsubscribe link is invalid or expired." });
+      }
+      const { data, error } = await supabaseAdmin.auth.admin.getUserById(userId);
+      if (error || !data?.user) {
+        return send(res, 404, { error: "The notification preference could not be found." });
+      }
+      await saveMonitoringEmailPreference(supabaseAdmin, data.user, false);
+      return send(res, 200, {
+        success: true,
+        message: "Monitoring email notifications have been disabled."
+      });
+    }
+
     const user = await getUser(req);
     if (!user) return send(res, 401, { error: "Please sign in to manage monitoring." });
 
     if (req.method === "GET") {
       const dashboard = await getMonitoringDashboardData(supabaseAdmin, user.id);
-      return send(res, 200, dashboard);
+      return send(res, 200, {
+        ...dashboard,
+        emailPreference: readMonitoringEmailPreference(user)
+      });
     }
 
     const body = req.body && typeof req.body === "object" && !Array.isArray(req.body) ? req.body : {};
     const action = body.action;
     const siteId = typeof body.siteId === "string" ? body.siteId : "";
+
+    if (action === "email_preferences") {
+      if (typeof body.enabled !== "boolean") {
+        return send(res, 400, { error: "Choose whether monitoring email notifications are enabled or disabled." });
+      }
+      try {
+        const emailPreference = await saveMonitoringEmailPreference(supabaseAdmin, user, body.enabled);
+        return send(res, 200, {
+          emailPreference,
+          message: body.enabled
+            ? "Your email preference was saved. Email delivery is not active in this release candidate."
+            : "Email notifications are disabled for your account."
+        });
+      } catch (error) {
+        if (error?.code === "MONITORING_EMAIL_REQUIRES_VERIFIED_EMAIL") {
+          return send(res, 409, { error: "Confirm the email address on your Sentinel AI account before opting in." });
+        }
+        throw error;
+      }
+    }
 
     if (action === "add") {
       let target;
