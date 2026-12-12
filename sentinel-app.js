@@ -2599,100 +2599,20 @@ async function generateProfessionalReport(button) {
       throw new Error(payload.error || "The report could not be generated.");
     }
 
-    const report = payload.report;
-    const summary = report.executiveSummary || {};
-    const safe = value => escapeHTML(value == null ? "" : String(value));
-
-    const findingsHTML = reportChecks.map(check => {
-      const evidence = check.evidence && typeof check.evidence === "object"
-        ? `
-          <p><strong>Evidence source:</strong> ${safe(check.evidence.source || "Not supplied")}</p>
-          <p><strong>Observed:</strong> ${safe(check.evidence.observed || "Not supplied")}</p>
-          <p><strong>Expected:</strong> ${safe(check.evidence.expected || "Not supplied")}</p>
-        `
-        : "";
-
-      return `
-        <article class="finding">
-          <h3>${safe(check.name || check.title || "Security Check")}</h3>
-          <p><strong>Status:</strong> ${safe(check.status || "INFO")}</p>
-          <p>${safe(check.message || check.description || "")}</p>
-          ${check.fix || check.recommendation
-            ? `<p><strong>Recommended fix:</strong> ${safe(check.fix || check.recommendation)}</p>`
-            : ""}
-          ${evidence}
-        </article>
-      `;
-    }).join("");
-
-    const priorityHTML = (report.priorityFindings || []).map(item => `
-      <li>
-        <strong>${safe(item.title)}</strong> — ${safe(item.message)}
-        <p><strong>Recommended fix:</strong> ${safe(item.fix)}</p>
-      </li>
-    `).join("");
-
-    const reportDataJSON = JSON.stringify({ report, checks: reportChecks }).replace(/</g, "\\u003c");
-    const reportHTML = `<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Sentinel AI Professional Security Report</title>
-<script defer src="${safe(window.location.origin)}/sentinel-actions.js"><\/script>
-<link rel="stylesheet" href="${safe(window.location.origin)}/sentinel-report.css">
-</head>
-<body>
-<button class="print" data-action="print-report">Print / Save as PDF</button>
-<button class="print" type="button" data-action="export-security-report-csv">Download CSV</button>
-<header>
-  <h1>🛡️ Sentinel AI</h1>
-  <h2>Professional Website Security Report</h2>
-  <p><strong>Website:</strong> ${safe(report.website)}</p>
-  <p><strong>Scan ID:</strong> ${safe(report.scanId || "N/A")}</p>
-  <p><strong>Generated:</strong> ${safe(report.generatedAt)}</p>
-  <div class="score">${safe(report.securityScore)}/100</div>
-  <p><strong>Risk level:</strong> ${safe(report.riskLevel)}</p>
-</header>
-<section>
-  <h2>Executive Summary</h2>
-  <div class="stats">
-    <div class="stat"><strong>Total checks</strong><br>${safe(summary.totalChecks ?? 0)}</div>
-    <div class="stat"><strong>Passed</strong><br>${safe(summary.passed ?? 0)}</div>
-    <div class="stat"><strong>Warnings</strong><br>${safe(summary.warnings ?? 0)}</div>
-    <div class="stat"><strong>Informational</strong><br>${safe(summary.informational ?? 0)}</div>
-    <div class="stat"><strong>Evidence-backed checks</strong><br>${safe(summary.evidenceBackedFindings ?? 0)}</div>
-    <div class="stat"><strong>Priority issues</strong><br>${safe(summary.priorityIssues ?? 0)}</div>
-  </div>
-</section>
-<section>
-  <h2>Priority Recommendations</h2>
-  ${priorityHTML ? `<ol>${priorityHTML}</ol>` : "<p>No priority warnings were returned by the report service.</p>"}
-</section>
-<section>
-  <h2>Detailed Security Checks</h2>
-  ${findingsHTML || "<p>No scan checks were available.</p>"}
-</section>
-<section>
-  <h2>Next Steps</h2>
-  <ol>${(report.nextSteps || []).map(step => `<li>${safe(step)}</li>`).join("")}</ol>
-</section>
-<section>
-  <h2>Limitations and Disclaimer</h2>
-  <p>${safe(report.disclaimer)}</p>
-</section>
-<p>Sentinel AI · Global Cyber Defense Platform</p>
-<script type="application/json" id="sentinelReportData">${reportDataJSON}</script>
-</body>
-</html>`;
-
-    const reportBlob = new Blob([reportHTML], { type: "text/html;charset=utf-8" });
-    const reportUrl = URL.createObjectURL(reportBlob);
+    // Keep report navigation on the same origin. Blob-backed report pages
+    // inherit an opaque document context in some mobile browsers, preventing
+    // the delegated print/export script from running under the site's CSP.
+    try {
+      sessionStorage.setItem("sentinelProfessionalReport", JSON.stringify({
+        report: payload.report,
+        checks: reportChecks
+      }));
+    } catch {
+      throw new Error("This browser could not prepare the report. Please allow site storage and try again.");
+    }
 
     trackSentinelEvent("report_generated");
-    await loadUsageSummary();
-    window.location.assign(reportUrl);
-
+    window.location.assign("/report.html");
   } catch (error) {
     console.error("Professional Report Error:", error);
     alert(error && error.message
