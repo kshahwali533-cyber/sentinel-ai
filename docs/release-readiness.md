@@ -1,3 +1,22 @@
+# CURRENT RELEASE SNAPSHOT — 2026-12-13
+
+> This section is the authoritative current checkpoint. The detailed notes below are historical and must not be treated as current release status where they conflict with this snapshot.
+
+- **Production:** https://project-3jyda.vercel.app/ — Vercel deployment `dpl_WPrvYat7tU6RuGtSybtYTqTbQkpB`, state **READY**.
+- **Production source:** `main` at `f71e0c551a321249d9ebf2edf6c8c49c06a564b0` (PR #129).
+- **Exact-commit CI:** all six Production workflows on that SHA passed: Main Security Hardening, Security API checks, Production Scanner Smoke Test, CodeQL, Mobile Lighthouse Audit, and Production Passive Security Baseline.
+- **Open Draft PRs:** #119 (Gmail OAuth/email consent; sender remains disconnected and external delivery is deferred) and #120 (documentation-only release-gate refresh; not merged).
+- **Integrated into current main:** PRs #121, #122, and #124–#129, including account-status/dashboard isolation, installable PWA, product positioning, report accuracy, and report export fixes.
+- **Owner-side acceptance still required:** protected hosted Preview session, physical Android verification, documented decision on Supabase Free leaked-password protection, final integrated review, and explicit public-beta acceptance.
+- **Explicitly deferred:** database backup/export/restore rehearsal and Gmail OAuth/real inbox delivery. Do not configure secrets, send external email, change live Supabase data/schema/Auth, upgrade paid plans, or perform destructive actions without separate owner approval.
+- **Capability boundaries:** the website scanner checks a defined set of observable website security controls; it is not a full penetration-testing engine. AI Agent Security is a declared-configuration assessment, not runtime execution testing. CVE Intelligence is exact-ID lookup. Keep product claims aligned with these boundaries.
+
+## Historical release notes
+
+The remaining content below records earlier checkpoints and test evidence. Preserve it for traceability, but use the snapshot above for current release decisions.
+
+---
+
 # Sentinel AI Release Readiness
 
 Status: **Production baseline is healthy; global release is NOT yet approved.**
