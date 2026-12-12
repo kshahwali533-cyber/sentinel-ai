@@ -8,6 +8,7 @@ const actions = fs.readFileSync("sentinel-actions.js", "utf8");
 const app = fs.readFileSync("sentinel-app.js", "utf8");
 const styles = fs.readFileSync("sentinel.css", "utf8");
 const reportStyles = fs.readFileSync("sentinel-report.css", "utf8");
+const reportPage = fs.readFileSync("report.html", "utf8");
 const supabaseVersion = JSON.parse(fs.readFileSync("package.json", "utf8")).dependencies["@supabase/supabase-js"];
 
 test("all former inline click and change handlers are removed", () => {
@@ -33,8 +34,10 @@ test("all delegated UI actions are represented", () => {
 });
 
 test("professional report includes safe CSV export and report data payload", () => {
-  assert.match(app, /id="sentinelReportData"/);
-  assert.match(app, /data-action="export-security-report-csv"/);
+  assert.match(reportPage, /id="sentinelReportData"/);
+  assert.match(reportPage, /src="\\/sentinel-actions\\.js"/);
+  assert.match(reportPage, /src="\\/sentinel-report\\.js"/);
+  assert.match(fs.readFileSync("sentinel-report.js", "utf8"), /data-action="export-security-report-csv"/);
   assert.match(actions, /function exportSecurityReportCsv/);
   assert.match(actions, /if \(\/\^\\s\*\[=\+@\\-\]\/\.test\(text\)\)/);
 });
@@ -76,7 +79,7 @@ test("all application scripts and styles are external", () => {
   assert.doesNotMatch(cspPolicy(), /'unsafe-inline'/);
   assert.doesNotMatch(app, /\.style\.display\s*=/);
   assert.match(styles, /\.is-hidden\s*\{/);
-  assert.match(app, /sentinel-report\.css/);
+  assert.match(reportPage, /href="\\/sentinel-report\\.css"/);
   assert.match(reportStyles, /@media print/);
 });
 
@@ -87,6 +90,6 @@ function cspPolicy() {
 }
 
 test("professional report loads the external delegated print handler", () => {
-  assert.match(app, /sentinel-actions\.js/);
-  assert.match(app, /data-action="print-report"/);
+  assert.match(reportPage, /src="\\/sentinel-actions\\.js"/);
+  assert.match(fs.readFileSync("sentinel-report.js", "utf8"), /data-action="print-report"/);
 });
