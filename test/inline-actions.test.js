@@ -90,6 +90,6 @@ function cspPolicy() {
 }
 
 test("professional report loads the external delegated print handler", () => {
-  assert.match(reportPage, /src="\\/sentinel-actions\\.js"/);
+  assert.ok(reportPage.includes('src="/sentinel-actions.js"'));
   assert.match(fs.readFileSync("sentinel-report.js", "utf8"), /data-action="print-report"/);
 });
