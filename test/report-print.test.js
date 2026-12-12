@@ -16,6 +16,7 @@ test("professional report Print / Save as PDF action opens the browser print dia
   }
 
   const document = {
+    getElementById() { return null; },
     addEventListener(type, handler) {
       if (type === "click") clickHandler = handler;
     }
