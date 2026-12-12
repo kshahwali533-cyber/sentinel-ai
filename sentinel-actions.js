@@ -63,7 +63,6 @@
     link.download = "sentinel-security-report.csv";
     link.hidden = true;
     document.body.appendChild(link);
-    document.body.appendChild(link);
     link.click();
     link.remove();
     const status = document.getElementById("reportActionStatus");
