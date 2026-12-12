@@ -35,8 +35,8 @@ test("all delegated UI actions are represented", () => {
 
 test("professional report includes safe CSV export and report data payload", () => {
   assert.match(reportPage, /id="sentinelReportData"/);
-  assert.match(reportPage, /src="\\/sentinel-actions\\.js"/);
-  assert.match(reportPage, /src="\\/sentinel-report\\.js"/);
+  assert.ok(reportPage.includes('src="/sentinel-actions.js"'));
+  assert.ok(reportPage.includes('src="/sentinel-report.js"'));
   assert.match(fs.readFileSync("sentinel-report.js", "utf8"), /data-action="export-security-report-csv"/);
   assert.match(actions, /function exportSecurityReportCsv/);
   assert.match(actions, /if \(\/\^\\s\*\[=\+@\\-\]\/\.test\(text\)\)/);
@@ -79,7 +79,7 @@ test("all application scripts and styles are external", () => {
   assert.doesNotMatch(cspPolicy(), /'unsafe-inline'/);
   assert.doesNotMatch(app, /\.style\.display\s*=/);
   assert.match(styles, /\.is-hidden\s*\{/);
-  assert.match(reportPage, /href="\\/sentinel-report\\.css"/);
+  assert.ok(reportPage.includes('href="/sentinel-report.css"'));
   assert.match(reportStyles, /@media print/);
 });
 
