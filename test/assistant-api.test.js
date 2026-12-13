@@ -157,3 +157,15 @@ test("AI Mentor usage diagnostics record only model, fallback reason, severity, 
   assert.match(source, /verification_status: aiPowered \? "AI_RESPONSE_VALIDATED" : "AI_FAILED_FALLBACK_USED"/);
   assert.match(source, /recordMentorUsage\(false, fallbackReason\)/);
 });
+
+
+test("AI Security Mentor rejects requests above its 32 KiB application limit", async () => {
+  const result = await invoke({
+    finding: "HSTS",
+    evidence: { observed: "x".repeat(33 * 1024) }
+  });
+
+  assert.equal(result.statusCode, 413);
+  assert.match(result.payload.error, /too large/i);
+  assert.equal(result.responseHeaders["Cache-Control"], "no-store");
+});
