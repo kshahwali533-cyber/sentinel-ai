@@ -221,3 +221,36 @@ test("validates and pins an absolute cross-origin redirect independently", async
     { hostname: "cdn.test", address: "203.0.113.20" }
   ]);
 });
+
+
+test("blocks same-host DNS rebinding when a redirect resolves to a private address", async () => {
+  let validations = 0;
+  const requestedURLs = [];
+  let cancelledBodies = 0;
+
+  const safeFetch = createSafeFetch({
+    validateTargetURL: async url => {
+      validations++;
+      if (validations === 1) {
+        return {
+          safe: true,
+          addresses: [{ address: "93.184.216.34", family: 4 }]
+        };
+      }
+      return { safe: false, reason: "The hostname now resolves to a private destination." };
+    },
+    requestPinned: async url => {
+      requestedURLs.push(url.href);
+      return makeResponse(302, "/rebound", () => cancelledBodies++);
+    }
+  });
+
+  await assert.rejects(
+    safeFetch(new URL("https://rebind.test/start")),
+    error => error.code === "SSRF_REDIRECT_BLOCKED"
+  );
+
+  assert.equal(validations, 2);
+  assert.deepEqual(requestedURLs, ["https://rebind.test/start"]);
+  assert.equal(cancelledBodies, 1);
+});
