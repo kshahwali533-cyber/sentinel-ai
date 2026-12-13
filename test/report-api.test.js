@@ -142,3 +142,16 @@ test("report API limits prioritized findings to five", async () => {
   assert.equal(result.payload.report.priorityFindings.length, 5);
   assert.equal(result.payload.report.priorityFindings[0].title, "Finding 1");
 });
+
+
+test("report API rejects a payload above the 512 KiB application byte limit", async () => {
+  const result = await invoke({
+    website: "https://example.com",
+    securityScore: 80,
+    checks: [],
+    extraEvidence: "x".repeat(512 * 1024)
+  });
+
+  assert.equal(result.statusCode, 413);
+  assert.match(result.payload.error, /too large/i);
+});
