@@ -127,3 +127,57 @@ test("scanner API rejects unsupported methods", async () => {
   await handler({ method: "GET", headers: {}, query: {} }, res);
   assert.equal(res.statusCode, 405);
 });
+
+
+test("scanner API rejects mixed public and private DNS answers before any HTTP request", async () => {
+  for (const addresses of [
+    [{ address: "93.184.216.34", family: 4 }, { address: "10.0.0.7", family: 4 }],
+    [{ address: "2606:4700:4700::1111", family: 6 }, { address: "fe80::1", family: 6 }]
+  ]) {
+    const { handler, requests } = createHandler({ addresses });
+    const res = responseRecorder();
+    await handler({
+      method: "POST",
+      headers: { host: "localhost" },
+      socket: { remoteAddress: "203.0.113.10" },
+      body: { url: "https://scanner-test.example" },
+      query: {}
+    }, res);
+
+    assert.equal(res.statusCode, 400);
+    assert.match(res.body.error, /private|local/i);
+    assert.equal(requests.length, 0);
+  }
+});
+
+test("scanner API fails closed when DNS returns no addresses", async () => {
+  const { handler, requests } = createHandler({ addresses: [] });
+  const res = responseRecorder();
+  await handler({
+    method: "POST",
+    headers: { host: "localhost" },
+    socket: { remoteAddress: "203.0.113.10" },
+    body: { url: "https://scanner-test.example" },
+    query: {}
+  }, res);
+
+  assert.equal(res.statusCode, 400);
+  assert.match(res.body.error, /resolved/i);
+  assert.equal(requests.length, 0);
+});
+
+test("scanner API rejects direct private IPv6 targets before opening a request", async () => {
+  const { handler, requests } = createHandler();
+  const res = responseRecorder();
+  await handler({
+    method: "POST",
+    headers: { host: "localhost" },
+    socket: { remoteAddress: "203.0.113.10" },
+    body: { url: "https://[fd00::1]/" },
+    query: {}
+  }, res);
+
+  assert.equal(res.statusCode, 400);
+  assert.match(res.body.error, /private|local/i);
+  assert.equal(requests.length, 0);
+});
