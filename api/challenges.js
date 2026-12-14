@@ -102,6 +102,8 @@ export default async function handler(req, res) {
           ...record,
           authorization_case_id: authorizationCaseId,
           owner_user_id: user.id,
+          source_status: "unknown",
+          workflow_status: "open",
           result_state: "INCONCLUSIVE",
           confidence: "low"
         })
@@ -133,6 +135,7 @@ export default async function handler(req, res) {
         confidence: body.confidence
       });
       if (!record) return send(res, 400, { error: "Check the updated challenge fields." });
+      if (body.workflowStatus === "archived") return send(res, 400, { error: "Use the archive action to archive a challenge." });
       const patch = {
         title: record.title, description: record.description, challenge_type: record.challenge_type,
         source_name: record.source_name, source_url: record.source_url,
