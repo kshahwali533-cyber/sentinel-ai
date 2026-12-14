@@ -56,3 +56,10 @@ test("Challenge Hub preserves every unsaved note, evidence, outcome, and source-
   assert.match(client, /restoreChallengeDrafts/);
   assert.match(client, /event\.target\.matches\(challengeDraftFields\.join\(","\)\)/);
 });
+
+test("Challenge Hub missing-storage fallback does not claim the production migration is pending", () => {
+  const api = readFileSync(new URL("../api/_lib/challenge-api.js", import.meta.url), "utf8");
+  assert.match(api, /required private tables could not be found/);
+  assert.match(client, /No records were changed/);
+  assert.doesNotMatch(client, /migration and isolated security checks must finish/);
+});
