@@ -167,7 +167,8 @@ async function updateAuthUI() {
       intelStatus: "Preview Safe Mode: account-linked vulnerability intelligence is disabled here.",
       researchStatus: "Preview Safe Mode: private research actions are disabled here.",
       organizationStatus: "Preview Safe Mode: team workspace actions are disabled here.",
-      usageStatus: "Preview Safe Mode: account usage data is unavailable here."
+      usageStatus: "Preview Safe Mode: account usage data is unavailable here.",
+      platformActivityStatus: "Platform activity is unavailable in protected Preview."
     };
     for (const [id, message] of Object.entries(previewStatuses)) {
       const element = document.getElementById(id);
@@ -274,7 +275,8 @@ if (error) {
         ["analytics", loadAnalyticsDashboard],
         ["research", loadResearchWorkspace],
         ["team workspace", loadOrganizationWorkspace],
-        ["usage", loadUsageSummary]
+        ["usage", loadUsageSummary],
+        ["platform activity", loadPlatformActivity]
       ];
 
       const dashboardResults = await Promise.allSettled(
@@ -351,6 +353,8 @@ if (error) {
         usageStatus.textContent = "Sign in to view account usage.";
       }
       if (usageSummary) usageSummary.innerHTML = "";
+      const platformActivity = document.getElementById("platformActivity");
+      if (platformActivity) platformActivity.classList.add("is-hidden");
 
       const organizationStatus = document.getElementById("organizationStatus");
       if (organizationStatus) {
@@ -3920,6 +3924,60 @@ async function loadUsageSummary() {
   } catch (error) {
     status.className = "notice";
     status.textContent = error?.message || "Unable to load account usage.";
+    summary.innerHTML = "";
+  }
+}
+
+
+async function loadPlatformActivity() {
+  const panel = document.getElementById("platformActivity");
+  const status = document.getElementById("platformActivityStatus");
+  const summary = document.getElementById("platformActivitySummary");
+  if (!panel || !status || !summary || IS_PREVIEW_SAFE_MODE) return;
+  panel.classList.add("is-hidden");
+  try {
+    const { data, error } = await supabaseClient.auth.getSession();
+    if (error) throw error;
+    const token = data?.session?.access_token;
+    if (!token) return;
+    const response = await fetch("/api/usage?view=platform", {
+      headers: { "Authorization": "Bearer " + token },
+      cache: "no-store"
+    });
+    const result = await response.json().catch(() => ({}));
+    if (response.status === 404 || response.status === 403) return;
+    if (!response.ok) throw new Error(result.error || "Platform activity could not be loaded.");
+    const activity = result.activity || {};
+    const totals = activity.activity_events || {};
+    const recent = activity.activity_last_30_days || {};
+    const cards = [
+      ["Registered accounts", activity.registered_accounts],
+      ["Active accounts · 30 days", activity.active_accounts_last_30_days],
+      ["New accounts · 30 days", activity.signups_last_30_days],
+      ["Accounts with recorded use", activity.accounts_with_recorded_usage],
+      ["Security scans · all time", totals.scans],
+      ["AI Mentor sessions · all time", totals.mentor_sessions],
+      ["Reports · all time", totals.reports],
+      ["Saved cloud scan records", activity.saved_scan_records]
+    ];
+    summary.innerHTML = '<div class="analytics-grid">' + cards.map(([label, value]) =>
+      '<div class="analytics-card"><span>' + escapeHTML(label) +
+      '</span><strong>' + escapeHTML(value ?? 0) + '</strong></div>'
+    ).join("") + '</div>' +
+      '<div class="analytics-panel"><h3>Last 30 days</h3><p>Scans: ' +
+      escapeHTML(recent.scans ?? 0) + ' · AI Mentor: ' +
+      escapeHTML(recent.mentor_sessions ?? 0) + ' · Reports: ' +
+      escapeHTML(recent.reports ?? 0) + ' · Total events: ' +
+      escapeHTML(recent.total ?? 0) + '</p><p class="research-meta">' +
+      escapeHTML(activity.visitor_metrics || "Website visitor counts are measured separately.") +
+      '</p></div>';
+    status.className = "success";
+    status.textContent = "Owner-only platform activity · Updated " +
+      monitoringDate(activity.generated_at);
+    panel.classList.remove("is-hidden");
+  } catch (error) {
+    status.className = "notice";
+    status.textContent = error?.message || "Platform activity is temporarily unavailable.";
     summary.innerHTML = "";
   }
 }
