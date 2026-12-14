@@ -12,7 +12,7 @@ export function isSafeSnapshot(value, depth = 0) {
   if (depth > 5) return false;
   if (typeof value === "string") {
     return value.length <= 2000 &&
-      !/(bearer\s|-----BEGIN[^-]*PRIVATE KEY-----|password\s*[:=]|api[_-]?key\s*[:=]|access_token|refresh_token)/i.test(value);
+      !/(bearer\s|-----BEGIN[^-]*PRIVATE KEY-----|password\s*[:=]|api[_-]?key\s*[:=]|access_token|refresh_token|cookie\s*[:=]|authorization\s*[:=]|secret\s*[:=]|token\s*[:=])/i.test(value);
   }
   if (Array.isArray(value)) return value.length <= 100 && value.every((item) => isSafeSnapshot(item, depth + 1));
   if (!value || typeof value !== "object") return value == null || ["number", "boolean"].includes(typeof value);
@@ -34,8 +34,9 @@ export function normalizeChallengeSourceUrl(value) {
   if (typeof value !== "string" || value.length > 2048) return null;
   try {
     const url = new URL(value);
+    const hostname = url.hostname.replace(/^\[|\]$/g, "");
     if (url.protocol !== "https:" || url.username || url.password || url.hash ||
-        url.search || isIP(url.hostname) || url.hostname === "localhost" || url.hostname.endsWith(".localhost") ||
+        url.search || isIP(hostname) || url.hostname === "localhost" || url.hostname.endsWith(".localhost") ||
         url.hostname.endsWith(".local") || url.hostname.endsWith(".internal")) return null;
     return url.toString();
   } catch {
