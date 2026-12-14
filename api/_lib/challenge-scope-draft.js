@@ -1,3 +1,5 @@
+import { isIP } from "node:net";
+
 const MAX_RULES_LENGTH = 12000;
 const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 const METHOD_PATTERN = /\b(GET|HEAD|OPTIONS|POST|PUT|PATCH|DELETE|TRACE|CONNECT)\b/gi;
@@ -6,7 +8,7 @@ export function analyzeChallengeScopeText(input) {
   if (typeof input !== "string" || !input.trim() || input.length > MAX_RULES_LENGTH) return null;
   const text = input.replace(/\r\n?/g, "\n");
   const urls = unique((text.match(/https:\/\/[a-z0-9.-]+(?::\d{1,5})?(?:\/[a-z0-9._~!$&'()*+,;=:@%/-]*)?/gi) || []).map((value) => {
-    try { const url = new URL(value); if (url.username || url.password) return ""; return url.origin + (url.pathname === "/" ? "" : url.pathname); }
+    try { const url = new URL(value); if (url.username || url.password || isIP(url.hostname)) return ""; return url.origin + (url.pathname === "/" ? "" : url.pathname); }
     catch { return ""; }
   })).slice(0, 50);
   const hosts = unique(urls.map((value) => new URL(value).hostname)).slice(0, 50);
