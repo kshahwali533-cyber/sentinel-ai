@@ -45,11 +45,11 @@
         <div class="sentinel-install-icon" aria-hidden="true">🛡️</div>
         <div>
           <strong>Install Sentinel AI</strong>
-          <p>اپنے موبائل یا کمپیوٹر پر Sentinel AI انسٹال کریں۔ ہوم اسکرین یا ایپس سے فوراً کھولیں۔</p>
+          <p>Install Sentinel AI on your phone or computer for quick access from your home screen or apps.</p>
         </div>
       </div>
       <div class="sentinel-install-actions">
-        <button type="button" class="sentinel-install-later">بعد میں</button>
+        <button type="button" class="sentinel-install-later">Not now</button>
         <button type="button" class="sentinel-install-now">📲 Install App</button>
       </div>
     `;
