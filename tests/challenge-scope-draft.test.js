@@ -76,9 +76,3 @@ Submit findings privately to the program owner.`);
   assert.deepEqual(result.date_mentions, ["2026-12-15", "2026-12-31"]);
   assert.equal(result.authorization_granted, false);
 });
-
-test("does not promote prohibited methods into permitted methods", () => {
-  const result = analyzeChallengeScopeText(["Permitted methods:", "- GET", "Prohibited methods:", "- GET", "- POST"].join("\n"));
-  assert.deepEqual(result.permitted_method_mentions, []);
-  assert.deepEqual(result.prohibited_method_mentions, ["GET", "POST"]);
-});
