@@ -241,7 +241,7 @@
       setControlsDisabled(false);
     } catch (error) {
       if (error.code === "feature_not_activated") {
-        setStatus("Challenge Hub is prepared but not activated yet. Its private database migration and isolated security checks must finish before you can use it in Production.");
+        setStatus("Challenge Hub storage is temporarily unavailable because required private tables could not be found. No records were changed. Please retry later.");
         setControlsDisabled(true);
       } else if (error.status === 401) {
         setStatus("Sign in to use your private Challenge Hub.");
