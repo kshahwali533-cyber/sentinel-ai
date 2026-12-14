@@ -75,8 +75,11 @@ jobs:
           from pathlib import Path
           import sys
           source = Path(sys.argv[1]).read_text()
-          lines = [line for line in source.splitlines() if line.strip().lower() not in {"begin;", "commit;"}]
-          Path(sys.argv[2]).write_text("\n".join(lines) + "\n")
+          lines = source.splitlines()
+          start = next(i for i, line in enumerate(lines) if line.strip().lower().startswith("alter table public.research_cases"))
+          end = next((i for i, line in enumerate(lines) if line.startswith("-- REQUIRED ISOLATED-STAGING TESTS:")), len(lines))
+          migration = [line for line in lines[start:end] if line.strip().lower() not in {"begin;", "commit;"}]
+          Path(sys.argv[2]).write_text("\n".join(migration) + "\n")
           PY
           echo "Generated migration file: $MIGRATION_PATH"
 
