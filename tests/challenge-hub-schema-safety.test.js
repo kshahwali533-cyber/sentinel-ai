@@ -17,7 +17,7 @@ test("Challenge Hub SQL is review-only and transaction wrapped", () => {
 });
 
 test("the existing authorization table receives the composite owner key needed by the foreign key", () => {
-  assert.match(sql, /alter table public\.research_cases add constraint research_cases_id_owner_unique unique \(id, owner_user_id\)/i);
+  assert.match(sql, /alter table public\.research_cases\s+add constraint research_cases_id_owner_unique unique \(id, owner_user_id\)/i);
 });
 
 test("each proposed Challenge Hub table is created exactly once", () => {
