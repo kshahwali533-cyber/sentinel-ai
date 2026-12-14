@@ -29,14 +29,15 @@ test("every Challenge Hub table has RLS enabled", () => {
 });
 
 test("browser roles receive no direct table grants", () => {
-  assert.match(sql, /revoke all on table[\\s\\S]*from public, anon, authenticated;/i);
+  assert.match(sql, /revoke all on table[\s\S]*from public, anon, authenticated;/i);
   assert.doesNotMatch(sql, /grant[^;]*to authenticated/i);
-  assert.match(sql, /grant select, insert, update on public\\.research_challenges to service_role;/i);\n  assert.doesNotMatch(sql, /grant[^;]*delete/i);
+  assert.match(sql, /grant select, insert, update on public\\.research_challenges to service_role;/i);
+  assert.doesNotMatch(sql, /grant[^;]*delete/i);
 });
 
 test("child records use composite challenge-owner foreign keys", () => {
   for (const table of ["research_challenge_notes", "research_challenge_evidence", "research_challenge_events"]) {
-    assert.match(sql, new RegExp("foreign key \\(challenge_id, owner_user_id\\)[\\s\\S]*references public\\.research_challenges\\(id, owner_user_id\\)"));
+    assert.match(sql, new RegExp("foreign key \\(challenge_id, owner_user_id\\)[\s\S]*references public\\.research_challenges\\(id, owner_user_id\\)"));
   }
 });
 
