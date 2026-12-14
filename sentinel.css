@@ -954,11 +954,12 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   min-width: 0;
   box-sizing: border-box;
 }
-.challenge-card-footer { display: flex; justify-content: flex-end; margin-top: 14px; }
+.challenge-card-footer { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+.challenge-card-footer small { margin-right: auto; color: #a9bfd2; max-width: 100%; }
 #challengeHubWorkspace button { min-height: 42px; }
 @media (max-width: 640px) {
   .challenge-card { padding: 13px; }
   .challenge-card-head { flex-direction: column; }
-  .challenge-card-footer { flex-direction: column; justify-content: stretch; }
+  .challenge-card-footer { flex-direction: column; align-items: stretch; justify-content: stretch; }
   .challenge-card-footer button { width: 100%; }
 }
