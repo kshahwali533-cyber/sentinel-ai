@@ -33,3 +33,9 @@ test("Challenge Hub API does not expose destructive child-record deletion", () =
 test("result updates verify evidence belongs to the selected challenge", () => {
   assert.match(api, /from\("research_challenge_evidence"\)[\s\S]*eq\("challenge_id", owned\.id\)[\s\S]*eq\("owner_user_id", user\.id\)/);
 });
+
+test("new challenges start unreviewed and archive only through the archive action", () => {
+  assert.match(api, /source_status: "unknown"/);
+  assert.match(api, /workflow_status: "open"/);
+  assert.match(api, /Use the archive action to archive a challenge/);
+});
