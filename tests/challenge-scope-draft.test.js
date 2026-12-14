@@ -78,7 +78,7 @@ Submit findings privately to the program owner.`);
 });
 
 test("does not promote prohibited methods into permitted methods", () => {
-  const result = analyzeChallengeScopeText("Permitted methods:\\n- GET\\nProhibited methods:\\n- GET\\n- POST");
+  const result = analyzeChallengeScopeText(["Permitted methods:", "- GET", "Prohibited methods:", "- GET", "- POST"].join("\n"));
   assert.deepEqual(result.permitted_method_mentions, []);
   assert.deepEqual(result.prohibited_method_mentions, ["GET", "POST"]);
 });
