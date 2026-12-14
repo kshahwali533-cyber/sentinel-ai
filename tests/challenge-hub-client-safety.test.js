@@ -63,3 +63,22 @@ test("Challenge Hub missing-storage fallback does not claim the production migra
   assert.match(client, /No records were changed/);
   assert.doesNotMatch(client, /migration and isolated security checks must finish/);
 });
+
+test("Challenge Hub provides curated official program, CTF, and safe-lab source links with authorization warnings", () => {
+  const start = index.indexOf('id="challengeSourceDirectoryTitle"');
+  const end = index.indexOf('<h3>New challenge</h3>', start);
+  assert.ok(start >= 0 && end > start, "source directory must appear before challenge intake");
+  const section = index.slice(start, end);
+  for (const host of [
+    "hackerone.com/directory/programs",
+    "docs.bugcrowd.com/researchers/participating-in-program/discovering-programs/",
+    "intigriti.com/researchers/bug-bounty-programs",
+    "yeswehack.com/programs",
+    "ctftime.org/event/list/upcoming",
+    "picoctf.org",
+    "portswigger.net/web-security"
+  ]) assert.ok(section.includes(host), "missing curated source: " + host);
+  assert.match(section, /target="_blank" rel="noopener noreferrer"/);
+  assert.match(section, /A directory listing is not authorization/);
+  assert.match(section, /does not crawl, scrape, or import program data/);
+});
