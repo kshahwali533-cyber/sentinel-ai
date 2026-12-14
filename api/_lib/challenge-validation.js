@@ -85,9 +85,10 @@ export function normalizeChallengeEvidence(body = {}) {
   const sha256 = body.sha256 == null || body.sha256 === "" ? null : String(body.sha256).trim();
   if (!title || description === null || contentReference === null ||
       !EVIDENCE_TYPES.has(body.evidenceType) ||
+      !isSafeSnapshot({ title, description }) ||
       (sha256 !== null && !/^[a-f0-9]{64}$/i.test(sha256))) return null;
   const safeReference = contentReference || null;
-  if (safeReference && /(bearer\s|password=|token=|api[_-]?key=|secret=)/i.test(safeReference)) return null;
+  if (safeReference && (/^https?:\\/\\//i.test(safeReference) || !isSafeSnapshot({ reference: safeReference }))) return null;
   return {
     evidence_type: body.evidenceType,
     title, description,
