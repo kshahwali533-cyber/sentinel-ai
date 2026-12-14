@@ -80,6 +80,7 @@ The existing authenticated `/api/research` route now hosts Challenge Hub actions
 - `challenge_set_result`: owner-only state transition with required evidence references for `VERIFIED` and `REFUTED`; `SOLVED` requires documented acceptance criteria and evidence.
 - `challenge_archive`: soft archive, never hard delete.
 - `challenge_review_source`: records a human-reviewed source snapshot and checked timestamp; it must not fetch the URL automatically in MVP.
+- `challenge_export`: returns a redacted JSON report; private notes, raw evidence, and audit events are excluded by default.
 
 GET `/api/research?workspace=challenges` returns the owner's challenges, notes, evidence metadata, and audit events. The Challenge Hub handler has no fetch/network call, no hard-delete action, and forces new records to `INCONCLUSIVE`, `unknown` source status, and `open` workflow state. A source URL change resets source status and the prior reviewed snapshot.
 
