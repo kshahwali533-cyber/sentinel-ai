@@ -6,6 +6,11 @@
 
 begin;
 
+-- Add the composite key needed to enforce same-owner authorization-case links.
+-- The existing research_cases.id primary key guarantees this constraint is unique.
+alter table public.research_cases
+  add constraint research_cases_id_owner_unique unique (id, owner_user_id);
+
 create table public.research_challenges (
   id uuid primary key default gen_random_uuid(),
   owner_user_id uuid not null references auth.users(id) on delete cascade,
