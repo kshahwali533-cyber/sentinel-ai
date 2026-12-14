@@ -3,30 +3,107 @@ import { isIP } from "node:net";
 const MAX_RULES_LENGTH = 12000;
 const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 const METHOD_PATTERN = /\b(GET|HEAD|OPTIONS|POST|PUT|PATCH|DELETE|TRACE|CONNECT)\b/gi;
-function unique(values) { return [...new Set(values.map((value) => value.trim()).filter(Boolean))]; }
+const EXCLUSION_PATTERN = /\b(excluded?|out[- ]of[- ]scope|do not test|forbidden|not in scope)\b/i;
+const INCLUSION_PATTERN = /\b(in[- ]scope|included?|eligible assets?|targets?)\b/i;
+
+function unique(values) {
+  return [...new Set(values.map((value) => value.trim()).filter(Boolean))];
+}
+
+function parseCandidate(raw) {
+  const value = raw.replace(/[),.;]+$/, "");
+  const wildcard = value.match(/^https:\/\/\*\.([a-z0-9.-]+)(?::\d{1,5})?(\/[^\s]*)?$/i);
+  if (wildcard) {
+    const hostname = wildcard[1].toLowerCase();
+    if (isIP(hostname) || hostname.split(".").some((part) => !part || part.startsWith("-") || part.endsWith("-"))) return null;
+    return { hostname, pattern: "*." + hostname, url: null };
+  }
+  try {
+    const url = new URL(value);
+    if (url.protocol !== "https:" || url.username || url.password || isIP(url.hostname)) return null;
+    return { hostname: url.hostname.toLowerCase(), pattern: null, url: url.origin + (url.pathname === "/" ? "" : url.pathname) };
+  } catch {
+    return null;
+  }
+}
+
+function validIsoDate(value) {
+  const [year, month, day] = value.split("-").map(Number);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
+}
+
 export function analyzeChallengeScopeText(input) {
   if (typeof input !== "string" || !input.trim() || input.length > MAX_RULES_LENGTH) return null;
   const text = input.replace(/\r\n?/g, "\n");
-  const urls = unique((text.match(/https:\/\/[^\s<>"']+/gi) || []).map((raw) => {
-    const value = raw.replace(/[),.;]+$/, "");
-    try { const url = new URL(value); if (url.username || url.password || isIP(url.hostname)) return ""; return url.origin + (url.pathname === "/" ? "" : url.pathname); }
-    catch { return ""; }
-  })).slice(0, 50);
-  const hosts = unique(urls.map((value) => new URL(value).hostname)).slice(0, 50);
-  const exclusions = unique(text.split("\n").filter((line) => /\b(excluded?|out[- ]of[- ]scope|do not test|forbidden)\b/i.test(line))).slice(0, 30);
-  const methodMentions = unique([...text.matchAll(METHOD_PATTERN)].map((match) => match[1].toUpperCase()));
-  const blockedMethods = methodMentions.filter((method) => !SAFE_METHODS.has(method));
-  const dates = unique((text.match(/\b(?:20\d{2})-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01])\b/g) || [])).slice(0, 20);
-  const disclosureLines = unique(text.split("\n").filter((line) => /\b(disclosure|reporting|disclose|triage|response time|embargo|coordinated vulnerability)\b/i.test(line))).slice(0, 20);
+  const inScope = [];
+  const excluded = [];
+  const exclusionLines = [];
+  const inclusionLines = [];
+  const methodMentions = [];
+  const prohibitedMethodMentions = [];
+  const dates = unique(text.match(/\b20\d{2}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01])\b/g) || []).filter(validIsoDate).slice(0, 20);
+  const invalidDateMentions = unique(text.match(/\b20\d{2}-\d{2}-\d{2}\b/g) || []).filter((date) => !validIsoDate(date)).slice(0, 20);
+  const disclosureLines = [];
+
+  for (const line of text.split("\n")) {
+    const isExcluded = EXCLUSION_PATTERN.test(line);
+    const isIncluded = !isExcluded && INCLUSION_PATTERN.test(line);
+    if (isExcluded) exclusionLines.push(line.trim());
+    if (isIncluded) inclusionLines.push(line.trim());
+    const candidates = (line.match(/https:\/\/[^\s<>"']+/gi) || []).map(parseCandidate).filter(Boolean);
+    if (isExcluded) excluded.push(...candidates);
+    else if (isIncluded) inScope.push(...candidates);
+
+    const methods = unique([...line.matchAll(METHOD_PATTERN)].map((match) => match[1].toUpperCase()));
+    if (/\b(allowed|permitted|may use|only use)\b/i.test(line)) methodMentions.push(...methods);
+    if (/\b(not allowed|not permitted|prohibited|forbidden|do not use)\b/i.test(line)) prohibitedMethodMentions.push(...methods);
+    if (/\b(disclosure|reporting|disclose|triage|response time|embargo|coordinated vulnerability)\b/i.test(line)) disclosureLines.push(line.trim());
+  }
+
+  const toAsset = (asset) => ({
+    hostname: asset.hostname,
+    ...(asset.pattern ? { pattern: asset.pattern } : {}),
+    ...(asset.url ? { url: asset.url } : {}),
+    verified: false,
+    authorization: "not_established"
+  });
+  const uniqueAssets = (items) => {
+    const seen = new Set();
+    return items.filter((asset) => {
+      const key = asset.pattern || asset.url || asset.hostname;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    }).slice(0, 50).map(toAsset);
+  };
+  const allowedMethods = unique(methodMentions);
+  const prohibitedMethods = unique(prohibitedMethodMentions);
   const uncertainty = [];
-  if (!hosts.length) uncertainty.push("No explicit HTTPS asset host was detected.");
-  if (!exclusions.length) uncertainty.push("No explicit exclusion statement was detected.");
-  if (!methodMentions.length) uncertainty.push("No HTTP methods were detected; permitted methods remain unknown.");
-  if (blockedMethods.length) uncertainty.push("Potentially intrusive methods were mentioned and must not be used: " + blockedMethods.join(", ") + ".");
-  if (!dates.length) uncertainty.push("No ISO-format dates were detected; program validity and deadlines remain unverified.");
-  return { format: "sentinel-scope-draft-v1", mode: "analysis_only", authorization_granted: false, human_review_required: true,
-    source_text_length: text.length, candidate_assets: hosts.map((hostname) => ({ hostname, verified: false, authorization: "not_established" })),
-    candidate_urls: urls, exclusion_lines: exclusions, method_mentions: methodMentions,
-    safe_method_mentions: methodMentions.filter((method) => SAFE_METHODS.has(method)), blocked_method_mentions: blockedMethods,
-    date_mentions: dates, disclosure_lines: disclosureLines, uncertainty };
+  if (!inScope.length) uncertainty.push("No explicitly labelled in-scope HTTPS asset was detected.");
+  if (!excluded.length && !exclusionLines.length) uncertainty.push("No explicit exclusions were detected.");
+  if (!allowedMethods.length) uncertainty.push("No explicitly permitted HTTP methods were detected.");
+  if (allowedMethods.some((method) => !SAFE_METHODS.has(method))) uncertainty.push("Potentially intrusive methods appear in the permitted-method text; do not use them.");
+  if (prohibitedMethods.length) uncertainty.push("Prohibited methods were explicitly mentioned and must not be used: " + prohibitedMethods.join(", ") + ".");
+  if (!dates.length) uncertainty.push("No valid ISO-format dates were detected; program validity and deadlines remain unverified.");
+  if (invalidDateMentions.length) uncertainty.push("Invalid calendar dates were ignored: " + invalidDateMentions.join(", ") + ".");
+
+  return {
+    format: "sentinel-scope-draft-v2",
+    mode: "analysis_only",
+    authorization_granted: false,
+    human_review_required: true,
+    source_text_length: text.length,
+    in_scope_assets: uniqueAssets(inScope),
+    excluded_assets: uniqueAssets(excluded),
+    candidate_assets: uniqueAssets(inScope),
+    exclusion_lines: unique(exclusionLines).slice(0, 30),
+    inclusion_lines: unique(inclusionLines).slice(0, 30),
+    permitted_method_mentions: allowedMethods,
+    prohibited_method_mentions: prohibitedMethods,
+    date_mentions: dates,
+    invalid_date_mentions: invalidDateMentions,
+    disclosure_lines: unique(disclosureLines).slice(0, 20),
+    uncertainty
+  };
 }
