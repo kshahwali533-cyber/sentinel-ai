@@ -1,0 +1,34 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const client = readFileSync(new URL("../challenge-hub.js", import.meta.url), "utf8");
+const index = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+
+test("Challenge Hub client preserves Preview Safe Mode before creating its auth client", () => {
+  const safeGuard = client.indexOf("if (safeMode)");
+  const clientCreation = client.indexOf("window.supabase.createClient");
+  assert.ok(safeGuard >= 0 && clientCreation > safeGuard);
+  assert.match(client, /setControlsDisabled\(true\)/);
+});
+
+test("Challenge Hub client sends application requests only to its same-origin API", () => {
+  assert.match(client, /window\.fetch\("\/api\/challenges"/);
+  assert.match(client, /\/__sentinel-supabase/);
+  assert.doesNotMatch(client, /window\.open\s*\(/);
+});
+
+test("Challenge Hub dynamically rendered records are HTML escaped", () => {
+  assert.match(client, /function escapeHTML/);
+  assert.match(client, /escapeHTML\(item\.title\)/);
+  assert.match(client, /escapeHTML\(note\.content\)/);
+  assert.match(client, /escapeHTML\(entry\.description/);
+});
+
+test("Challenge Hub UI has accessible navigation, status, and labelled dynamic controls", () => {
+  assert.match(index, /href="#challenge-hub"/);
+  assert.match(index, /id="challengeHubStatus"[^>]*aria-live="polite"/);
+  assert.match(client, /aria-label="Research note content"/);
+  assert.match(client, /aria-label="Evidence title"/);
+  assert.match(client, /aria-label="Research outcome"/);
+});
