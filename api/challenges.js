@@ -79,7 +79,30 @@ export default async function handler(req, res) {
         .order("updated_at", { ascending: false }).limit(100);
       if (isChallengeTableMissing(error)) return unavailable(res);
       if (error) throw error;
-      return send(res, 200, { challenges: data || [], mode: "analysis_only" });
+      const challengeIds = (data || []).map((item) => item.id);
+      if (!challengeIds.length) return send(res, 200, { challenges: [], notes: [], evidence: [], events: [], mode: "analysis_only" });
+      const [notes, evidence, events] = await Promise.all([
+        supabaseAdmin.from("research_challenge_notes")
+          .select("id,challenge_id,note_type,content,source_reference,created_at")
+          .eq("owner_user_id", user.id).in("challenge_id", challengeIds)
+          .order("created_at", { ascending: false }).limit(500),
+        supabaseAdmin.from("research_challenge_evidence")
+          .select("id,challenge_id,evidence_type,title,description,content_reference,sha256,created_at")
+          .eq("owner_user_id", user.id).in("challenge_id", challengeIds)
+          .order("created_at", { ascending: false }).limit(500),
+        supabaseAdmin.from("research_challenge_events")
+          .select("id,challenge_id,event_type,details,created_at")
+          .eq("owner_user_id", user.id).in("challenge_id", challengeIds)
+          .order("created_at", { ascending: false }).limit(1000)
+      ]);
+      const childFailure = [notes.error, evidence.error, events.error].find(Boolean);
+      if (isChallengeTableMissing(childFailure)) return unavailable(res);
+      if (childFailure) throw childFailure;
+      return send(res, 200, {
+        challenges: data || [], notes: notes.data || [],
+        evidence: evidence.data || [], events: events.data || [],
+        mode: "analysis_only"
+      });
     }
 
     const body = req.body && typeof req.body === "object" && !Array.isArray(req.body) ? req.body : {};
@@ -214,6 +237,7 @@ export default async function handler(req, res) {
     if (action === "challenge_review_source") {
       const sourceStatus = ["active", "paused", "closed", "stale", "unknown"].includes(body.sourceStatus) ? body.sourceStatus : null;
       const snapshot = body.sourceSnapshot;
+      if (!owned.source_url) return send(res, 400, { error: "Add an official HTTPS source URL before recording a source review." });
       if (!sourceStatus || !snapshot || typeof snapshot !== "object" || Array.isArray(snapshot) || JSON.stringify(snapshot).length > 8000 || !normalizeChallengeInput({ title: "Source review", challengeType: "ctf", sourceSnapshot: snapshot })) {
         return send(res, 400, { error: "Provide a bounded, human-reviewed source snapshot and valid source status." });
       }
