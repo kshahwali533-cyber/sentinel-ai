@@ -2,9 +2,9 @@ import { isIP } from "node:net";
 
 const MAX_RULES_LENGTH = 12000;
 const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
-const METHOD_PATTERN = /\\b(GET|HEAD|OPTIONS|POST|PUT|PATCH|DELETE|TRACE|CONNECT)\\b/gi;
-const EXCLUSION_PATTERN = /\\b(excluded?|out[- ]of[- ]scope|do not test|forbidden|not in scope)\\b/i;
-const INCLUSION_PATTERN = /\\b(in[- ]scope|included?|eligible assets?|targets?)\\b/i;
+const METHOD_PATTERN = /\b(GET|HEAD|OPTIONS|POST|PUT|PATCH|DELETE|TRACE|CONNECT)\b/gi;
+const EXCLUSION_PATTERN = /\b(excluded?|out[- ]of[- ]scope|do not test|forbidden|not in scope)\b/i;
+const INCLUSION_PATTERN = /\b(in[- ]scope|included?|eligible assets?|targets?)\b/i;
 
 function unique(values) {
   return [...new Set(values.map((value) => value.trim()).filter(Boolean))];
@@ -12,7 +12,7 @@ function unique(values) {
 
 function parseCandidate(raw) {
   const value = raw.replace(/[),.;]+$/, "");
-  const wildcard = value.match(/^https:\/\/\\*\\.([a-z0-9.-]+)(?::\\d{1,5})?(\/[^\\s]*)?$/i);
+  const wildcard = value.match(/^https:\/\/\*\.([a-z0-9.-]+)(?::\d{1,5})?(\/[^\s]*)?$/i);
   if (wildcard) {
     const hostname = wildcard[1].toLowerCase();
     if (isIP(hostname) || hostname.split(".").some((part) => !part || part.startsWith("-") || part.endsWith("-"))) return null;
@@ -34,28 +34,28 @@ function validIsoDate(value) {
 }
 
 function sectionFor(line) {
-  if (/^\\s*(?:in[- ]scope(?: assets?| targets?)?|included assets?)\\s*:?\\s*$/i.test(line)) return "in_scope";
-  if (/^\\s*(?:excluded assets?|out[- ]of[- ]scope assets?|exclusions?)\\s*:?\\s*$/i.test(line)) return "excluded";
-  if (/^\\s*(?:permitted|allowed) methods?\\s*:?\\s*$/i.test(line)) return "permitted";
-  if (/^\\s*(?:prohibited|forbidden|disallowed|not permitted) methods?\\s*:?\\s*$/i.test(line)) return "prohibited";
+  if (/^\s*(?:in[- ]scope(?: assets?| targets?)?|included assets?)\s*:?\s*$/i.test(line)) return "in_scope";
+  if (/^\s*(?:excluded assets?|out[- ]of[- ]scope assets?|exclusions?)\s*:?\s*$/i.test(line)) return "excluded";
+  if (/^\s*(?:permitted|allowed) methods?\s*:?\s*$/i.test(line)) return "permitted";
+  if (/^\s*(?:prohibited|forbidden|disallowed|not permitted) methods?\s*:?\s*$/i.test(line)) return "prohibited";
   return null;
 }
 
 export function analyzeChallengeScopeText(input) {
   if (typeof input !== "string" || !input.trim() || input.length > MAX_RULES_LENGTH) return null;
-  const text = input.replace(/\\r\\n?/g, "\\n");
+  const text = input.replace(/\r\n?/g, "\n");
   const inScope = [];
   const excluded = [];
   const exclusionLines = [];
   const inclusionLines = [];
   const methodMentions = [];
   const prohibitedMethodMentions = [];
-  const dates = unique(text.match(/\\b20\\d{2}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\\d|3[01])\\b/g) || []).filter(validIsoDate).slice(0, 20);
-  const invalidDateMentions = unique(text.match(/\\b20\\d{2}-\\d{2}-\\d{2}\\b/g) || []).filter((date) => !validIsoDate(date)).slice(0, 20);
+  const dates = unique(text.match(/\b20\d{2}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01])\b/g) || []).filter(validIsoDate).slice(0, 20);
+  const invalidDateMentions = unique(text.match(/\b20\d{2}-\d{2}-\d{2}\b/g) || []).filter((date) => !validIsoDate(date)).slice(0, 20);
   const disclosureLines = [];
   let section = null;
 
-  for (const line of text.split("\\n")) {
+  for (const line of text.split("\n")) {
     const heading = sectionFor(line);
     if (heading) {
       section = heading;
@@ -68,14 +68,14 @@ export function analyzeChallengeScopeText(input) {
     const activeAssetSection = isExcluded ? "excluded" : isIncluded ? "in_scope" : section;
     if (isExcluded) exclusionLines.push(line.trim());
     if (isIncluded) inclusionLines.push(line.trim());
-    const candidates = (line.match(/https:\/\/[^\\s<>"']+/gi) || []).map(parseCandidate).filter(Boolean);
+    const candidates = (line.match(/https:\/\/[^\s<>"']+/gi) || []).map(parseCandidate).filter(Boolean);
     if (activeAssetSection === "excluded") excluded.push(...candidates);
     else if (activeAssetSection === "in_scope") inScope.push(...candidates);
 
     const methods = unique([...line.matchAll(METHOD_PATTERN)].map((match) => match[1].toUpperCase()));
-    if (/\\b(allowed|permitted|may use|only use)\\b/i.test(line) || section === "permitted") methodMentions.push(...methods);
-    if (/\\b(not allowed|not permitted|prohibited|forbidden|do not use)\\b/i.test(line) || section === "prohibited") prohibitedMethodMentions.push(...methods);
-    if (/\\b(disclosure|reporting|disclose|triage|response time|embargo|coordinated vulnerability)\\b/i.test(line)) disclosureLines.push(line.trim());
+    if (/\b(allowed|permitted|may use|only use)\b/i.test(line) || section === "permitted") methodMentions.push(...methods);
+    if (/\b(not allowed|not permitted|prohibited|forbidden|do not use)\b/i.test(line) || section === "prohibited") prohibitedMethodMentions.push(...methods);
+    if (/\b(disclosure|reporting|disclose|triage|response time|embargo|coordinated vulnerability)\b/i.test(line)) disclosureLines.push(line.trim());
   }
 
   const toAsset = (asset) => ({
