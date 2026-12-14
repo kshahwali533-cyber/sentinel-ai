@@ -34,14 +34,27 @@
 
 <body>
 
-<header>
+<a class="skip-link" href="#main-content">Skip to main content</a>
+<header class="site-header">
+  <a class="logo" href="#home" aria-label="Sentinel AI home">
+    <span class="logo-mark" aria-hidden="true">🛡️</span>
+    <span class="logo-word">Sentinel <strong>AI</strong></span>
+  </a>
 
-  <div class="logo">
-    🛡️ Sentinel <span>AI</span>
-  </div>
+  <button
+    class="menu-toggle"
+    type="button"
+    aria-label="Open navigation menu"
+    aria-controls="main-navigation"
+    aria-expanded="false"
+    data-action="toggle-navigation"
+  >
+    <span></span><span></span><span></span>
+  </button>
 
-  <nav>
-    <a href="#features">Features</a>
+  <nav id="main-navigation" class="main-navigation" aria-label="Main navigation">
+    <a href="#home">Home</a>
+    <a href="#features">Platform</a>
     <a href="#scanner">Scanner</a>
     <a href="#agent-security">AI Agent Security</a>
     <a href="#analytics">Analytics</a>
@@ -52,8 +65,8 @@
     <a href="#teams">Teams</a>
     <a href="#usage">Usage</a>
     <a href="#mission">Mission</a>
+    <a class="nav-account-link" href="#auth">Account</a>
   </nav>
-
 </header>
 
 
@@ -185,9 +198,9 @@
 </section>
 
 
-<main>
+<main id="main-content">
 
-<section class="hero">
+<section class="hero" id="home">
 
   <div class="badge">
     AI-Powered Cyber Defense Platform · PUBLIC BETA
