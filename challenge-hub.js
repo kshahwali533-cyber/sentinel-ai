@@ -56,6 +56,7 @@
   });
 
   let currentData = { challenges: [], notes: [], evidence: [], events: [] };
+  const aiReviews = Object.create(null);
   let busy = false;
 
   async function getAccessToken() {
@@ -112,6 +113,17 @@
       const eventHTML = events.map((event) =>
         '<li>' + escapeHTML(event.event_type) + ' · ' + escapeHTML(new Date(event.created_at).toLocaleString()) + '</li>'
       ).join("") || "<li>No audit events yet.</li>";
+      const aiReview = aiReviews[item.id];
+      const aiSteps = Array.isArray(aiReview?.assistant?.steps) ? aiReview.assistant.steps : [];
+      const aiReviewHTML = aiReview ? (
+        '<details class="challenge-ai-review" open><summary>AI Mentor review · ' +
+        (aiReview.aiPowered ? "AI-powered" : "built-in fallback") + '</summary>' +
+        '<p><strong>Assessment:</strong> ' + escapeHTML(aiReview.assistant.explanation) + '</p>' +
+        '<p><strong>Why it matters:</strong> ' + escapeHTML(aiReview.assistant.why_it_matters) + '</p>' +
+        '<p><strong>Defensive action:</strong> ' + escapeHTML(aiReview.assistant.defensive_action) + '</p>' +
+        (aiSteps.length ? '<ol>' + aiSteps.map((step) => '<li>' + escapeHTML(step) + '</li>').join("") + '</ol>' : "") +
+        '<p><strong>Verification:</strong> ' + escapeHTML(aiReview.assistant.verification) + '</p></details>'
+      ) : "";
 
       return '<article class="challenge-card" data-challenge-card="' + id + '">' +
         '<div class="challenge-card-head"><div><span class="challenge-type">' + escapeHTML(item.challenge_type.replace(/_/g, " ")) + '</span>' +
@@ -128,6 +140,7 @@
         '<details><summary>Research notes (' + notes.length + ')</summary><ul>' + noteHTML + '</ul></details>' +
         '<details><summary>Evidence (' + evidence.length + ')</summary><ul>' + evidenceHTML + '</ul></details>' +
         '<details><summary>Recent audit events</summary><ul>' + eventHTML + '</ul></details>' +
+        aiReviewHTML +
         '<div class="challenge-tools">' +
         '<div class="challenge-tool"><h4>Add research note</h4>' +
         '<select data-note-type aria-label="Research note type"><option value="observation">Observation</option><option value="hypothesis">Hypothesis</option><option value="test_plan">Test plan</option><option value="conclusion">Conclusion</option><option value="remediation">Remediation</option></select>' +
@@ -151,7 +164,10 @@
         '<select data-source-status aria-label="Reviewed source status"><option value="active">Active</option><option value="paused">Paused</option><option value="closed">Closed</option><option value="stale">Stale</option><option value="unknown">Unknown</option></select>' +
         '<textarea data-source-snapshot aria-label="Reviewed source rules and scope snapshot" rows="2" maxlength="8000" placeholder="Reviewed rules / scope snapshot as JSON"></textarea>' +
         '<button type="button" data-challenge-action="review-source" data-id="' + id + '">Record source review</button></div>' +
-        '</div><div class="challenge-card-footer"><button class="secondary-button" type="button" data-challenge-action="archive" data-id="' + id + '">Archive challenge</button></div>' +
+        '</div><div class="challenge-card-footer">' +
+        '<button class="secondary-button" type="button" data-challenge-action="mentor-review" data-id="' + id + '">Ask AI Mentor</button>' +
+        '<button class="secondary-button" type="button" data-challenge-action="export" data-id="' + id + '">Download redacted report</button>' +
+        '<button class="secondary-button" type="button" data-challenge-action="archive" data-id="' + id + '">Archive challenge</button></div>' +
         '</article>';
     }).join("");
   }
@@ -178,6 +194,57 @@
       }
     } finally {
       busy = false;
+    }
+  }
+
+  async function runMentorReview(challengeId) {
+    if (busy) return;
+    const challenge = currentData.challenges.find((item) => item.id === challengeId);
+    if (!challenge) return;
+    busy = true;
+    setControlsDisabled(true);
+    setStatus("Sending this challenge summary to the existing AI Security Mentor…");
+    try {
+      const token = await getAccessToken();
+      if (!token) throw new Error("Please sign in to use AI Mentor.");
+      const notes = (currentData.notes || []).filter((item) => item.challenge_id === challengeId).slice(0, 3);
+      const evidence = (currentData.evidence || []).filter((item) => item.challenge_id === challengeId).slice(0, 3);
+      const payload = {
+        finding: challenge.title,
+        severity: "Info",
+        website: challenge.source_url || "https://challenge.invalid",
+        status: "INFO",
+        message: [
+          "Challenge type: " + challenge.challenge_type,
+          "Source status: " + challenge.source_status,
+          "Workflow status: " + challenge.workflow_status,
+          "Current result: " + challenge.result_state,
+          "Description: " + (challenge.description || "Not provided.")
+        ].join("\n").slice(0, 2000),
+        fix: "Keep this review analysis-only. Do not send target traffic. CTF activity must remain in the official sandbox; any external bug-bounty or assessment work requires exact current written authorization.",
+        evidence: {
+          source: (challenge.source_name || "User-provided challenge").slice(0, 500),
+          signal: (notes.map((item) => item.content).join(" | ") || "No research notes recorded.").slice(0, 500),
+          observed: (evidence.map((item) => item.title + ": " + item.description).join(" | ") || "No evidence recorded.").slice(0, 500),
+          expected: (challenge.acceptance_criteria || "Use only the official sandbox or exact current written scope; do not perform unapproved testing.").slice(0, 500)
+        }
+      };
+      const response = await window.fetch("/api/assistant", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
+        body: JSON.stringify(payload)
+      });
+      let result = {};
+      try { result = await response.json(); } catch { throw new Error("AI Mentor returned an unreadable response."); }
+      if (!response.ok || !result.assistant) throw new Error(result.error || "AI Mentor could not review this challenge.");
+      aiReviews[challengeId] = result;
+      render(currentData);
+      setStatus(result.aiPowered ? "AI Mentor review complete. No target traffic was sent." : "Built-in Mentor guidance is ready. No AI service or target traffic was used.", "success");
+    } catch (error) {
+      setStatus(error.message || "AI Mentor review failed.", "error");
+    } finally {
+      busy = false;
+      setControlsDisabled(false);
     }
   }
 
@@ -213,7 +280,9 @@
       return;
     }
     if (!card || !id) return;
-    if (action === "export") {
+    if (action === "mentor-review") {
+      void runMentorReview(id);
+    } else if (action === "export") {
       void (async () => {
         try {
           const result = await apiRequest({ action: "challenge_export", challengeId: id });
