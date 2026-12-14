@@ -882,3 +882,84 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
     transition-duration: .01ms !important;
   }
 }
+
+
+/* Ethical Hacking & Challenge Hub */
+#challengeHubWorkspace {
+  display: grid;
+  gap: 16px;
+}
+.challenge-card {
+  margin: 16px 0;
+  padding: 18px;
+  border: 1px solid var(--sentinel-line);
+  border-radius: 16px;
+  background: linear-gradient(145deg, rgba(13, 32, 52, .96), rgba(7, 20, 35, .98));
+}
+.challenge-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+}
+.challenge-card-head h3 { margin: 8px 0; overflow-wrap: anywhere; }
+.challenge-type, .challenge-result {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  padding: 5px 9px;
+  border: 1px solid var(--sentinel-line);
+  border-radius: 999px;
+  color: #b9eaff;
+  font-size: 12px;
+  text-transform: capitalize;
+}
+.challenge-result { color: #d4f5e5; }
+.challenge-meta, .challenge-source {
+  color: #a9bfd2;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.challenge-card details {
+  margin: 12px 0;
+  padding: 10px 12px;
+  border: 1px solid rgba(125, 181, 222, .14);
+  border-radius: 10px;
+  background: rgba(4, 15, 27, .42);
+}
+.challenge-card summary { cursor: pointer; font-weight: 650; }
+.challenge-card li { margin: 7px 0; overflow-wrap: anywhere; }
+.challenge-card li small { display: block; color: #a9bfd2; margin-top: 4px; }
+.challenge-tools {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 245px), 1fr));
+  gap: 12px;
+  margin-top: 16px;
+}
+.challenge-tool {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 9px;
+  min-width: 0;
+  padding: 13px;
+  border: 1px solid rgba(125, 181, 222, .16);
+  border-radius: 12px;
+  background: rgba(4, 15, 27, .45);
+}
+.challenge-tool h4 { margin: 0 0 3px; }
+.challenge-tool input, .challenge-tool select, .challenge-tool textarea,
+#challengeHubWorkspace input, #challengeHubWorkspace select, #challengeHubWorkspace textarea {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+.challenge-card-footer { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+.challenge-card-footer small { margin-right: auto; color: #a9bfd2; max-width: 100%; }
+#challengeHubWorkspace button { min-height: 42px; }
+@media (max-width: 640px) {
+  .challenge-card { padding: 13px; }
+  .challenge-card-head { flex-direction: column; }
+  .challenge-card-footer { flex-direction: column; align-items: stretch; justify-content: stretch; }
+  .challenge-card-footer button { width: 100%; }
+}

@@ -11,6 +11,7 @@ import {
   normalizeResearchEvidence as normalizeEvidence
 } from "./_lib/research-validation.js";
 import { isWithinJsonBodyLimit } from "./_lib/request-size.js";
+import { handleChallengeRequest } from "./_lib/challenge-api.js";
 
 // Bound incoming JSON before route-specific work.
 export const config = { api: { bodyParser: { sizeLimit: "128kb" } } };
@@ -50,6 +51,10 @@ export default async function handler(req, res) {
     const user = await getUser(req);
     if (!user) return send(res, 401, { error: "Please sign in to use the research workspace." });
 
+    if (req.method === "GET" && req.query?.workspace === "challenges") {
+      return handleChallengeRequest(req, res, user, supabaseAdmin);
+    }
+
     if (req.method === "GET") {
       const [projects, assets, findings, notes, caseWorkspace] = await Promise.all([
         supabaseAdmin.from("research_projects")
@@ -87,6 +92,10 @@ export default async function handler(req, res) {
 
     const body = req.body && typeof req.body === "object" && !Array.isArray(req.body) ? req.body : {};
     const action = req.query?.__action === "check_scope" ? "check_scope" : body.action;
+
+    if (typeof action === "string" && action.startsWith("challenge_")) {
+      return handleChallengeRequest(req, res, user, supabaseAdmin, body);
+    }
 
     if (action === "check_scope") {
       if (req.method !== "POST") {
