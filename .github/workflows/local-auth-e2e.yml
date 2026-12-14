@@ -60,6 +60,26 @@ jobs:
           path.write_text(content)
           PY
 
+      - name: Generate Challenge Hub migration with the pinned Supabase CLI
+        working-directory: /tmp/sentinel-auth-e2e
+        run: |
+          set -euo pipefail
+          if find "$GITHUB_WORKSPACE/supabase/migrations" -maxdepth 1 -name '*_challenge_hub.sql' -print -quit | grep -q .; then
+            echo "A committed Challenge Hub migration already exists; using the repository migration."
+            exit 0
+          fi
+          $GITHUB_WORKSPACE/node_modules/.bin/supabase migration new challenge_hub
+          MIGRATION_PATH="$(find supabase/migrations -maxdepth 1 -name '*_challenge_hub.sql' -print | sort | tail -n 1)"
+          test -n "$MIGRATION_PATH"
+          python3 - "$GITHUB_WORKSPACE/docs/CHALLENGE-HUB-SCHEMA-DRAFT.sql" "$MIGRATION_PATH" <<'PY'
+          from pathlib import Path
+          import sys
+          source = Path(sys.argv[1]).read_text()
+          lines = [line for line in source.splitlines() if line.strip().lower() not in {"begin;", "commit;"}]
+          Path(sys.argv[2]).write_text("\n".join(lines) + "\n")
+          PY
+          echo "Generated migration file: $MIGRATION_PATH"
+
       - name: Start local Supabase Auth and database only
         working-directory: /tmp/sentinel-auth-e2e
         run: $GITHUB_WORKSPACE/node_modules/.bin/supabase start -x studio -x imgproxy -x edge-runtime -x logflare -x vector -x realtime -x storage-api -x postgres-meta -x supavisor
@@ -68,12 +88,11 @@ jobs:
         working-directory: /tmp/sentinel-auth-e2e
         run: $GITHUB_WORKSPACE/node_modules/.bin/supabase db reset --local
 
-      - name: Apply and verify Challenge Hub schema in disposable local Supabase
+      - name: Verify Challenge Hub RLS in disposable local Supabase
         run: |
           set -euo pipefail
           DB_CONTAINER="$(docker ps --format '{{.Names}}' | grep '^supabase_db_' | head -n 1)"
           test -n "$DB_CONTAINER"
-          docker exec -i "$DB_CONTAINER" psql -U postgres -d postgres -v ON_ERROR_STOP=1 < docs/CHALLENGE-HUB-SCHEMA-DRAFT.sql
           docker exec -i "$DB_CONTAINER" psql -U postgres -d postgres -v ON_ERROR_STOP=1 < tests/challenge-hub-rls-two-user.sql
 
       - name: Export isolated local Supabase connection values
