@@ -182,6 +182,7 @@
     try {
       await apiRequest(payload);
       setStatus("Saved. Refreshing your private workspace…", "success");
+      busy = false;
       await load();
     } catch (error) {
       setStatus(error.message || "Challenge Hub action failed.", "error");
