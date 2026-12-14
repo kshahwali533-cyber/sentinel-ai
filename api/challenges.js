@@ -89,9 +89,19 @@ export default async function handler(req, res) {
     if (action === "challenge_create") {
       const record = normalizeChallengeInput(body);
       if (!record) return send(res, 400, { error: "Check the challenge title, type, source URL, and bounded source/scope notes." });
+      let authorizationCaseId = null;
+      if (body.authorizationCaseId != null && body.authorizationCaseId !== "") {
+        if (!isValidId(body.authorizationCaseId)) return send(res, 400, { error: "Choose a valid authorization case." });
+        const { data: linkedCase, error: linkedCaseError } = await supabaseAdmin.from("research_cases")
+          .select("id").eq("id", body.authorizationCaseId).eq("owner_user_id", user.id).maybeSingle();
+        if (linkedCaseError) throw linkedCaseError;
+        if (!linkedCase) return send(res, 404, { error: "The linked authorization case was not found in your account." });
+        authorizationCaseId = linkedCase.id;
+      }
       const { data, error } = await supabaseAdmin.from("research_challenges")
         .insert({
           ...record,
+          authorization_case_id: authorizationCaseId,
           owner_user_id: user.id,
           result_state: "INCONCLUSIVE",
           confidence: "low"
