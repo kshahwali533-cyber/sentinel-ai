@@ -31,7 +31,7 @@ test("every Challenge Hub table has RLS enabled", () => {
 test("browser roles receive no direct table grants", () => {
   assert.match(sql, /revoke all on table[\\s\\S]*from public, anon, authenticated;/i);
   assert.doesNotMatch(sql, /grant[^;]*to authenticated/i);
-  assert.match(sql, /to service_role;/i);
+  assert.match(sql, /grant select, insert, update on public\\.research_challenges to service_role;/i);\n  assert.doesNotMatch(sql, /grant[^;]*delete/i);
 });
 
 test("child records use composite challenge-owner foreign keys", () => {
