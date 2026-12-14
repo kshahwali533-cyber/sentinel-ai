@@ -53,7 +53,7 @@ export function normalizeChallengeInput(body = {}) {
   const workflowStatus = WORKFLOW_STATUSES.has(body.workflowStatus) ? body.workflowStatus : "open";
   const confidence = CONFIDENCE.has(body.confidence) ? body.confidence : "low";
 
-  if (!title || description === null || sourceName === null || sourceUrl === null || !challengeType) return null;
+  if (!title || description === null || sourceName === null || sourceUrl === null || !challengeType || !isSafeSnapshot({ title, description })) return null;
 
   const sourceSnapshot = body.sourceSnapshot ?? {};
   const scopeSnapshot = body.scopeSnapshot ?? {};
@@ -74,7 +74,7 @@ export function normalizeChallengeNote(body = {}) {
   const content = boundedText(body.content, 10000, true);
   const noteType = NOTE_TYPES.has(body.noteType) ? body.noteType : "observation";
   const sourceReference = boundedText(body.sourceReference, 2048);
-  if (!content || sourceReference === null) return null;
+  if (!content || sourceReference === null || !isSafeSnapshot({ content, sourceReference })) return null;
   return { note_type: noteType, content, source_reference: sourceReference || null };
 }
 
@@ -102,7 +102,7 @@ export function normalizeChallengeResult(body = {}) {
   const remediation = boundedText(body.remediation, 5000);
   const acceptanceCriteria = boundedText(body.acceptanceCriteria, 3000);
   const evidenceIds = Array.isArray(body.evidenceIds) ? [...new Set(body.evidenceIds)] : [];
-  if (!resultState || limitations === null || remediation === null || acceptanceCriteria === null ||
+  if (!resultState || limitations === null || remediation === null || acceptanceCriteria === null || !isSafeSnapshot({ limitations, remediation, acceptanceCriteria }) ||
       evidenceIds.length > 20 || evidenceIds.some((id) => typeof id !== "string" || !/^[0-9a-f-]{36}$/i.test(id))) return null;
   if (["VERIFIED", "REFUTED"].includes(resultState) && (!evidenceIds.length || !limitations.trim())) return null;
   if (resultState === "SOLVED" && (!evidenceIds.length || !acceptanceCriteria.trim())) return null;
