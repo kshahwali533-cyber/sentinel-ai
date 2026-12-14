@@ -1,3 +1,5 @@
+import { isIP } from "node:net";
+
 const TYPES = new Set(["ctf", "bug_bounty", "authorized_assessment", "code_review"]);
 const SOURCE_STATUSES = new Set(["unknown", "active", "paused", "closed", "stale"]);
 const WORKFLOW_STATUSES = new Set(["open", "researching", "report_ready", "submitted", "closed", "archived"]);
@@ -5,6 +7,20 @@ const RESULT_STATES = new Set(["VERIFIED", "REFUTED", "INCONCLUSIVE", "SOLVED"])
 const CONFIDENCE = new Set(["low", "medium", "high"]);
 const NOTE_TYPES = new Set(["observation", "hypothesis", "test_plan", "conclusion", "remediation"]);
 const EVIDENCE_TYPES = new Set(["text_excerpt", "file_reference", "hash", "screenshot_reference", "log_excerpt", "reproduction_step"]);
+
+export function isSafeSnapshot(value, depth = 0) {
+  if (depth > 5) return false;
+  if (typeof value === "string") {
+    return value.length <= 2000 &&
+      !/(bearer\\s|-----BEGIN[^-]*PRIVATE KEY-----|password\\s*[:=]|api[_-]?key\\s*[:=]|access_token|refresh_token)/i.test(value);
+  }
+  if (Array.isArray(value)) return value.length <= 100 && value.every((item) => isSafeSnapshot(item, depth + 1));
+  if (!value || typeof value !== "object") return value == null || ["number", "boolean"].includes(typeof value);
+  return Object.entries(value).length <= 100 && Object.entries(value).every(([key, item]) =>
+    !/(password|secret|token|cookie|authorization|api[_-]?key|private[_-]?key)/i.test(key) &&
+    isSafeSnapshot(item, depth + 1)
+  );
+}
 
 export function boundedText(value, max, required = false) {
   if (typeof value !== "string") return required ? null : "";
@@ -19,7 +35,7 @@ export function normalizeChallengeSourceUrl(value) {
   try {
     const url = new URL(value);
     if (url.protocol !== "https:" || url.username || url.password || url.hash ||
-        url.hostname === "localhost" || url.hostname.endsWith(".localhost") ||
+        url.search || isIP(url.hostname) || url.hostname === "localhost" || url.hostname.endsWith(".localhost") ||
         url.hostname.endsWith(".local") || url.hostname.endsWith(".internal")) return null;
     return url.toString();
   } catch {
@@ -43,7 +59,8 @@ export function normalizeChallengeInput(body = {}) {
   const scopeSnapshot = body.scopeSnapshot ?? {};
   if (!sourceSnapshot || typeof sourceSnapshot !== "object" || Array.isArray(sourceSnapshot) ||
       !scopeSnapshot || typeof scopeSnapshot !== "object" || Array.isArray(scopeSnapshot) ||
-      JSON.stringify(sourceSnapshot).length > 8000 || JSON.stringify(scopeSnapshot).length > 8000) return null;
+      JSON.stringify(sourceSnapshot).length > 8000 || JSON.stringify(scopeSnapshot).length > 8000 ||
+      !isSafeSnapshot(sourceSnapshot) || !isSafeSnapshot(scopeSnapshot)) return null;
 
   return {
     title, description, challenge_type: challengeType,
