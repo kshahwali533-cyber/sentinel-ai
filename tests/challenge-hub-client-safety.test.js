@@ -32,3 +32,10 @@ test("Challenge Hub UI has accessible navigation, status, and labelled dynamic c
   assert.match(client, /aria-label="Evidence title"/);
   assert.match(client, /aria-label="Research outcome"/);
 });
+
+test("AI Mentor review is an explicit user action and reuses the existing assistant API", () => {
+  assert.match(client, /data-challenge-action="mentor-review"/);
+  assert.match(client, /if \(action === "mentor-review"\)/);
+  assert.match(client, /window\.fetch\("\/api\/assistant"/);
+  assert.match(client, /No target traffic was sent/);
+});
