@@ -7,12 +7,13 @@ function unique(values) { return [...new Set(values.map((value) => value.trim())
 export function analyzeChallengeScopeText(input) {
   if (typeof input !== "string" || !input.trim() || input.length > MAX_RULES_LENGTH) return null;
   const text = input.replace(/\r\n?/g, "\n");
-  const urls = unique((text.match(/https:\/\/[a-z0-9.-]+(?::\d{1,5})?(?:\/[a-z0-9._~!$&'()*+,;=:@%/-]*)?/gi) || []).map((value) => {
+  const urls = unique((text.match(/https:\/\/[^\s<>"']+/gi) || []).map((raw) => {
+    const value = raw.replace(/[),.;]+$/, "");
     try { const url = new URL(value); if (url.username || url.password || isIP(url.hostname)) return ""; return url.origin + (url.pathname === "/" ? "" : url.pathname); }
     catch { return ""; }
   })).slice(0, 50);
   const hosts = unique(urls.map((value) => new URL(value).hostname)).slice(0, 50);
-  const exclusions = unique(text.split("\n").filter((line) => /\b(excluded?|out[- ]of[- ]scope|not permitted|prohibited|do not test|forbidden)\b/i.test(line))).slice(0, 30);
+  const exclusions = unique(text.split("\n").filter((line) => /\b(excluded?|out[- ]of[- ]scope|do not test|forbidden)\b/i.test(line))).slice(0, 30);
   const methodMentions = unique([...text.matchAll(METHOD_PATTERN)].map((match) => match[1].toUpperCase()));
   const blockedMethods = methodMentions.filter((method) => !SAFE_METHODS.has(method));
   const dates = unique((text.match(/\b(?:20\d{2})-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01])\b/g) || [])).slice(0, 20);
