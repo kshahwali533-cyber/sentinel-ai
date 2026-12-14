@@ -81,3 +81,13 @@ test("source and scope snapshots reject credential-like keys and values", () => 
     scopeSnapshot: { notes: "Bearer abc123" }
   }), null);
 });
+
+test("snapshot text rejects cookie, authorization and secret assignments", () => {
+  for (const value of ["cookie=abc", "authorization: Bearer abc", "secret=abc", "token=abc"]) {
+    assert.equal(normalizeChallengeInput({
+      title: "Unsafe snapshot", challengeType: "ctf",
+      sourceSnapshot: { notes: value }
+    }), null);
+  }
+  assert.equal(normalizeChallengeSourceUrl("https://[::1]/private"), null);
+});
