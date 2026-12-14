@@ -4,7 +4,6 @@ import {
   normalizeChallengeNote,
   normalizeChallengeEvidence,
   normalizeChallengeResult,
-  boundedText,
   isChallengeTableMissing
 } from "./_lib/challenge-validation.js";
 import { isWithinJsonBodyLimit } from "./_lib/request-size.js";
@@ -30,7 +29,7 @@ function isValidId(value) {
 
 async function ensureOwnedChallenge(id, userId) {
   return supabaseAdmin.from("research_challenges")
-    .select("id,owner_user_id,workflow_status")
+    .select("id,owner_user_id,workflow_status,source_url")
     .eq("id", id).eq("owner_user_id", userId).maybeSingle();
 }
 
@@ -137,10 +136,14 @@ export default async function handler(req, res) {
       const patch = {
         title: record.title, description: record.description, challenge_type: record.challenge_type,
         source_name: record.source_name, source_url: record.source_url,
-        source_status: record.source_status, workflow_status: record.workflow_status,
-        source_snapshot: record.source_snapshot, scope_snapshot: record.scope_snapshot,
+        workflow_status: record.workflow_status, scope_snapshot: record.scope_snapshot,
         confidence: record.confidence, updated_at: new Date().toISOString()
       };
+      if (record.source_url !== (owned.source_url || "")) {
+        patch.source_status = "unknown";
+        patch.source_snapshot = {};
+        patch.source_checked_at = null;
+      }
       const { data, error } = await supabaseAdmin.from("research_challenges")
         .update(patch).eq("id", owned.id).eq("owner_user_id", user.id)
         .select("id,title,workflow_status,source_status,result_state,updated_at").maybeSingle();
@@ -208,7 +211,7 @@ export default async function handler(req, res) {
     if (action === "challenge_review_source") {
       const sourceStatus = ["active", "paused", "closed", "stale", "unknown"].includes(body.sourceStatus) ? body.sourceStatus : null;
       const snapshot = body.sourceSnapshot;
-      if (!sourceStatus || !snapshot || typeof snapshot !== "object" || Array.isArray(snapshot) || JSON.stringify(snapshot).length > 8000) {
+      if (!sourceStatus || !snapshot || typeof snapshot !== "object" || Array.isArray(snapshot) || JSON.stringify(snapshot).length > 8000 || !normalizeChallengeInput({ title: "Source review", challengeType: "ctf", sourceSnapshot: snapshot })) {
         return send(res, 400, { error: "Provide a bounded, human-reviewed source snapshot and valid source status." });
       }
       const { data, error } = await supabaseAdmin.from("research_challenges")
