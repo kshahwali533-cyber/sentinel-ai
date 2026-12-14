@@ -30,6 +30,7 @@ test("challenge input rejects unsupported type, oversized text, and unsafe sourc
   assert.equal(normalizeChallengeSourceUrl("http://example.com"), null);
   assert.equal(normalizeChallengeSourceUrl("https://user:pass@example.com"), null);
   assert.equal(normalizeChallengeSourceUrl("https://localhost/admin"), null);
+  assert.equal(normalizeChallengeSourceUrl("https://example.com/path?token=abc"), null);
 });
 
 test("notes are bounded and use an allowlisted type", () => {
@@ -67,4 +68,15 @@ test("result adjudication requires evidence and limitations or acceptance criter
 test("missing-table detection is limited to schema/table errors", () => {
   assert.equal(isChallengeTableMissing({ code: "PGRST205", message: "table not found" }), true);
   assert.equal(isChallengeTableMissing({ code: "42501", message: "permission denied" }), false);
+});
+
+test("source and scope snapshots reject credential-like keys and values", () => {
+  assert.equal(normalizeChallengeInput({
+    title: "Unsafe snapshot", challengeType: "ctf",
+    sourceSnapshot: { api_key: "abc" }
+  }), null);
+  assert.equal(normalizeChallengeInput({
+    title: "Unsafe token", challengeType: "ctf",
+    scopeSnapshot: { notes: "Bearer abc123" }
+  }), null);
 });
