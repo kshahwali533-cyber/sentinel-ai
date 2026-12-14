@@ -4460,6 +4460,35 @@ async function assessAgentSecurityFromForm() {
 ========================= */
 
 document.addEventListener("DOMContentLoaded", function() {
+  const menuButton = document.querySelector('[data-action="toggle-navigation"]');
+  const mainNavigation = document.getElementById("main-navigation");
+
+  function setNavigationOpen(isOpen) {
+    if (!menuButton || !mainNavigation) return;
+    menuButton.setAttribute("aria-expanded", String(isOpen));
+    menuButton.setAttribute("aria-label", isOpen ? "Close navigation menu" : "Open navigation menu");
+    mainNavigation.classList.toggle("is-open", isOpen);
+    document.body.classList.toggle("navigation-open", isOpen && window.matchMedia("(max-width: 820px)").matches);
+  }
+
+  if (menuButton && mainNavigation) {
+    menuButton.addEventListener("click", () => {
+      setNavigationOpen(menuButton.getAttribute("aria-expanded") !== "true");
+    });
+    mainNavigation.addEventListener("click", (event) => {
+      if (event.target.closest("a")) setNavigationOpen(false);
+    });
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") {
+        setNavigationOpen(false);
+        menuButton.focus();
+      }
+    });
+    window.addEventListener("resize", () => {
+      if (window.matchMedia("(min-width: 821px)").matches) setNavigationOpen(false);
+    });
+  }
+
   renderScanHistory();
 
   // Supabase auth callbacks must stay synchronous. Schedule UI work after the
