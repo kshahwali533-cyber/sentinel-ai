@@ -133,6 +133,15 @@ test("Challenge Hub API persists private owner-scoped challenges, notes, evidenc
     assert.equal(ownerList.body.challenges[0].result_state, "VERIFIED");
     assert.deepEqual(ownerList.body.challenges[0].result_evidence_ids, [evidenceId]);
 
+    const exported = await invoke("POST", owner.token, { action: "challenge_export", challengeId });
+    assert.equal(exported.statusCode, 200, JSON.stringify(exported.body));
+    assert.equal(exported.body.report.privacy.private_notes_included, false);
+    assert.equal(exported.body.report.privacy.raw_evidence_included, false);
+    assert.equal(exported.body.report.privacy.audit_events_included, false);
+    assert.deepEqual(exported.body.report.challenge.result_evidence_ids, [evidenceId]);
+    assert.equal(JSON.stringify(exported.body.report).includes("Tenant A private observation"), false);
+    assert.equal(JSON.stringify(exported.body.report).includes("Sanitized fixture evidence"), false);
+
     const otherList = await invoke("GET", other.token);
     assert.equal(otherList.statusCode, 200, JSON.stringify(otherList.body));
     assert.equal(otherList.body.challenges.length, 0);
