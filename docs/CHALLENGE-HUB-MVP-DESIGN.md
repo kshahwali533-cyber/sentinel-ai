@@ -71,7 +71,7 @@ Append-only audit events linked to challenge and owner. Record challenge creatio
 
 ## API contract proposal
 
-A separate authenticated `/api/challenges` route now provides the first server-side implementation. It verifies the Supabase access token, scopes every record query to the authenticated owner, and returns `feature_not_activated` while the schema is absent. Actions are explicit and bounded:
+The existing authenticated `/api/research` route now hosts Challenge Hub actions, avoiding an extra Vercel Serverless Function. It verifies the Supabase access token, scopes every record query to the authenticated owner, and returns `feature_not_activated` while the schema is absent. Actions are explicit and bounded:
 
 - `challenge_create`: validates fields and creates a private analysis-only record; no outbound request.
 - `challenge_update`: owner-only descriptive/workflow updates; cannot set authorization to approved.
@@ -81,7 +81,7 @@ A separate authenticated `/api/challenges` route now provides the first server-s
 - `challenge_archive`: soft archive, never hard delete.
 - `challenge_review_source`: records a human-reviewed source snapshot and checked timestamp; it must not fetch the URL automatically in MVP.
 
-The GET response returns the owner's challenges, notes, evidence metadata, and audit events. The route has no fetch/network call, no hard-delete action, and forces new records to `INCONCLUSIVE`, `unknown` source status, and `open` workflow state. A source URL change resets source status and the prior reviewed snapshot.
+GET `/api/research?workspace=challenges` returns the owner's challenges, notes, evidence metadata, and audit events. The Challenge Hub handler has no fetch/network call, no hard-delete action, and forces new records to `INCONCLUSIVE`, `unknown` source status, and `open` workflow state. A source URL change resets source status and the prior reviewed snapshot.
 
 Every action returns explicit status and safe error messages. Missing tables or migration readiness must fail closed with a clear `feature_not_activated` response and must not break the existing Research Workspace.
 
