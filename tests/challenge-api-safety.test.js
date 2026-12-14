@@ -2,11 +2,13 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
-const api = readFileSync(new URL("../api/challenges.js", import.meta.url), "utf8");
+const api = readFileSync(new URL("../api/_lib/challenge-api.js", import.meta.url), "utf8");
+const researchRoute = readFileSync(new URL("../api/research.js", import.meta.url), "utf8");
 
-test("Challenge Hub API authenticates every request with a verified Supabase user", () => {
-  assert.match(api, /supabaseAdmin\.auth\.getUser\(token\)/);
-  assert.match(api, /if \(!user\) return send\(res, 401/);
+test("Challenge Hub uses the existing authenticated Research API route", () => {
+  assert.match(researchRoute, /supabaseAdmin\.auth\.getUser\(token\)/);
+  assert.match(researchRoute, /handleChallengeRequest\(req, res, user, supabaseAdmin\)/);
+  assert.match(researchRoute, /action\.startsWith\("challenge_"\)/);
 });
 
 test("Challenge Hub API filters owner records and child evidence by the authenticated user", () => {
@@ -40,7 +42,7 @@ test("new challenges start unreviewed and archive only through the archive actio
   assert.match(api, /Use the archive action to archive a challenge/);
 });
 
-test("Challenge Hub report export explicitly excludes private notes, raw evidence and audit events", () => {
+test("Challenge Hub report export excludes private notes, raw evidence and audit events", () => {
   assert.match(api, /challenge_export/);
   assert.match(api, /private_notes_included: false/);
   assert.match(api, /raw_evidence_included: false/);
