@@ -118,26 +118,11 @@ alter table public.research_challenge_events enable row level security;
 create policy research_challenges_select_own on public.research_challenges
   for select to authenticated using ((select auth.uid()) = owner_user_id);
 create policy research_challenge_notes_select_own on public.research_challenge_notes
-  for select to authenticated using (
-    owner_user_id = (select auth.uid()) and exists (
-      select 1 from public.research_challenges c
-      where c.id = challenge_id and c.owner_user_id = (select auth.uid())
-    )
-  );
+  for select to authenticated using (owner_user_id = (select auth.uid()));
 create policy research_challenge_evidence_select_own on public.research_challenge_evidence
-  for select to authenticated using (
-    owner_user_id = (select auth.uid()) and exists (
-      select 1 from public.research_challenges c
-      where c.id = challenge_id and c.owner_user_id = (select auth.uid())
-    )
-  );
+  for select to authenticated using (owner_user_id = (select auth.uid()));
 create policy research_challenge_events_select_own on public.research_challenge_events
-  for select to authenticated using (
-    owner_user_id = (select auth.uid()) and exists (
-      select 1 from public.research_challenges c
-      where c.id = challenge_id and c.owner_user_id = (select auth.uid())
-    )
-  );
+  for select to authenticated using (owner_user_id = (select auth.uid()));
 
 revoke all on table
   public.research_challenges,
