@@ -61,6 +61,38 @@
 
   let currentData = { challenges: [], notes: [], evidence: [], events: [] };
   const aiReviews = Object.create(null);
+  const evidenceDrafts = Object.create(null);
+  const evidenceDraftFields = [
+    "[data-evidence-title]",
+    "[data-evidence-description]",
+    "[data-evidence-type]",
+    "[data-evidence-reference]",
+    "[data-evidence-hash]"
+  ];
+
+  function rememberEvidenceDraft(card) {
+    const id = card?.dataset.challengeCard;
+    if (!id) return;
+    const draft = evidenceDrafts[id] || (evidenceDrafts[id] = {});
+    evidenceDraftFields.forEach((selector) => {
+      const field = card.querySelector(selector);
+      if (field) draft[selector] = field.value;
+    });
+  }
+
+  function restoreEvidenceDrafts() {
+    workspace.querySelectorAll("[data-challenge-card]").forEach((card) => {
+      const draft = evidenceDrafts[card.dataset.challengeCard];
+      if (!draft) return;
+      evidenceDraftFields.forEach((selector) => {
+        const field = card.querySelector(selector);
+        if (field && Object.prototype.hasOwnProperty.call(draft, selector)) {
+          field.value = draft[selector];
+        }
+      });
+    });
+  }
+
   let busy = false;
 
   async function getAccessToken() {
@@ -183,6 +215,7 @@
         '<button class="secondary-button" type="button" data-challenge-action="archive" data-id="' + id + '">Archive challenge</button></div>' +
         '</article>';
     }).join("");
+    restoreEvidenceDrafts();
   }
 
   async function load() {
@@ -276,6 +309,18 @@
       busy = false;
     }
   }
+
+  workspace.addEventListener("input", (event) => {
+    if (event.target.matches(evidenceDraftFields.join(","))) {
+      rememberEvidenceDraft(event.target.closest("[data-challenge-card]"));
+    }
+  });
+
+  workspace.addEventListener("change", (event) => {
+    if (event.target.matches(evidenceDraftFields.join(","))) {
+      rememberEvidenceDraft(event.target.closest("[data-challenge-card]"));
+    }
+  });
 
   workspace.addEventListener("click", (event) => {
     const button = event.target.closest("[data-challenge-action]");
