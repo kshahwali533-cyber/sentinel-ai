@@ -147,7 +147,7 @@ export async function handleChallengeRequest(req, res, user, supabaseAdmin, body
           evidence_reference_ids_included: true
         }
       };
-      await recordEvent({ challengeId: owned.id, userId: user.id, eventType: "challenge.report_exported" });
+      await recordEvent(supabaseAdmin, { challengeId: owned.id, userId: user.id, eventType: "challenge.report_exported" });
       return send(res, 200, { report });
     }
 
@@ -183,7 +183,7 @@ export async function handleChallengeRequest(req, res, user, supabaseAdmin, body
       if (isChallengeTableMissing(error)) return unavailable(res);
       if (error) throw error;
       if (!data) return send(res, 404, { error: "Challenge not found." });
-      await recordEvent({ challengeId: owned.id, userId: user.id, eventType: "challenge.updated" });
+      await recordEvent(supabaseAdmin, { challengeId: owned.id, userId: user.id, eventType: "challenge.updated" });
       return send(res, 200, { challenge: data });
     }
 
@@ -195,7 +195,7 @@ export async function handleChallengeRequest(req, res, user, supabaseAdmin, body
         .select("id,challenge_id,note_type,content,source_reference,created_at").single();
       if (isChallengeTableMissing(error)) return unavailable(res);
       if (error) throw error;
-      await recordEvent({ challengeId: owned.id, userId: user.id, eventType: "challenge.note_added", details: { note_type: note.note_type } });
+      await recordEvent(supabaseAdmin, { challengeId: owned.id, userId: user.id, eventType: "challenge.note_added", details: { note_type: note.note_type } });
       return send(res, 201, { note: data });
     }
 
@@ -207,7 +207,7 @@ export async function handleChallengeRequest(req, res, user, supabaseAdmin, body
         .select("id,challenge_id,evidence_type,title,description,content_reference,sha256,created_at").single();
       if (isChallengeTableMissing(error)) return unavailable(res);
       if (error) throw error;
-      await recordEvent({ challengeId: owned.id, userId: user.id, eventType: "challenge.evidence_added", details: { evidence_type: evidence.evidence_type } });
+      await recordEvent(supabaseAdmin, { challengeId: owned.id, userId: user.id, eventType: "challenge.evidence_added", details: { evidence_type: evidence.evidence_type } });
       return send(res, 201, { evidence: data });
     }
 
@@ -237,7 +237,7 @@ export async function handleChallengeRequest(req, res, user, supabaseAdmin, body
       if (isChallengeTableMissing(error)) return unavailable(res);
       if (error) throw error;
       if (!data) return send(res, 404, { error: "Challenge not found." });
-      await recordEvent({ challengeId: owned.id, userId: user.id, eventType: "challenge.result_set", details: { result_state: result.result_state, evidence_count: result.evidence_ids.length } });
+      await recordEvent(supabaseAdmin, { challengeId: owned.id, userId: user.id, eventType: "challenge.result_set", details: { result_state: result.result_state, evidence_count: result.evidence_ids.length } });
       return send(res, 200, { challenge: data });
     }
 
@@ -260,7 +260,7 @@ export async function handleChallengeRequest(req, res, user, supabaseAdmin, body
       if (isChallengeTableMissing(error)) return unavailable(res);
       if (error) throw error;
       if (!data) return send(res, 404, { error: "Challenge not found." });
-      await recordEvent({ challengeId: owned.id, userId: user.id, eventType: "challenge.source_reviewed", details: { source_status: sourceStatus } });
+      await recordEvent(supabaseAdmin, { challengeId: owned.id, userId: user.id, eventType: "challenge.source_reviewed", details: { source_status: sourceStatus } });
       return send(res, 200, { challenge: data, source_fetch_performed: false });
     }
 
@@ -272,7 +272,7 @@ export async function handleChallengeRequest(req, res, user, supabaseAdmin, body
       if (isChallengeTableMissing(error)) return unavailable(res);
       if (error) throw error;
       if (!data) return send(res, 404, { error: "Challenge not found." });
-      await recordEvent({ challengeId: owned.id, userId: user.id, eventType: "challenge.archived" });
+      await recordEvent(supabaseAdmin, { challengeId: owned.id, userId: user.id, eventType: "challenge.archived" });
       return send(res, 200, { challenge: data });
     }
 
