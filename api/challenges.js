@@ -145,6 +145,28 @@ export default async function handler(req, res) {
     if (!owned) return send(res, 404, { error: "Challenge not found." });
     if (owned.workflow_status === "archived" && action !== "challenge_archive") return send(res, 409, { error: "Archived challenges are read-only." });
 
+    if (action === "challenge_export") {
+      const { data: challenge, error } = await supabaseAdmin.from("research_challenges")
+        .select("id,title,description,challenge_type,source_name,source_url,source_status,source_checked_at,source_snapshot,scope_snapshot,workflow_status,result_state,confidence,limitations,remediation,acceptance_criteria,result_evidence_ids,created_at,updated_at")
+        .eq("id", owned.id).eq("owner_user_id", user.id).maybeSingle();
+      if (isChallengeTableMissing(error)) return unavailable(res);
+      if (error) throw error;
+      if (!challenge) return send(res, 404, { error: "Challenge not found." });
+      const report = {
+        format: "sentinel-ai-challenge-report-v1",
+        generated_at: new Date().toISOString(),
+        challenge,
+        privacy: {
+          private_notes_included: false,
+          raw_evidence_included: false,
+          audit_events_included: false,
+          evidence_reference_ids_included: true
+        }
+      };
+      await recordEvent({ challengeId: owned.id, userId: user.id, eventType: "challenge.report_exported" });
+      return send(res, 200, { report });
+    }
+
     if (action === "challenge_update") {
       const record = normalizeChallengeInput({
         title: body.title,
