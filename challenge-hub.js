@@ -61,6 +61,7 @@
 
   let currentData = { challenges: [], notes: [], evidence: [], events: [] };
   const aiReviews = Object.create(null);
+  const scopeDrafts = Object.create(null);
   const evidenceDrafts = Object.create(null);
   // Cards are re-rendered after every saved action. Keep every unsaved card
   // field in memory so mobile users do not lose notes, outcomes, or source
@@ -79,7 +80,8 @@
     "[data-result-acceptance]",
     "[data-result-remediation]",
     "[data-source-status]",
-    "[data-source-snapshot]"
+    "[data-source-snapshot]",
+    "[data-scope-rules]"
   ];
 
   function rememberChallengeDraft(card) {
@@ -161,6 +163,16 @@
       const eventHTML = events.map((event) =>
         '<li>' + escapeHTML(humanize(event.event_type)) + ' · ' + escapeHTML(new Date(event.created_at).toLocaleString()) + '</li>'
       ).join("") || "<li>No audit events yet.</li>";
+      const scopeDraft = scopeDrafts[item.id];
+      const scopeDraftHTML = scopeDraft ? (
+        '<details class="challenge-scope-draft" open><summary>Extracted scope draft · human review required</summary>' +
+        '<p><strong>Candidate assets:</strong> ' + escapeHTML((scopeDraft.candidate_assets || []).map((asset) => asset.hostname).join(", ") || "None detected") + '</p>' +
+        '<p><strong>Exclusions:</strong> ' + escapeHTML((scopeDraft.exclusion_lines || []).join(" | ") || "Not detected") + '</p>' +
+        '<p><strong>Method mentions:</strong> ' + escapeHTML((scopeDraft.method_mentions || []).join(", ") || "None detected") + '</p>' +
+        '<p><strong>Dates:</strong> ' + escapeHTML((scopeDraft.date_mentions || []).join(", ") || "None detected") + '</p>' +
+        '<ul>' + (scopeDraft.uncertainty || []).map((item) => '<li>' + escapeHTML(item) + '</li>').join("") + '</ul>' +
+        '<p><strong>Not authorization:</strong> This draft is not saved, does not verify scope, and grants no permission.</p></details>'
+      ) : "";
       const aiReview = aiReviews[item.id];
       const aiSteps = Array.isArray(aiReview?.assistant?.steps) ? aiReview.assistant.steps : [];
       const aiReviewHTML = aiReview ? (
@@ -188,8 +200,12 @@
         '<details><summary>Research notes (' + notes.length + ')</summary><ul>' + noteHTML + '</ul></details>' +
         '<details><summary>Evidence (' + evidence.length + ')</summary><ul>' + evidenceHTML + '</ul></details>' +
         '<details><summary>Recent audit events</summary><ul>' + eventHTML + '</ul></details>' +
-        aiReviewHTML +
+        aiReviewHTML + scopeDraftHTML +
         '<div class="challenge-tools">' +
+        '<div class="challenge-tool"><h4>Analyze official scope text</h4>' +
+        '<p class="challenge-field-help">Paste official program rules or CTF scope. Sentinel extracts draft details only; a human must verify every item.</p>' +
+        '<textarea data-scope-rules aria-label="Official rules and scope text" rows="4" maxlength="12000" placeholder="Paste official rules, in-scope assets, exclusions, allowed methods, dates, and disclosure terms."></textarea>' +
+        '<button type="button" data-challenge-action="analyze-scope" data-id="' + id + '">Analyze scope draft</button></div>' +
         '<div class="challenge-tool"><h4>Add research note</h4>' +
         '<select data-note-type aria-label="Research note type"><option value="observation">Observation</option><option value="hypothesis">Hypothesis</option><option value="test_plan">Test plan</option><option value="conclusion">Conclusion</option><option value="remediation">Remediation</option></select>' +
         '<textarea data-note-content aria-label="Research note content" rows="2" maxlength="10000" placeholder="Record a research note"></textarea>' +
@@ -350,7 +366,20 @@
       return;
     }
     if (!card || !id) return;
-    if (action === "mentor-review") {
+    if (action === "analyze-scope") {
+      void (async () => {
+        if (busy) return;
+        busy = true; setControlsDisabled(true);
+        setStatus("Analyzing supplied text. No source or target is contacted…");
+        try {
+          const result = await apiRequest({ action: "challenge_analyze_scope", challengeId: id, rulesText: card.querySelector("[data-scope-rules]").value });
+          scopeDrafts[id] = result.analysis;
+          render(currentData);
+          setStatus("Scope draft extracted. Nothing was saved or authorized; review every item against the live official rules.", "success");
+        } catch (error) { setStatus(error.message || "Scope draft analysis failed.", "error"); }
+        finally { busy = false; setControlsDisabled(false); }
+      })();
+    } else if (action === "mentor-review") {
       void runMentorReview(id);
     } else if (action === "export") {
       void (async () => {
