@@ -82,3 +82,14 @@ test("Challenge Hub provides curated official program, CTF, and safe-lab source 
   assert.match(section, /A directory listing is not authorization/);
   assert.match(section, /does not crawl, scrape, or import program data/);
 });
+
+test("Challenge Hub scope draft analysis is explicit, bounded, and analysis-only", () => {
+  assert.match(client, /data-challenge-action="analyze-scope"/);
+  assert.match(client, /data-scope-rules/);
+  assert.match(client, /challenge_analyze_scope/);
+  assert.match(client, /human review required/);
+  const api = readFileSync(new URL("../api/_lib/challenge-api.js", import.meta.url), "utf8");
+  assert.match(api, /analyzeChallengeScopeText/);
+  assert.match(api, /target_traffic_sent: false/);
+  assert.match(api, /persisted: false/);
+});

@@ -6,6 +6,7 @@ import {
   isChallengeTableMissing
 } from "./challenge-validation.js";
 import { isWithinJsonBodyLimit } from "./request-size.js";
+import { analyzeChallengeScopeText } from "./challenge-scope-draft.js";
 
 function send(res, status, body) {
   return res.status(status).json(body);
@@ -128,6 +129,12 @@ export async function handleChallengeRequest(req, res, user, supabaseAdmin, body
     if (ownerError) throw ownerError;
     if (!owned) return send(res, 404, { error: "Challenge not found." });
     if (owned.workflow_status === "archived" && action !== "challenge_archive") return send(res, 409, { error: "Archived challenges are read-only." });
+
+    if (action === "challenge_analyze_scope") {
+      const analysis = analyzeChallengeScopeText(body.rulesText);
+      if (!analysis) return send(res, 400, { error: "Paste up to 12,000 characters of official rules or scope text." });
+      return send(res, 200, { analysis, persisted: false, target_traffic_sent: false });
+    }
 
     if (action === "challenge_export") {
       const { data: challenge, error } = await supabaseAdmin.from("research_challenges")
