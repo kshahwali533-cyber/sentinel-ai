@@ -73,7 +73,7 @@ export default async function handler(req, res) {
 
     if (req.method === "GET") {
       const { data, error } = await supabaseAdmin.from("research_challenges")
-        .select("id,title,description,challenge_type,source_name,source_url,source_status,source_checked_at,source_snapshot,scope_snapshot,authorization_case_id,workflow_status,result_state,confidence,limitations,remediation,acceptance_criteria,result_evidence_ids,created_at,updated_at,archived_at")
+        .select("id,title,description,challenge_type,source_name,source_url,source_status,source_checked_at,authorization_case_id,workflow_status,result_state,confidence,limitations,remediation,acceptance_criteria,result_evidence_ids,created_at,updated_at,archived_at")
         .eq("owner_user_id", user.id)
         .neq("workflow_status", "archived")
         .order("updated_at", { ascending: false }).limit(100);
