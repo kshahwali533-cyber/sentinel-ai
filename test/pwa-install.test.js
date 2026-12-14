@@ -22,6 +22,9 @@ test("install promotion appears automatically when the browser signals eligibili
   assert.match(install, /event\.preventDefault\(\)/);
   assert.match(install, /showPromo\(\)/);
   assert.match(install, /Install Sentinel AI/);
+  assert.match(install, /Install Sentinel AI on your phone or computer/);
+  assert.match(install, />Not now<\/button>/);
+  assert.doesNotMatch(install, /[\u0600-\u06FF]/, "install prompt copy must remain English");
   assert.match(install, /promptEvent\.prompt\(\)/);
   assert.match(install, /appinstalled/);
   assert.match(install, /sentinel-install-dismissed-until/);
