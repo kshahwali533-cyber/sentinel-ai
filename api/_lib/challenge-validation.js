@@ -117,8 +117,10 @@ export function normalizeChallengeResult(body = {}) {
 
 export function isChallengeTableMissing(error) {
   if (!error) return false;
-  return error.code === "42P01" || error.code === "PGRST205" ||
-    /research_challenges|research_challenge_notes|research_challenge_evidence|((/research_challenges|research_challenge_notes|research_challenge_evidence|research_challenge_events/i.test(error.message || "")) && /(does not exist|not found|schema cache|could not find)/i.test(error.message || ""));
+  if (error.code === "42P01" || error.code === "PGRST205") return true;
+  const message = error.message || "";
+  return /research_challenges|research_challenge_notes|research_challenge_evidence|research_challenge_events/i.test(message) &&
+    /(does not exist|not found|schema cache|could not find)/i.test(message);
 }
 
 export const challengeEnums = Object.freeze({
