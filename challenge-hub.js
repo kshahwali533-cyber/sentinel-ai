@@ -67,7 +67,8 @@
   async function apiRequest(payload) {
     const token = await getAccessToken();
     if (!token) throw new Error("Please sign in to use Challenge Hub.");
-    const response = await window.fetch("/api/challenges", {
+    const endpoint = payload ? "/api/research" : "/api/research?workspace=challenges";
+    const response = await window.fetch(endpoint, {
       method: payload ? "POST" : "GET",
       headers: {
         ...(payload ? { "Content-Type": "application/json" } : {}),
