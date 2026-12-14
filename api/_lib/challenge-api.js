@@ -39,7 +39,7 @@ async function recordEvent(supabaseAdmin, { challengeId, userId, eventType, deta
 function unavailable(res) {
   return send(res, 503, {
     code: "feature_not_activated",
-    error: "Challenge Hub is not activated yet. Its private database migration and security checks are still pending."
+    error: "Challenge Hub storage is unavailable because required private tables could not be found. No data was changed."
   });
 }
 
