@@ -212,7 +212,25 @@
       return;
     }
     if (!card || !id) return;
-    if (action === "add-note") {
+    if (action === "export") {
+      void (async () => {
+        try {
+          const result = await apiRequest({ action: "challenge_export", challengeId: id });
+          const blob = new Blob([JSON.stringify(result.report, null, 2)], { type: "application/json;charset=utf-8" });
+          const url = URL.createObjectURL(blob);
+          const link = document.createElement("a");
+          link.href = url;
+          link.download = "sentinel-challenge-" + id.slice(0, 8) + ".json";
+          document.body.appendChild(link);
+          link.click();
+          link.remove();
+          URL.revokeObjectURL(url);
+          setStatus("Redacted report prepared. Private notes and raw evidence were excluded.", "success");
+        } catch (error) {
+          setStatus(error.message || "Unable to export the report.", "error");
+        }
+      })();
+    } else if (action === "add-note") {
       void runAction({ action: "challenge_add_note", challengeId: id, noteType: card.querySelector("[data-note-type]").value, content: card.querySelector("[data-note-content]").value });
     } else if (action === "add-evidence") {
       void runAction({
