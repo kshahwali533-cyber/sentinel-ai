@@ -15,6 +15,10 @@
       .replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;");
   }
 
+  function humanize(value) {
+    return String(value ?? "").replace(/_/g, " ").replace(/\\b\\w/g, (letter) => letter.toUpperCase());
+  }
+
   function setStatus(message, kind = "notice") {
     statusNode.className = kind;
     statusNode.textContent = message;
@@ -102,16 +106,16 @@
       const evidence = (data.evidence || []).filter((entry) => entry.challenge_id === item.id);
       const events = (data.events || []).filter((entry) => entry.challenge_id === item.id).slice(0, 5);
       const noteHTML = notes.slice(0, 5).map((note) =>
-        '<li><strong>' + escapeHTML(note.note_type) + '</strong> · ' + escapeHTML(note.content) + '</li>'
+        '<li><strong>' + escapeHTML(humanize(note.note_type)) + '</strong> · ' + escapeHTML(note.content) + '</li>'
       ).join("") || "<li>No notes recorded.</li>";
       const evidenceHTML = evidence.map((entry) =>
-        '<li><strong>' + escapeHTML(entry.title) + '</strong> · ' + escapeHTML(entry.evidence_type) +
+        '<li><strong>' + escapeHTML(entry.title) + '</strong> · ' + escapeHTML(humanize(entry.evidence_type)) +
         (entry.sha256 ? ' · SHA-256 ' + escapeHTML(entry.sha256) : "") +
         '<small>Evidence ID: ' + escapeHTML(entry.id) + '</small><small>' +
         escapeHTML(entry.description || entry.content_reference || "") + '</small></li>'
       ).join("") || "<li>No evidence recorded.</li>";
       const eventHTML = events.map((event) =>
-        '<li>' + escapeHTML(event.event_type) + ' · ' + escapeHTML(new Date(event.created_at).toLocaleString()) + '</li>'
+        '<li>' + escapeHTML(humanize(event.event_type)) + ' · ' + escapeHTML(new Date(event.created_at).toLocaleString()) + '</li>'
       ).join("") || "<li>No audit events yet.</li>";
       const aiReview = aiReviews[item.id];
       const aiSteps = Array.isArray(aiReview?.assistant?.steps) ? aiReview.assistant.steps : [];
@@ -126,11 +130,11 @@
       ) : "";
 
       return '<article class="challenge-card" data-challenge-card="' + id + '">' +
-        '<div class="challenge-card-head"><div><span class="challenge-type">' + escapeHTML(item.challenge_type.replace(/_/g, " ")) + '</span>' +
-        '<h3>' + escapeHTML(item.title) + '</h3></div><span class="challenge-result">' + escapeHTML(item.result_state) + '</span></div>' +
+        '<div class="challenge-card-head"><div><span class="challenge-type">' + escapeHTML(humanize(item.challenge_type)) + '</span>' +
+        '<h3>' + escapeHTML(item.title) + '</h3></div><span class="challenge-result">' + escapeHTML(humanize(item.result_state)) + '</span></div>' +
         '<p>' + escapeHTML(item.description || "No description supplied.") + '</p>' +
-        '<div class="challenge-meta">Workflow: ' + escapeHTML(item.workflow_status) +
-        ' · Source: ' + escapeHTML(item.source_status) +
+        '<div class="challenge-meta">Workflow: ' + escapeHTML(humanize(item.workflow_status)) +
+        ' · Source: ' + escapeHTML(humanize(item.source_status)) +
         ' · Last reviewed: ' + escapeHTML(item.source_checked_at ? new Date(item.source_checked_at).toLocaleString() : "Not reviewed") + '</div>' +
         (item.limitations ? '<p><strong>Limitations:</strong> ' + escapeHTML(item.limitations) + '</p>' : "") +
         (item.acceptance_criteria ? '<p><strong>Acceptance criteria:</strong> ' + escapeHTML(item.acceptance_criteria) + '</p>' : "") +
@@ -146,21 +150,21 @@
         '<select data-note-type aria-label="Research note type"><option value="observation">Observation</option><option value="hypothesis">Hypothesis</option><option value="test_plan">Test plan</option><option value="conclusion">Conclusion</option><option value="remediation">Remediation</option></select>' +
         '<textarea data-note-content aria-label="Research note content" rows="2" maxlength="10000" placeholder="Record a research note"></textarea>' +
         '<button type="button" data-challenge-action="add-note" data-id="' + id + '">Save note</button></div>' +
-        '<div class="challenge-tool"><h4>Add evidence</h4>' +
-        '<p class="research-meta">صرف ثبوت کا نام اور مختصر، صاف وضاحت لکھیں۔ باقی تکنیکی معلومات اختیاری ہیں۔</p>' +
+        '<div class="challenge-tool challenge-evidence-tool"><div class="challenge-tool-heading"><h4>Add evidence</h4><span class="challenge-field-tag">Required: 2 fields</span></div>' +
+        '<p class="challenge-field-help">Document what you observed. Keep the description factual and concise. Never include passwords, access tokens, or personal data.</p>' +
         '<label>Evidence title</label>' +
-        '<input data-evidence-title aria-label="Evidence title" maxlength="160" placeholder="مثلاً: Sentinel AI Workflow Test">' +
-        '<label>What does this evidence show?</label>' +
-        '<textarea data-evidence-description aria-label="Evidence description" rows="3" maxlength="5000" placeholder="مختصر وضاحت لکھیں۔ پاس ورڈ، ٹوکن یا ذاتی معلومات شامل نہ کریں۔"></textarea>' +
-        '<details><summary>Optional technical details</summary>' +
-        '<label>Evidence format</label>' +
+        '<input data-evidence-title aria-label="Evidence title" maxlength="160" placeholder="e.g. Authentication flow screenshot">' +
+        '<label>Evidence description</label>' +
+        '<textarea data-evidence-description aria-label="Evidence description" rows="3" maxlength="5000" placeholder="Describe what was observed and how it relates to this challenge."></textarea>' +
+        '<details class="challenge-advanced"><summary>Advanced metadata <span>(optional)</span></summary>' +
+        '<label>Evidence type</label>' +
         '<select data-evidence-type aria-label="Evidence type"><option value="text_excerpt">Text excerpt</option><option value="screenshot_reference">Screenshot reference</option><option value="log_excerpt">Log excerpt</option><option value="reproduction_step">Reproduction step</option><option value="file_reference">Private file reference</option><option value="hash">Hash</option></select>' +
-        '<label>Internal reference (optional)</label>' +
-        '<input data-evidence-reference aria-label="Internal evidence reference" maxlength="512" placeholder="خالی چھوڑ دیں؛ خودکار حوالہ بن جائے گا">' +
-        '<label>SHA-256 (optional)</label>' +
-        '<input data-evidence-hash aria-label="Evidence SHA-256 hash" maxlength="64" placeholder="اگر معلوم نہ ہو تو خالی چھوڑ دیں">' +
+        '<label>Internal reference</label>' +
+        '<input data-evidence-reference aria-label="Internal evidence reference" maxlength="512" placeholder="Leave blank to generate automatically">' +
+        '<label>SHA-256 hash</label>' +
+        '<input data-evidence-hash aria-label="Evidence SHA-256 hash" maxlength="64" placeholder="Optional; leave blank if unavailable">' +
         '</details>' +
-        '<button type="button" data-challenge-action="add-evidence" data-id="' + id + '">Save evidence</button></div>' +
+        '<button type="button" data-challenge-action="add-evidence" data-id="' + id + '">Add evidence</button></div>' +
         '<div class="challenge-tool"><h4>Set research outcome</h4>' +
         '<select data-result-state aria-label="Research outcome"><option value="INCONCLUSIVE">INCONCLUSIVE</option><option value="VERIFIED">VERIFIED</option><option value="REFUTED">REFUTED</option><option value="SOLVED">SOLVED</option></select>' +
         '<input data-result-evidence aria-label="Outcome evidence IDs" maxlength="800" placeholder="Evidence IDs, comma-separated">' +
