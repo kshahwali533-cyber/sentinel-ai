@@ -6,7 +6,57 @@ function reply(res, status, body) {
   return res.status(status).json(body);
 }
 
-export function createUsageHandler({ admin = createSupabaseAdmin(), now = () => new Date() } = {}) {
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+export function summarizePlatformActivity({ users = [], usageEvents = [], scanRows = [], now = new Date() } = {}) {
+  const currentTime = new Date(now).getTime();
+  const thirtyDaysAgo = currentTime - 30 * DAY_MS;
+  const isRecent = (value) => {
+    const timestamp = Date.parse(value || "");
+    return Number.isFinite(timestamp) && timestamp >= thirtyDaysAgo && timestamp <= currentTime;
+  };
+  const events = Array.isArray(usageEvents) ? usageEvents : [];
+  const accounts = Array.isArray(users) ? users : [];
+  const savedScans = Array.isArray(scanRows) ? scanRows : [];
+  const unique = (rows) => new Set(rows.map((row) => row?.user_id).filter(Boolean)).size;
+  const countType = (rows, type, recent = false) => rows.filter((row) =>
+    row?.event_type === type && (!recent || isRecent(row?.occurred_at))
+  ).length;
+  const uniqueType = (rows, type) => unique(rows.filter((row) => row?.event_type === type));
+  const recentEvents = events.filter((row) => isRecent(row?.occurred_at));
+
+  return {
+    generated_at: new Date(currentTime).toISOString(),
+    registered_accounts: accounts.length,
+    signups_last_30_days: accounts.filter((user) => isRecent(user?.created_at)).length,
+    accounts_with_recorded_usage: unique(events),
+    active_accounts_last_30_days: unique(recentEvents),
+    accounts_with_scans: uniqueType(events, "scan.completed"),
+    accounts_using_mentor: uniqueType(events, "mentor.used"),
+    accounts_generating_reports: uniqueType(events, "report.generated"),
+    activity_events: {
+      scans: countType(events, "scan.completed"),
+      mentor_sessions: countType(events, "mentor.used"),
+      reports: countType(events, "report.generated"),
+      total: events.length
+    },
+    activity_last_30_days: {
+      scans: countType(events, "scan.completed", true),
+      mentor_sessions: countType(events, "mentor.used", true),
+      reports: countType(events, "report.generated", true),
+      total: recentEvents.length
+    },
+    saved_scan_records: savedScans.length,
+    accounts_with_saved_scans: unique(savedScans),
+    visitor_metrics: "Website visitors and pageviews are measured separately in Vercel Analytics."
+  };
+}
+
+export function createUsageHandler({
+  admin = createSupabaseAdmin(),
+  now = () => new Date(),
+  platformOwnerUserId = process.env.SENTINEL_PLATFORM_OWNER_USER_ID
+} = {}) {
   return async function handler(req, res) {
     if (req.method !== "GET") {
       res.setHeader("Allow", "GET");
@@ -20,6 +70,40 @@ export function createUsageHandler({ admin = createSupabaseAdmin(), now = () => 
       const { data: auth, error: authError } = await admin.auth.getUser(token);
       if (authError || !auth?.user?.id) return reply(res, 401, { error: "Your session is invalid. Please sign in again." });
       const userId = auth.user.id;
+
+      if (req.query?.view === "platform") {
+        if (!platformOwnerUserId || userId !== platformOwnerUserId) {
+          return reply(res, 404, { error: "Not found." });
+        }
+        if (typeof admin.auth.admin?.listUsers !== "function") {
+          return reply(res, 503, { error: "Platform activity service is not configured." });
+        }
+        const [usersResult, eventsResult, scansResult] = await Promise.all([
+          admin.auth.admin.listUsers({ page: 1, perPage: 1000 }),
+          admin.from("usage_events")
+            .select("user_id,event_type,occurred_at")
+            .order("occurred_at", { ascending: false })
+            .limit(10000),
+          admin.from("scan_history")
+            .select("user_id,created_at")
+            .order("created_at", { ascending: false })
+            .limit(10000)
+        ]);
+        const failure = usersResult?.error || eventsResult?.error || scansResult?.error;
+        if (failure) throw failure;
+        const users = usersResult?.data?.users || [];
+        return reply(res, 200, {
+          success: true,
+          scope: "platform_owner",
+          activity: summarizePlatformActivity({
+            users,
+            usageEvents: eventsResult?.data || [],
+            scanRows: scansResult?.data || [],
+            now: now()
+          })
+        });
+      }
+
       const monthStart = getUsageMonthStart(now());
       const [entitlement, scans, reports, mentor] = await Promise.all([
         admin.from("account_entitlements").select("plan_code,status,monthly_scan_limit,created_at,updated_at").eq("user_id", userId).maybeSingle(),
