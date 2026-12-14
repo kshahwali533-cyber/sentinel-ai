@@ -31,7 +31,7 @@ function makeAdmin(userId = OWNER_ID) {
         async listUsers(options) {
           calls.push({ type: "listUsers", options });
           return { data: { users: [
-            { id: OWNER_ID, email: "private-owner@example.test", created_at: "2026-11-20T00:00:00.000Z" },
+            { id: OWNER_ID, email: "private-owner@example.test", created_at: "2026-10-20T00:00:00.000Z" },
             { id: OTHER_ID, email: "private-user@example.test", created_at: "2026-12-10T00:00:00.000Z" }
           ] }, error: null };
         }
@@ -65,7 +65,7 @@ function makeAdmin(userId = OWNER_ID) {
 test("platform activity summary separates accounts, feature events, and 30-day activity", () => {
   const summary = summarizePlatformActivity({
     users: [
-      { id: OWNER_ID, created_at: "2026-11-20T00:00:00.000Z" },
+      { id: OWNER_ID, created_at: "2026-10-20T00:00:00.000Z" },
       { id: OTHER_ID, created_at: "2026-12-10T00:00:00.000Z" }
     ],
     usageEvents: [
