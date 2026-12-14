@@ -39,3 +39,10 @@ test("new challenges start unreviewed and archive only through the archive actio
   assert.match(api, /workflow_status: "open"/);
   assert.match(api, /Use the archive action to archive a challenge/);
 });
+
+test("Challenge Hub report export explicitly excludes private notes, raw evidence and audit events", () => {
+  assert.match(api, /challenge_export/);
+  assert.match(api, /private_notes_included: false/);
+  assert.match(api, /raw_evidence_included: false/);
+  assert.match(api, /audit_events_included: false/);
+});
