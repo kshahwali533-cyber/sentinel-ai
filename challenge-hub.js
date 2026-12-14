@@ -146,12 +146,20 @@
         '<select data-note-type aria-label="Research note type"><option value="observation">Observation</option><option value="hypothesis">Hypothesis</option><option value="test_plan">Test plan</option><option value="conclusion">Conclusion</option><option value="remediation">Remediation</option></select>' +
         '<textarea data-note-content aria-label="Research note content" rows="2" maxlength="10000" placeholder="Record a research note"></textarea>' +
         '<button type="button" data-challenge-action="add-note" data-id="' + id + '">Save note</button></div>' +
-        '<div class="challenge-tool"><h4>Add evidence metadata</h4>' +
-        '<input data-evidence-title aria-label="Evidence title" maxlength="160" placeholder="Evidence title">' +
-        '<select data-evidence-type aria-label="Evidence type"><option value="text_excerpt">Text excerpt</option><option value="hash">Hash</option><option value="screenshot_reference">Screenshot reference</option><option value="log_excerpt">Log excerpt</option><option value="reproduction_step">Reproduction step</option><option value="file_reference">Private file reference</option></select>' +
-        '<textarea data-evidence-description aria-label="Evidence description" rows="2" maxlength="5000" placeholder="Sanitized description / excerpt"></textarea>' +
-        '<input data-evidence-reference aria-label="Internal evidence reference" maxlength="512" placeholder="Internal reference only (no URL or secrets)">' +
-        '<input data-evidence-hash aria-label="Evidence SHA-256 hash" maxlength="64" placeholder="SHA-256 (optional)">' +
+        '<div class="challenge-tool"><h4>Add evidence</h4>' +
+        '<p class="research-meta">صرف ثبوت کا نام اور مختصر، صاف وضاحت لکھیں۔ باقی تکنیکی معلومات اختیاری ہیں۔</p>' +
+        '<label>Evidence title</label>' +
+        '<input data-evidence-title aria-label="Evidence title" maxlength="160" placeholder="مثلاً: Sentinel AI Workflow Test">' +
+        '<label>What does this evidence show?</label>' +
+        '<textarea data-evidence-description aria-label="Evidence description" rows="3" maxlength="5000" placeholder="مختصر وضاحت لکھیں۔ پاس ورڈ، ٹوکن یا ذاتی معلومات شامل نہ کریں۔"></textarea>' +
+        '<details><summary>Optional technical details</summary>' +
+        '<label>Evidence format</label>' +
+        '<select data-evidence-type aria-label="Evidence type"><option value="text_excerpt">Text excerpt</option><option value="screenshot_reference">Screenshot reference</option><option value="log_excerpt">Log excerpt</option><option value="reproduction_step">Reproduction step</option><option value="file_reference">Private file reference</option><option value="hash">Hash</option></select>' +
+        '<label>Internal reference (optional)</label>' +
+        '<input data-evidence-reference aria-label="Internal evidence reference" maxlength="512" placeholder="خالی چھوڑ دیں؛ خودکار حوالہ بن جائے گا">' +
+        '<label>SHA-256 (optional)</label>' +
+        '<input data-evidence-hash aria-label="Evidence SHA-256 hash" maxlength="64" placeholder="اگر معلوم نہ ہو تو خالی چھوڑ دیں">' +
+        '</details>' +
         '<button type="button" data-challenge-action="add-evidence" data-id="' + id + '">Save evidence</button></div>' +
         '<div class="challenge-tool"><h4>Set research outcome</h4>' +
         '<select data-result-state aria-label="Research outcome"><option value="INCONCLUSIVE">INCONCLUSIVE</option><option value="VERIFIED">VERIFIED</option><option value="REFUTED">REFUTED</option><option value="SOLVED">SOLVED</option></select>' +
@@ -309,7 +317,8 @@
         title: card.querySelector("[data-evidence-title]").value,
         evidenceType: card.querySelector("[data-evidence-type]").value,
         description: card.querySelector("[data-evidence-description]").value,
-        contentReference: card.querySelector("[data-evidence-reference]").value,
+        contentReference: card.querySelector("[data-evidence-reference]").value.trim() ||
+          ("Sentinel AI Challenge Hub · " + id.slice(0, 8) + " · Evidence " + new Date().toISOString()),
         sha256: card.querySelector("[data-evidence-hash]").value
       });
     } else if (action === "set-result") {
