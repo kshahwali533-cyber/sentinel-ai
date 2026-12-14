@@ -39,3 +39,9 @@ test("AI Mentor review is an explicit user action and reuses the existing assist
   assert.match(client, /window\.fetch\("\/api\/assistant"/);
   assert.match(client, /No target traffic was sent/);
 });
+
+test("Challenge Hub exposes redacted export and archive actions", () => {
+  assert.match(client, /data-challenge-action="export"/);
+  assert.match(client, /Download redacted report/);
+  assert.match(client, /data-challenge-action="archive"/);
+});
