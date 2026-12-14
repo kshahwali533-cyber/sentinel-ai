@@ -123,11 +123,15 @@ The UI must show source freshness and scope uncertainty separately from result s
 ## Implementation sequence
 
 1. Review the additive schema draft against the existing production research schema.
-2. Generate the actual migration through the Supabase CLI in a disposable local environment; the current SQL file is a review draft, not a deployable migration.
-3. Run isolated two-user RLS and schema tests; do not apply to production without owner approval.
-4. Complete the mobile-first Challenge Hub interface and report export.
+2. Generated `supabase/migrations/20261214182554_challenge_hub.sql` using the pinned Supabase CLI.
+3. Applied that migration successfully in disposable local Supabase and passed two-user RLS/ownership checks; it has not been applied to Production.
+4. Complete the mobile-first Challenge Hub interface, AI Mentor review, and redacted report export.
 5. Run authenticated API, regression, security, and mobile/accessibility tests.
-6. Only after all checks pass and the owner approves the live schema change, activate the feature and release to Production for the owner's practical live test.
+6. Only after all checks pass and the owner approves the live schema change, apply the migration to Production, release the code, and let the owner perform practical live testing.
+
+## Migration status
+
+The generated migration `supabase/migrations/20261214182554_challenge_hub.sql` is committed in PR #139. It was created with the pinned Supabase CLI and successfully applied to the disposable local Supabase stack, including the two-user ownership/RLS test. It has **not** been applied to the Production project.
 
 ## Current known platform consideration
 
