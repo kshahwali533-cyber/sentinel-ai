@@ -13,7 +13,7 @@ test("Challenge Hub client preserves Preview Safe Mode before creating its auth 
 });
 
 test("Challenge Hub client sends application requests only to its same-origin API", () => {
-  assert.match(client, /window\.fetch\("\/api\/challenges"/);
+  assert.match(client, /payload \? "\/api\/research" : "\/api\/research\?workspace=challenges"/);
   assert.match(client, /\/__sentinel-supabase/);
   assert.doesNotMatch(client, /window\.open\s*\(/);
 });
