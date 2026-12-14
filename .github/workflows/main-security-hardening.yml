@@ -31,7 +31,7 @@ jobs:
           node --check api/_lib/public-ip.js
           node --check api/_lib/read-limited.js
           node --check api/_lib/challenge-validation.js
-          node --check api/challenges.js
+          node --check api/_lib/challenge-api.js
           node --check challenge-hub.js
       - name: Run security tests
         run: node --test test/*.test.js tests/*.test.js
