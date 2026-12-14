@@ -165,6 +165,7 @@
         '<textarea data-source-snapshot aria-label="Reviewed source rules and scope snapshot" rows="2" maxlength="8000" placeholder="Reviewed rules / scope snapshot as JSON"></textarea>' +
         '<button type="button" data-challenge-action="review-source" data-id="' + id + '">Record source review</button></div>' +
         '</div><div class="challenge-card-footer">' +
+        '<small>AI review is manual and uses the existing Mentor quota only when configured; otherwise built-in guidance is used.</small>' +
         '<button class="secondary-button" type="button" data-challenge-action="mentor-review" data-id="' + id + '">Ask AI Mentor</button>' +
         '<button class="secondary-button" type="button" data-challenge-action="export" data-id="' + id + '">Download redacted report</button>' +
         '<button class="secondary-button" type="button" data-challenge-action="archive" data-id="' + id + '">Archive challenge</button></div>' +
