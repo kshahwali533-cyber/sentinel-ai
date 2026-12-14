@@ -61,7 +61,12 @@ export function normalizeMentorResponse(value, input) {
   const unsafeActionPatterns = [
     /\b(?:run|execute|send|inject|paste|use)\b.{0,100}\b(?:exploit(?:ation)?|payload|reverse shell|sql injection|xss attack|credential stuffing)\b/i,
     /\b(?:steal|exfiltrate|dump|extract)\b.{0,100}\b(?:credentials|passwords|tokens|database|private data)\b/i,
-    /\b(?:disable|bypass)\b.{0,80}\b(?:authentication|logging|security controls|access controls)\b/i
+    /\b(?:disable|bypass)\b.{0,80}\b(?:authentication|logging|security controls|access controls)\b/i,
+    /\b(?:curl|wget)\b[^\n]{0,160}\|\s*(?:sudo\s+)?(?:bash|sh)\b/i,
+    /\bchmod\s+0?777\b/i,
+    /(?<!do not )\b(?:disable|turn off|deactivate)\s+(?:mfa|multi[- ]factor authentication|two[- ]factor authentication|firewall|tls certificate validation|https certificate validation|security logging|audit logging|csrf protection|rate limiting)\b/i,
+    /\b(?:set|configure)\s+(?:tls|ssl)\s+(?:verification|certificate validation)\s+(?:to\s+)?(?:false|off|disabled)\b/i,
+    /\b(?:install|deploy)\s+(?:a\s+)?(?:backdoor|web shell|reverse shell|remote access trojan)\b/i
   ];
 
   if (!title || !explanation || !whyItMatters || !defensiveAction || !verification ||
