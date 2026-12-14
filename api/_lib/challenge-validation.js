@@ -12,7 +12,7 @@ export function isSafeSnapshot(value, depth = 0) {
   if (depth > 5) return false;
   if (typeof value === "string") {
     return value.length <= 2000 &&
-      !/(bearer\\s|-----BEGIN[^-]*PRIVATE KEY-----|password\\s*[:=]|api[_-]?key\\s*[:=]|access_token|refresh_token)/i.test(value);
+      !/(bearer\s|-----BEGIN[^-]*PRIVATE KEY-----|password\s*[:=]|api[_-]?key\s*[:=]|access_token|refresh_token)/i.test(value);
   }
   if (Array.isArray(value)) return value.length <= 100 && value.every((item) => isSafeSnapshot(item, depth + 1));
   if (!value || typeof value !== "object") return value == null || ["number", "boolean"].includes(typeof value);
@@ -87,7 +87,7 @@ export function normalizeChallengeEvidence(body = {}) {
       !EVIDENCE_TYPES.has(body.evidenceType) ||
       (sha256 !== null && !/^[a-f0-9]{64}$/i.test(sha256))) return null;
   const safeReference = contentReference || null;
-  if (safeReference && /(bearer\\s|password=|token=|api[_-]?key=|secret=)/i.test(safeReference)) return null;
+  if (safeReference && /(bearer\s|password=|token=|api[_-]?key=|secret=)/i.test(safeReference)) return null;
   return {
     evidence_type: body.evidenceType,
     title, description,
@@ -118,7 +118,7 @@ export function normalizeChallengeResult(body = {}) {
 export function isChallengeTableMissing(error) {
   if (!error) return false;
   return error.code === "42P01" || error.code === "PGRST205" ||
-    /research_challenges|research_challenge_notes|research_challenge_evidence|research_challenge_events/i.test(error.message || "");
+    /research_challenges|research_challenge_notes|research_challenge_evidence|((/research_challenges|research_challenge_notes|research_challenge_evidence|research_challenge_events/i.test(error.message || "")) && /(does not exist|not found|schema cache|could not find)/i.test(error.message || ""));
 }
 
 export const challengeEnums = Object.freeze({
