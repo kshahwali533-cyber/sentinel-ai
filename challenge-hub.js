@@ -1,0 +1,262 @@
+"use strict";
+
+(() => {
+  const statusNode = document.getElementById("challengeHubStatus");
+  const workspace = document.getElementById("challengeHubWorkspace");
+  const listNode = document.getElementById("challengeHubList");
+  if (!statusNode || !workspace || !listNode) return;
+
+  const safeMode = window.SENTINEL_RUNTIME_CONFIG?.isProduction !== true;
+  const supabaseUrl = window.SENTINEL_RUNTIME_CONFIG?.supabaseUrl || "https://vceqmqwszvisvxxbgbfs.supabase.co";
+  const publishableKey = window.SENTINEL_RUNTIME_CONFIG?.supabasePublishableKey || "sb_publishable_t4A5zMUDFmPY4Q7bJA0tBA_nrCfe2RC";
+
+  function escapeHTML(value) {
+    return String(value ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;");
+  }
+
+  function setStatus(message, kind = "notice") {
+    statusNode.className = kind;
+    statusNode.textContent = message;
+  }
+
+  function setControlsDisabled(disabled) {
+    workspace.querySelectorAll("input, textarea, select, button").forEach((node) => {
+      node.disabled = disabled;
+      if (disabled) node.setAttribute("aria-disabled", "true");
+      else node.removeAttribute("aria-disabled");
+    });
+  }
+
+  if (safeMode) {
+    setStatus("Preview Safe Mode: Challenge Hub account and database actions are disabled here. Production is unchanged.");
+    setControlsDisabled(true);
+    return;
+  }
+
+  function sameOriginSupabaseFetch(input, init) {
+    const supabaseOrigin = new URL(supabaseUrl).origin;
+    const proxyPrefix = window.location.origin + "/__sentinel-supabase";
+    const requestUrl = new URL(input instanceof Request ? input.url : String(input), window.location.origin);
+    if (requestUrl.origin !== supabaseOrigin) return window.fetch(input, init);
+    const proxied = proxyPrefix + requestUrl.pathname + requestUrl.search;
+    return input instanceof Request
+      ? window.fetch(new Request(proxied, input), init)
+      : window.fetch(proxied, init);
+  }
+
+  if (!window.supabase?.createClient) {
+    setStatus("Challenge Hub could not initialize the account service. Reload the page and try again.", "error");
+    setControlsDisabled(true);
+    return;
+  }
+
+  const client = window.supabase.createClient(supabaseUrl, publishableKey, {
+    global: { fetch: sameOriginSupabaseFetch }
+  });
+
+  let currentData = { challenges: [], notes: [], evidence: [], events: [] };
+  let busy = false;
+
+  async function getAccessToken() {
+    const { data, error } = await client.auth.getSession();
+    if (error) throw error;
+    return data?.session?.access_token || "";
+  }
+
+  async function apiRequest(payload) {
+    const token = await getAccessToken();
+    if (!token) throw new Error("Please sign in to use Challenge Hub.");
+    const response = await window.fetch("/api/challenges", {
+      method: payload ? "POST" : "GET",
+      headers: {
+        ...(payload ? { "Content-Type": "application/json" } : {}),
+        Authorization: "Bearer " + token
+      },
+      body: payload ? JSON.stringify(payload) : undefined
+    });
+    let data = {};
+    try { data = await response.json(); } catch { throw new Error("Challenge Hub returned an unreadable response."); }
+    if (!response.ok) {
+      const error = new Error(data.error || "Challenge Hub request failed.");
+      error.code = data.code || "";
+      error.status = response.status;
+      throw error;
+    }
+    return data;
+  }
+
+  function render(data) {
+    currentData = data;
+    const challenges = Array.isArray(data.challenges) ? data.challenges : [];
+    if (!challenges.length) {
+      listNode.innerHTML = '<div class="message">No challenges yet. Add your first CTF, bug-bounty, authorized-assessment, or code-review record above.</div>';
+      return;
+    }
+
+    listNode.innerHTML = challenges.map((item) => {
+      const id = escapeHTML(item.id);
+      const notes = (data.notes || []).filter((note) => note.challenge_id === item.id);
+      const evidence = (data.evidence || []).filter((entry) => entry.challenge_id === item.id);
+      const events = (data.events || []).filter((entry) => entry.challenge_id === item.id).slice(0, 5);
+      const noteHTML = notes.slice(0, 5).map((note) =>
+        '<li><strong>' + escapeHTML(note.note_type) + '</strong> · ' + escapeHTML(note.content) + '</li>'
+      ).join("") || "<li>No notes recorded.</li>";
+      const evidenceHTML = evidence.map((entry) =>
+        '<li><strong>' + escapeHTML(entry.title) + '</strong> · ' + escapeHTML(entry.evidence_type) +
+        (entry.sha256 ? ' · SHA-256 ' + escapeHTML(entry.sha256) : "") + '<small>' +
+        escapeHTML(entry.description || entry.content_reference || "") + '</small></li>'
+      ).join("") || "<li>No evidence recorded.</li>";
+      const eventHTML = events.map((event) =>
+        '<li>' + escapeHTML(event.event_type) + ' · ' + escapeHTML(new Date(event.created_at).toLocaleString()) + '</li>'
+      ).join("") || "<li>No audit events yet.</li>";
+
+      return '<article class="challenge-card" data-challenge-card="' + id + '">' +
+        '<div class="challenge-card-head"><div><span class="challenge-type">' + escapeHTML(item.challenge_type.replace(/_/g, " ")) + '</span>' +
+        '<h3>' + escapeHTML(item.title) + '</h3></div><span class="challenge-result">' + escapeHTML(item.result_state) + '</span></div>' +
+        '<p>' + escapeHTML(item.description || "No description supplied.") + '</p>' +
+        '<div class="challenge-meta">Workflow: ' + escapeHTML(item.workflow_status) +
+        ' · Source: ' + escapeHTML(item.source_status) +
+        ' · Last reviewed: ' + escapeHTML(item.source_checked_at ? new Date(item.source_checked_at).toLocaleString() : "Not reviewed") + '</div>' +
+        (item.source_url ? '<p class="challenge-source">Official source: ' + escapeHTML(item.source_url) + '</p>' : "") +
+        '<details><summary>Research notes (' + notes.length + ')</summary><ul>' + noteHTML + '</ul></details>' +
+        '<details><summary>Evidence (' + evidence.length + ')</summary><ul>' + evidenceHTML + '</ul></details>' +
+        '<details><summary>Recent audit events</summary><ul>' + eventHTML + '</ul></details>' +
+        '<div class="challenge-tools">' +
+        '<div class="challenge-tool"><h4>Add research note</h4>' +
+        '<select data-note-type><option value="observation">Observation</option><option value="hypothesis">Hypothesis</option><option value="test_plan">Test plan</option><option value="conclusion">Conclusion</option><option value="remediation">Remediation</option></select>' +
+        '<textarea data-note-content rows="2" maxlength="10000" placeholder="Record a research note"></textarea>' +
+        '<button type="button" data-challenge-action="add-note" data-id="' + id + '">Save note</button></div>' +
+        '<div class="challenge-tool"><h4>Add evidence metadata</h4>' +
+        '<input data-evidence-title maxlength="160" placeholder="Evidence title">' +
+        '<select data-evidence-type><option value="text_excerpt">Text excerpt</option><option value="hash">Hash</option><option value="screenshot_reference">Screenshot reference</option><option value="log_excerpt">Log excerpt</option><option value="reproduction_step">Reproduction step</option><option value="file_reference">Private file reference</option></select>' +
+        '<textarea data-evidence-description rows="2" maxlength="5000" placeholder="Sanitized description / excerpt"></textarea>' +
+        '<input data-evidence-reference maxlength="512" placeholder="Internal reference only (no URL or secrets)">' +
+        '<input data-evidence-hash maxlength="64" placeholder="SHA-256 (optional)">' +
+        '<button type="button" data-challenge-action="add-evidence" data-id="' + id + '">Save evidence</button></div>' +
+        '<div class="challenge-tool"><h4>Set research outcome</h4>' +
+        '<select data-result-state><option value="INCONCLUSIVE">INCONCLUSIVE</option><option value="VERIFIED">VERIFIED</option><option value="REFUTED">REFUTED</option><option value="SOLVED">SOLVED</option></select>' +
+        '<input data-result-evidence maxlength="800" placeholder="Evidence IDs, comma-separated">' +
+        '<textarea data-result-limitations rows="2" maxlength="5000" placeholder="Limitations (required for VERIFIED / REFUTED)"></textarea>' +
+        '<textarea data-result-acceptance rows="2" maxlength="3000" placeholder="Acceptance criteria (required for SOLVED)"></textarea>' +
+        '<textarea data-result-remediation rows="2" maxlength="5000" placeholder="Defensive remediation (optional)"></textarea>' +
+        '<button type="button" data-challenge-action="set-result" data-id="' + id + '">Save outcome</button></div>' +
+        '<div class="challenge-tool"><h4>Human source review</h4>' +
+        '<select data-source-status><option value="active">Active</option><option value="paused">Paused</option><option value="closed">Closed</option><option value="stale">Stale</option><option value="unknown">Unknown</option></select>' +
+        '<textarea data-source-snapshot rows="2" maxlength="8000" placeholder="Reviewed rules / scope snapshot as JSON"></textarea>' +
+        '<button type="button" data-challenge-action="review-source" data-id="' + id + '">Record source review</button></div>' +
+        '</div><div class="challenge-card-footer"><button class="secondary-button" type="button" data-challenge-action="archive" data-id="' + id + '">Archive challenge</button></div>' +
+        '</article>';
+    }).join("");
+  }
+
+  async function load() {
+    if (busy) return;
+    busy = true;
+    setStatus("Loading your private Challenge Hub…");
+    try {
+      const data = await apiRequest(null);
+      render(data);
+      setStatus("Challenge Hub is active. Analysis-only mode: no target or source traffic is sent.", "success");
+      setControlsDisabled(false);
+    } catch (error) {
+      if (error.code === "feature_not_activated") {
+        setStatus("Challenge Hub is prepared but not activated yet. Its private database migration and isolated security checks must finish before you can use it in Production.");
+        setControlsDisabled(true);
+      } else if (error.status === 401) {
+        setStatus("Sign in to use your private Challenge Hub.");
+        setControlsDisabled(true);
+      } else {
+        setStatus(error.message || "Unable to load Challenge Hub.", "error");
+        setControlsDisabled(true);
+      }
+    } finally {
+      busy = false;
+    }
+  }
+
+  async function runAction(payload) {
+    if (busy) return;
+    busy = true;
+    setStatus("Saving your Challenge Hub update…");
+    try {
+      await apiRequest(payload);
+      setStatus("Saved. Refreshing your private workspace…", "success");
+      await load();
+    } catch (error) {
+      setStatus(error.message || "Challenge Hub action failed.", "error");
+    } finally {
+      busy = false;
+    }
+  }
+
+  workspace.addEventListener("click", (event) => {
+    const button = event.target.closest("[data-challenge-action]");
+    if (!button || button.disabled) return;
+    const action = button.dataset.challengeAction;
+    const card = button.closest("[data-challenge-card]");
+    const id = button.dataset.id || card?.dataset.challengeCard;
+    if (action === "create") {
+      const title = workspace.querySelector("[data-create-title]").value;
+      const description = workspace.querySelector("[data-create-description]").value;
+      const challengeType = workspace.querySelector("[data-create-type]").value;
+      const sourceName = workspace.querySelector("[data-create-source-name]").value;
+      const sourceUrl = workspace.querySelector("[data-create-source-url]").value;
+      void runAction({ action: "challenge_create", title, description, challengeType, sourceName, sourceUrl, sourceSnapshot: {}, scopeSnapshot: { mode: "analysis_only", review_required: true } });
+      return;
+    }
+    if (!card || !id) return;
+    if (action === "add-note") {
+      void runAction({ action: "challenge_add_note", challengeId: id, noteType: card.querySelector("[data-note-type]").value, content: card.querySelector("[data-note-content]").value });
+    } else if (action === "add-evidence") {
+      void runAction({
+        action: "challenge_add_evidence", challengeId: id,
+        title: card.querySelector("[data-evidence-title]").value,
+        evidenceType: card.querySelector("[data-evidence-type]").value,
+        description: card.querySelector("[data-evidence-description]").value,
+        contentReference: card.querySelector("[data-evidence-reference]").value,
+        sha256: card.querySelector("[data-evidence-hash]").value
+      });
+    } else if (action === "set-result") {
+      const ids = card.querySelector("[data-result-evidence]").value.split(",").map((value) => value.trim()).filter(Boolean);
+      void runAction({
+        action: "challenge_set_result", challengeId: id,
+        resultState: card.querySelector("[data-result-state]").value,
+        evidenceIds: ids,
+        limitations: card.querySelector("[data-result-limitations]").value,
+        acceptanceCriteria: card.querySelector("[data-result-acceptance]").value,
+        remediation: card.querySelector("[data-result-remediation]").value
+      });
+    } else if (action === "review-source") {
+      let snapshot;
+      try { snapshot = JSON.parse(card.querySelector("[data-source-snapshot]").value); }
+      catch { setStatus("Source review snapshot must be valid JSON.", "error"); return; }
+      void runAction({ action: "challenge_review_source", challengeId: id, sourceStatus: card.querySelector("[data-source-status]").value, sourceSnapshot: snapshot });
+    } else if (action === "archive") {
+      if (window.confirm("Archive this challenge? Its records will remain in your private audit history.")) {
+        void runAction({ action: "challenge_archive", challengeId: id });
+      }
+    }
+  });
+
+  client.auth.onAuthStateChange((_event, session) => {
+    if (session?.access_token) void load();
+    else {
+      listNode.textContent = "Sign in to load your private challenges.";
+      setStatus("Sign in to use your private Challenge Hub.");
+      setControlsDisabled(true);
+    }
+  });
+
+  void client.auth.getSession().then(({ data, error }) => {
+    if (error) throw error;
+    if (data?.session?.access_token) void load();
+    else {
+      setStatus("Sign in to use your private Challenge Hub.");
+      setControlsDisabled(true);
+    }
+  }).catch(() => {
+    setStatus("Unable to check your account session. Reload the page and try again.", "error");
+    setControlsDisabled(true);
+  });
+})();
