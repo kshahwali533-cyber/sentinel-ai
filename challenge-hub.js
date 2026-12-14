@@ -168,8 +168,10 @@
         '<details class="challenge-scope-draft" open><summary>Extracted scope draft · human review required</summary>' +
         '<p><strong>Candidate assets:</strong> ' + escapeHTML((scopeDraft.in_scope_assets || scopeDraft.candidate_assets || []).map((asset) => asset.pattern || asset.url || asset.hostname).join(", ") || "None detected") + '</p>' +
         '<p><strong>Exclusions:</strong> ' + escapeHTML((scopeDraft.excluded_assets || []).map((asset) => asset.pattern || asset.url || asset.hostname).join(", ") || (scopeDraft.exclusion_lines || []).join(" | ") || "Not detected") + '</p>' +
-        '<p><strong>Method mentions:</strong> ' + escapeHTML((scopeDraft.permitted_method_mentions || []).join(", ") || "No permitted methods detected") + '</p>' +\n        '<p><strong>Prohibited methods:</strong> ' + escapeHTML((scopeDraft.prohibited_method_mentions || []).join(", ") || "None detected") + '</p>' +
-        '<p><strong>Dates:</strong> ' + escapeHTML((scopeDraft.date_mentions || []).join(", ") || "None detected") + '</p>' +\n        '<p><strong>Invalid dates:</strong> ' + escapeHTML((scopeDraft.invalid_date_mentions || []).join(", ") || "None detected") + '</p>' +
+        '<p><strong>Method mentions:</strong> ' + escapeHTML((scopeDraft.permitted_method_mentions || []).join(", ") || "No permitted methods detected") + '</p>' +
+        '<p><strong>Prohibited methods:</strong> ' + escapeHTML((scopeDraft.prohibited_method_mentions || []).join(", ") || "None detected") + '</p>' +
+        '<p><strong>Dates:</strong> ' + escapeHTML((scopeDraft.date_mentions || []).join(", ") || "None detected") + '</p>' +
+        '<p><strong>Invalid dates:</strong> ' + escapeHTML((scopeDraft.invalid_date_mentions || []).join(", ") || "None detected") + '</p>' +
         '<ul>' + (scopeDraft.uncertainty || []).map((item) => '<li>' + escapeHTML(item) + '</li>').join("") + '</ul>' +
         '<p><strong>Not authorization:</strong> This draft is not saved, does not verify scope, and grants no permission.</p></details>'
       ) : "";
