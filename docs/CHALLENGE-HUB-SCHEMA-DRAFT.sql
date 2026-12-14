@@ -141,12 +141,10 @@ revoke all on table
   public.research_challenge_events
 from public, anon, authenticated;
 
-grant all on table
-  public.research_challenges,
-  public.research_challenge_notes,
-  public.research_challenge_evidence,
-  public.research_challenge_events
-to service_role;
+grant select, insert, update on public.research_challenges to service_role;
+grant select, insert on public.research_challenge_notes to service_role;
+grant select, insert on public.research_challenge_evidence to service_role;
+grant select, insert on public.research_challenge_events to service_role;
 grant usage, select on sequence public.research_challenge_events_id_seq to service_role;
 
 commit;
