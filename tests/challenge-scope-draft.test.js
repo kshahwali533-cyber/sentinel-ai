@@ -1,24 +1,47 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { analyzeChallengeScopeText } from "../api/_lib/challenge-scope-draft.js";
-test("extracts explicit HTTPS hosts but never authorizes them", () => {
- const r=analyzeChallengeScopeText("In scope: https://app.example.com/login\nGET and HEAD only.");
- assert.deepEqual(r.candidate_assets,[{hostname:"app.example.com",verified:false,authorization:"not_established"}]);
- assert.equal(r.authorization_granted,false); assert.deepEqual(r.safe_method_mentions,["GET","HEAD"]);
+
+test("separates explicitly in-scope and excluded assets without granting authorization", () => {
+  const result = analyzeChallengeScopeText("In scope: https://app.example.com/login\nExcluded: https://admin.example.com\nAllowed methods: GET and HEAD.");
+  assert.deepEqual(result.in_scope_assets.map((asset) => asset.hostname), ["app.example.com"]);
+  assert.deepEqual(result.excluded_assets.map((asset) => asset.hostname), ["admin.example.com"]);
+  assert.equal(result.authorization_granted, false);
+  assert.equal(result.human_review_required, true);
+  assert.deepEqual(result.permitted_method_mentions, ["GET", "HEAD"]);
 });
-test("preserves exclusions and flags potentially intrusive methods", () => {
- const r=analyzeChallengeScopeText("Excluded: admin.example.com\nPOST and DELETE are not permitted.");
- assert.equal(r.exclusion_lines.length,1); assert.deepEqual(r.blocked_method_mentions,["POST","DELETE"]);
+
+test("does not classify method restrictions as asset exclusions", () => {
+  const result = analyzeChallengeScopeText("In scope: https://app.example.com\nPOST and DELETE are not permitted.");
+  assert.deepEqual(result.exclusion_lines, []);
+  assert.deepEqual(result.prohibited_method_mentions, ["POST", "DELETE"]);
 });
-test("extracts dates and disclosure wording without inferring validity", () => {
- const r=analyzeChallengeScopeText("Coordinated vulnerability disclosure. Deadline 2026-12-31.");
- assert.deepEqual(r.date_mentions,["2026-12-31"]); assert.equal(r.disclosure_lines.length,1);
+
+test("extracts wildcard scope patterns as unverified candidates", () => {
+  const result = analyzeChallengeScopeText("In-scope assets: https://*.example.com");
+  assert.equal(result.in_scope_assets[0].pattern, "*.example.com");
+  assert.equal(result.in_scope_assets[0].verified, false);
 });
+
+test("validates real calendar dates and reports invalid dates separately", () => {
+  const result = analyzeChallengeScopeText("In scope: https://app.example.com\nDeadline 2026-12-31; invalid date 2026-02-31.");
+  assert.deepEqual(result.date_mentions, ["2026-12-31"]);
+  assert.deepEqual(result.invalid_date_mentions, ["2026-02-31"]);
+});
+
+test("does not extract credentials, IP literals, or non-HTTPS assets", () => {
+  const result = analyzeChallengeScopeText("In scope: https://user:pass@app.example.com https://127.0.0.1 http://insecure.example.com");
+  assert.deepEqual(result.in_scope_assets, []);
+});
+
+test("requires explicit labels before treating HTTPS hosts as in scope", () => {
+  const result = analyzeChallengeScopeText("Read more at https://app.example.com");
+  assert.deepEqual(result.in_scope_assets, []);
+  assert.ok(result.uncertainty.some((item) => item.includes("No explicitly labelled in-scope")));
+});
+
 test("rejects empty, non-string, and oversized input", () => {
- assert.equal(analyzeChallengeScopeText(" "),null); assert.equal(analyzeChallengeScopeText({}),null);
- assert.equal(analyzeChallengeScopeText("x".repeat(12001)),null);
-});
-test("ignores credential-bearing URLs and non-HTTPS targets", () => {
- const r=analyzeChallengeScopeText("https://user:pass@app.example.com https://app.example.com https://127.0.0.1 http://insecure.example.com");
- assert.deepEqual(r.candidate_urls,["https://app.example.com"]);
+  assert.equal(analyzeChallengeScopeText(" "), null);
+  assert.equal(analyzeChallengeScopeText({}), null);
+  assert.equal(analyzeChallengeScopeText("x".repeat(12001)), null);
 });
