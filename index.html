@@ -713,16 +713,16 @@
 <section id="challenge-hub">
   <h2 class="section-title">Ethical Hacking & Challenge Hub</h2>
   <div class="history">
-    <p class="message">A private workspace for CTF challenges, bug-bounty research, authorized assessments, and code reviews. New records are analysis-only; creating a challenge never scans a target or fetches its source.</p>
-    <div class="notice" role="note">
-      <strong>Authorization boundary:</strong> CTF work stays inside the official sandbox. Bug-bounty and external assessment work requires the exact current written scope and permission. This Hub does not run exploits, send target traffic, or submit disclosures.
+    <p class="message challenge-hub-intro">A private workspace to organize CTF exercises, in-scope bug bounty programs, and explicitly authorized security assessments. All records are analysis-only. Creating a record never contacts a target or retrieves external content.</p>
+    <div class="notice challenge-authorization" role="note">
+      <strong>Authorization required:</strong> Keep CTF activity inside the official sandbox. Test external assets only when current written authorization explicitly covers the exact asset and activity. Challenge Hub does not execute exploits, send target traffic, or submit reports.
     </div>
     <div id="challengeHubStatus" class="notice" role="status" aria-live="polite">Sign in to use your private Challenge Hub.</div>
     <div id="challengeHubWorkspace">
       <div class="analytics-panel">
-        <h3>Create a challenge record</h3>
+        <h3>New challenge</h3>
         <label for="challengeCreateTitle">Challenge title</label>
-        <input id="challengeCreateTitle" data-create-title type="text" maxlength="160" placeholder="e.g. Web CTF — authentication logic">
+        <input id="challengeCreateTitle" data-create-title type="text" maxlength="160" placeholder="e.g. Web application authentication challenge">
         <label for="challengeCreateType">Challenge type</label>
         <select id="challengeCreateType" data-create-type>
           <option value="ctf">CTF challenge</option>
@@ -730,13 +730,13 @@
           <option value="authorized_assessment">Authorized assessment</option>
           <option value="code_review">Code review</option>
         </select>
-        <label for="challengeCreateSourceName">Official source / program name (optional)</label>
+        <label for="challengeCreateSourceName">Official program or platform (optional)</label>
         <input id="challengeCreateSourceName" data-create-source-name type="text" maxlength="120" placeholder="Program or platform name">
-        <label for="challengeCreateSourceUrl">Official HTTPS source URL (optional)</label>
+        <label for="challengeCreateSourceUrl">Official program URL (optional)</label>
         <input id="challengeCreateSourceUrl" data-create-source-url type="url" maxlength="2048" placeholder="https://…">
         <label for="challengeCreateDescription">Challenge details</label>
-        <textarea id="challengeCreateDescription" data-create-description rows="3" maxlength="10000" placeholder="Describe the challenge, boundaries, and what you are trying to establish."></textarea>
-        <button type="button" data-challenge-action="create">Create private challenge</button>
+        <textarea id="challengeCreateDescription" data-create-description rows="3" maxlength="10000" placeholder="Summarize the objective, authorized scope, and expected outcome."></textarea>
+        <button type="button" data-challenge-action="create">Create challenge</button>
       </div>
       <div id="challengeHubList" aria-live="polite">
         <div class="message">Your private challenges will appear here.</div>
