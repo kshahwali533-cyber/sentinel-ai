@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import test from "node:test";
 import { createClient } from "@supabase/supabase-js";
-import challengeHandler from "../api/challenges.js";
+import researchHandler from "../api/research.js";
 
 const enabled = Boolean(
   process.env.SUPABASE_URL &&
@@ -23,9 +23,10 @@ function responseRecorder() {
 
 async function invoke(method, token, body) {
   const res = responseRecorder();
-  await challengeHandler({
+  await researchHandler({
     method,
     headers: token ? { authorization: "Bearer " + token } : {},
+    query: method === "GET" ? { workspace: "challenges" } : {},
     body
   }, res);
   return res;
