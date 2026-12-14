@@ -129,26 +129,26 @@
         '<details><summary>Recent audit events</summary><ul>' + eventHTML + '</ul></details>' +
         '<div class="challenge-tools">' +
         '<div class="challenge-tool"><h4>Add research note</h4>' +
-        '<select data-note-type><option value="observation">Observation</option><option value="hypothesis">Hypothesis</option><option value="test_plan">Test plan</option><option value="conclusion">Conclusion</option><option value="remediation">Remediation</option></select>' +
-        '<textarea data-note-content rows="2" maxlength="10000" placeholder="Record a research note"></textarea>' +
+        '<select data-note-type aria-label="Research note type"><option value="observation">Observation</option><option value="hypothesis">Hypothesis</option><option value="test_plan">Test plan</option><option value="conclusion">Conclusion</option><option value="remediation">Remediation</option></select>' +
+        '<textarea data-note-content aria-label="Research note content" rows="2" maxlength="10000" placeholder="Record a research note"></textarea>' +
         '<button type="button" data-challenge-action="add-note" data-id="' + id + '">Save note</button></div>' +
         '<div class="challenge-tool"><h4>Add evidence metadata</h4>' +
-        '<input data-evidence-title maxlength="160" placeholder="Evidence title">' +
-        '<select data-evidence-type><option value="text_excerpt">Text excerpt</option><option value="hash">Hash</option><option value="screenshot_reference">Screenshot reference</option><option value="log_excerpt">Log excerpt</option><option value="reproduction_step">Reproduction step</option><option value="file_reference">Private file reference</option></select>' +
-        '<textarea data-evidence-description rows="2" maxlength="5000" placeholder="Sanitized description / excerpt"></textarea>' +
-        '<input data-evidence-reference maxlength="512" placeholder="Internal reference only (no URL or secrets)">' +
-        '<input data-evidence-hash maxlength="64" placeholder="SHA-256 (optional)">' +
+        '<input data-evidence-title aria-label="Evidence title" maxlength="160" placeholder="Evidence title">' +
+        '<select data-evidence-type aria-label="Evidence type"><option value="text_excerpt">Text excerpt</option><option value="hash">Hash</option><option value="screenshot_reference">Screenshot reference</option><option value="log_excerpt">Log excerpt</option><option value="reproduction_step">Reproduction step</option><option value="file_reference">Private file reference</option></select>' +
+        '<textarea data-evidence-description aria-label="Evidence description" rows="2" maxlength="5000" placeholder="Sanitized description / excerpt"></textarea>' +
+        '<input data-evidence-reference aria-label="Internal evidence reference" maxlength="512" placeholder="Internal reference only (no URL or secrets)">' +
+        '<input data-evidence-hash aria-label="Evidence SHA-256 hash" maxlength="64" placeholder="SHA-256 (optional)">' +
         '<button type="button" data-challenge-action="add-evidence" data-id="' + id + '">Save evidence</button></div>' +
         '<div class="challenge-tool"><h4>Set research outcome</h4>' +
-        '<select data-result-state><option value="INCONCLUSIVE">INCONCLUSIVE</option><option value="VERIFIED">VERIFIED</option><option value="REFUTED">REFUTED</option><option value="SOLVED">SOLVED</option></select>' +
-        '<input data-result-evidence maxlength="800" placeholder="Evidence IDs, comma-separated">' +
-        '<textarea data-result-limitations rows="2" maxlength="5000" placeholder="Limitations (required for VERIFIED / REFUTED)"></textarea>' +
-        '<textarea data-result-acceptance rows="2" maxlength="3000" placeholder="Acceptance criteria (required for SOLVED)"></textarea>' +
-        '<textarea data-result-remediation rows="2" maxlength="5000" placeholder="Defensive remediation (optional)"></textarea>' +
+        '<select data-result-state aria-label="Research outcome"><option value="INCONCLUSIVE">INCONCLUSIVE</option><option value="VERIFIED">VERIFIED</option><option value="REFUTED">REFUTED</option><option value="SOLVED">SOLVED</option></select>' +
+        '<input data-result-evidence aria-label="Outcome evidence IDs" maxlength="800" placeholder="Evidence IDs, comma-separated">' +
+        '<textarea data-result-limitations aria-label="Outcome limitations" rows="2" maxlength="5000" placeholder="Limitations (required for VERIFIED / REFUTED)"></textarea>' +
+        '<textarea data-result-acceptance aria-label="Challenge acceptance criteria" rows="2" maxlength="3000" placeholder="Acceptance criteria (required for SOLVED)"></textarea>' +
+        '<textarea data-result-remediation aria-label="Defensive remediation" rows="2" maxlength="5000" placeholder="Defensive remediation (optional)"></textarea>' +
         '<button type="button" data-challenge-action="set-result" data-id="' + id + '">Save outcome</button></div>' +
         '<div class="challenge-tool"><h4>Human source review</h4>' +
-        '<select data-source-status><option value="active">Active</option><option value="paused">Paused</option><option value="closed">Closed</option><option value="stale">Stale</option><option value="unknown">Unknown</option></select>' +
-        '<textarea data-source-snapshot rows="2" maxlength="8000" placeholder="Reviewed rules / scope snapshot as JSON"></textarea>' +
+        '<select data-source-status aria-label="Reviewed source status"><option value="active">Active</option><option value="paused">Paused</option><option value="closed">Closed</option><option value="stale">Stale</option><option value="unknown">Unknown</option></select>' +
+        '<textarea data-source-snapshot aria-label="Reviewed source rules and scope snapshot" rows="2" maxlength="8000" placeholder="Reviewed rules / scope snapshot as JSON"></textarea>' +
         '<button type="button" data-challenge-action="review-source" data-id="' + id + '">Record source review</button></div>' +
         '</div><div class="challenge-card-footer"><button class="secondary-button" type="button" data-challenge-action="archive" data-id="' + id + '">Archive challenge</button></div>' +
         '</article>';
