@@ -67,7 +67,8 @@ test("result adjudication requires evidence and limitations or acceptance criter
 
 test("missing-table detection is limited to schema/table errors", () => {
   assert.equal(isChallengeTableMissing({ code: "PGRST205", message: "table not found" }), true);
-  assert.equal(isChallengeTableMissing({ code: "42501", message: "permission denied" }), false);\n  assert.equal(isChallengeTableMissing({ code: "42501", message: "permission denied for table research_challenges" }), false);
+  assert.equal(isChallengeTableMissing({ code: "42501", message: "permission denied" }), false);
+  assert.equal(isChallengeTableMissing({ code: "42501", message: "permission denied for table research_challenges" }), false);
 });
 
 test("source and scope snapshots reject credential-like keys and values", () => {
