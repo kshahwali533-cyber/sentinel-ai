@@ -4460,7 +4460,7 @@ async function assessAgentSecurityFromForm() {
 ========================= */
 
 document.addEventListener("DOMContentLoaded", function() {
-  const menuButton = document.querySelector('[data-action="toggle-navigation"]');
+  const menuButton = document.querySelector(".menu-toggle");
   const mainNavigation = document.getElementById("main-navigation");
 
   function setNavigationOpen(isOpen) {
@@ -4471,15 +4471,17 @@ document.addEventListener("DOMContentLoaded", function() {
     document.body.classList.toggle("navigation-open", isOpen && window.matchMedia("(max-width: 820px)").matches);
   }
 
-  if (menuButton && mainNavigation) {
-    menuButton.addEventListener("click", () => {
-      setNavigationOpen(menuButton.getAttribute("aria-expanded") !== "true");
-    });
+  window.toggleNavigation = function toggleNavigation() {
+    if (!menuButton) return;
+    setNavigationOpen(menuButton.getAttribute("aria-expanded") !== "true");
+  };
+
+  if (mainNavigation) {
     mainNavigation.addEventListener("click", (event) => {
       if (event.target.closest("a")) setNavigationOpen(false);
     });
     document.addEventListener("keydown", (event) => {
-      if (event.key === "Escape") {
+      if (event.key === "Escape" && menuButton?.getAttribute("aria-expanded") === "true") {
         setNavigationOpen(false);
         menuButton.focus();
       }
