@@ -329,8 +329,8 @@
   });
 
   workspace.addEventListener("change", (event) => {
-    if (event.target.matches(evidenceDraftFields.join(","))) {
-      rememberEvidenceDraft(event.target.closest("[data-challenge-card]"));
+    if (event.target.matches(challengeDraftFields.join(","))) {
+      rememberChallengeDraft(event.target.closest("[data-challenge-card]"));
     }
   });
 
