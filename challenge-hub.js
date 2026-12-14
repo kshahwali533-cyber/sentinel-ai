@@ -104,7 +104,8 @@
       ).join("") || "<li>No notes recorded.</li>";
       const evidenceHTML = evidence.map((entry) =>
         '<li><strong>' + escapeHTML(entry.title) + '</strong> · ' + escapeHTML(entry.evidence_type) +
-        (entry.sha256 ? ' · SHA-256 ' + escapeHTML(entry.sha256) : "") + '<small>' +
+        (entry.sha256 ? ' · SHA-256 ' + escapeHTML(entry.sha256) : "") +
+        '<small>Evidence ID: ' + escapeHTML(entry.id) + '</small><small>' +
         escapeHTML(entry.description || entry.content_reference || "") + '</small></li>'
       ).join("") || "<li>No evidence recorded.</li>";
       const eventHTML = events.map((event) =>
@@ -118,6 +119,10 @@
         '<div class="challenge-meta">Workflow: ' + escapeHTML(item.workflow_status) +
         ' · Source: ' + escapeHTML(item.source_status) +
         ' · Last reviewed: ' + escapeHTML(item.source_checked_at ? new Date(item.source_checked_at).toLocaleString() : "Not reviewed") + '</div>' +
+        (item.limitations ? '<p><strong>Limitations:</strong> ' + escapeHTML(item.limitations) + '</p>' : "") +
+        (item.acceptance_criteria ? '<p><strong>Acceptance criteria:</strong> ' + escapeHTML(item.acceptance_criteria) + '</p>' : "") +
+        (item.remediation ? '<p><strong>Remediation:</strong> ' + escapeHTML(item.remediation) + '</p>' : "") +
+        (Array.isArray(item.result_evidence_ids) && item.result_evidence_ids.length ? '<p class="challenge-meta">Outcome evidence: ' + item.result_evidence_ids.map(escapeHTML).join(", ") + '</p>' : "") +
         (item.source_url ? '<p class="challenge-source">Official source: ' + escapeHTML(item.source_url) + '</p>' : "") +
         '<details><summary>Research notes (' + notes.length + ')</summary><ul>' + noteHTML + '</ul></details>' +
         '<details><summary>Evidence (' + evidence.length + ')</summary><ul>' + evidenceHTML + '</ul></details>' +
