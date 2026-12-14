@@ -62,29 +62,41 @@
   let currentData = { challenges: [], notes: [], evidence: [], events: [] };
   const aiReviews = Object.create(null);
   const evidenceDrafts = Object.create(null);
-  const evidenceDraftFields = [
+  // Cards are re-rendered after every saved action. Keep every unsaved card
+  // field in memory so mobile users do not lose notes, outcomes, or source
+  // review drafts when another action refreshes the workspace.
+  const challengeDraftFields = [
+    "[data-note-type]",
+    "[data-note-content]",
     "[data-evidence-title]",
     "[data-evidence-description]",
     "[data-evidence-type]",
     "[data-evidence-reference]",
-    "[data-evidence-hash]"
+    "[data-evidence-hash]",
+    "[data-result-state]",
+    "[data-result-evidence]",
+    "[data-result-limitations]",
+    "[data-result-acceptance]",
+    "[data-result-remediation]",
+    "[data-source-status]",
+    "[data-source-snapshot]"
   ];
 
-  function rememberEvidenceDraft(card) {
+  function rememberChallengeDraft(card) {
     const id = card?.dataset.challengeCard;
     if (!id) return;
     const draft = evidenceDrafts[id] || (evidenceDrafts[id] = {});
-    evidenceDraftFields.forEach((selector) => {
+    challengeDraftFields.forEach((selector) => {
       const field = card.querySelector(selector);
       if (field) draft[selector] = field.value;
     });
   }
 
-  function restoreEvidenceDrafts() {
+  function restoreChallengeDrafts() {
     workspace.querySelectorAll("[data-challenge-card]").forEach((card) => {
       const draft = evidenceDrafts[card.dataset.challengeCard];
       if (!draft) return;
-      evidenceDraftFields.forEach((selector) => {
+      challengeDraftFields.forEach((selector) => {
         const field = card.querySelector(selector);
         if (field && Object.prototype.hasOwnProperty.call(draft, selector)) {
           field.value = draft[selector];
@@ -215,7 +227,7 @@
         '<button class="secondary-button" type="button" data-challenge-action="archive" data-id="' + id + '">Archive challenge</button></div>' +
         '</article>';
     }).join("");
-    restoreEvidenceDrafts();
+    restoreChallengeDrafts();
   }
 
   async function load() {
@@ -229,7 +241,7 @@
       setControlsDisabled(false);
     } catch (error) {
       if (error.code === "feature_not_activated") {
-        setStatus("Challenge Hub is prepared but not activated yet. Its private database migration and isolated security checks must finish before you can use it in Production.");
+        setStatus("Challenge Hub storage is temporarily unavailable because required private tables could not be found. No records were changed. Please retry later.");
         setControlsDisabled(true);
       } else if (error.status === 401) {
         setStatus("Sign in to use your private Challenge Hub.");
@@ -311,14 +323,14 @@
   }
 
   workspace.addEventListener("input", (event) => {
-    if (event.target.matches(evidenceDraftFields.join(","))) {
-      rememberEvidenceDraft(event.target.closest("[data-challenge-card]"));
+    if (event.target.matches(challengeDraftFields.join(","))) {
+      rememberChallengeDraft(event.target.closest("[data-challenge-card]"));
     }
   });
 
   workspace.addEventListener("change", (event) => {
-    if (event.target.matches(evidenceDraftFields.join(","))) {
-      rememberEvidenceDraft(event.target.closest("[data-challenge-card]"));
+    if (event.target.matches(challengeDraftFields.join(","))) {
+      rememberChallengeDraft(event.target.closest("[data-challenge-card]"));
     }
   });
 

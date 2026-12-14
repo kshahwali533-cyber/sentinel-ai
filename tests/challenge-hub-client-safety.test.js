@@ -45,3 +45,21 @@ test("Challenge Hub exposes redacted export and archive actions", () => {
   assert.match(client, /Download redacted report/);
   assert.match(client, /data-challenge-action="archive"/);
 });
+test("Challenge Hub preserves every unsaved note, evidence, outcome, and source-review field across rerenders", () => {
+  assert.match(client, /const challengeDraftFields = \[/);
+  for (const field of [
+    "data-note-content", "data-evidence-description", "data-result-evidence",
+    "data-result-limitations", "data-result-acceptance", "data-result-remediation",
+    "data-source-status", "data-source-snapshot"
+  ]) assert.match(client, new RegExp(field));
+  assert.match(client, /rememberChallengeDraft/);
+  assert.match(client, /restoreChallengeDrafts/);
+  assert.match(client, /event\.target\.matches\(challengeDraftFields\.join\(","\)\)/);
+});
+
+test("Challenge Hub missing-storage fallback does not claim the production migration is pending", () => {
+  const api = readFileSync(new URL("../api/_lib/challenge-api.js", import.meta.url), "utf8");
+  assert.match(api, /required private tables could not be found/);
+  assert.match(client, /No records were changed/);
+  assert.doesNotMatch(client, /migration and isolated security checks must finish/);
+});
