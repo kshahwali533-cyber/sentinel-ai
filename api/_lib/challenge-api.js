@@ -7,15 +7,6 @@ import {
 } from "./challenge-validation.js";
 import { isWithinJsonBodyLimit } from "./request-size.js";
 
-import {
-  normalizeChallengeInput,
-  normalizeChallengeNote,
-  normalizeChallengeEvidence,
-  normalizeChallengeResult,
-  isChallengeTableMissing
-} from "./challenge-validation.js";
-import { isWithinJsonBodyLimit } from "./request-size.js";
-
 function send(res, status, body) {
   return res.status(status).json(body);
 }
@@ -24,13 +15,13 @@ function isValidId(value) {
   return typeof value === "string" && /^[0-9a-f-]{36}$/i.test(value);
 }
 
-async function ensureOwnedChallenge(id, userId) {
+async function ensureOwnedChallenge(supabaseAdmin, id, userId) {
   return supabaseAdmin.from("research_challenges")
     .select("id,owner_user_id,workflow_status,source_url")
     .eq("id", id).eq("owner_user_id", userId).maybeSingle();
 }
 
-async function recordEvent({ challengeId, userId, eventType, details = {} }) {
+async function recordEvent(supabaseAdmin, { challengeId, userId, eventType, details = {} }) {
   const { error } = await supabaseAdmin.from("research_challenge_events").insert({
     challenge_id: challengeId,
     owner_user_id: userId,
@@ -127,12 +118,12 @@ export async function handleChallengeRequest(req, res, user, supabaseAdmin, body
         .single();
       if (isChallengeTableMissing(error)) return unavailable(res);
       if (error) throw error;
-      await recordEvent({ challengeId: data.id, userId: user.id, eventType: "challenge.created", details: { challenge_type: data.challenge_type } });
+      await recordEvent(supabaseAdmin, { challengeId: data.id, userId: user.id, eventType: "challenge.created", details: { challenge_type: data.challenge_type } });
       return send(res, 201, { challenge: data, mode: "analysis_only" });
     }
 
     if (!isValidId(body.challengeId)) return send(res, 400, { error: "Choose a valid challenge." });
-    const { data: owned, error: ownerError } = await ensureOwnedChallenge(body.challengeId, user.id);
+    const { data: owned, error: ownerError } = await ensureOwnedChallenge(supabaseAdmin, body.challengeId, user.id);
     if (isChallengeTableMissing(ownerError)) return unavailable(res);
     if (ownerError) throw ownerError;
     if (!owned) return send(res, 404, { error: "Challenge not found." });
