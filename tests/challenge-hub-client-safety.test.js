@@ -93,3 +93,11 @@ test("Challenge Hub scope draft analysis is explicit, bounded, and analysis-only
   assert.match(api, /target_traffic_sent: false/);
   assert.match(api, /persisted: false/);
 });
+
+test("Challenge Hub renders separate in-scope, excluded, permitted, prohibited, and invalid-date draft fields", () => {
+  assert.match(client, /scopeDraft\.in_scope_assets/);
+  assert.match(client, /scopeDraft\.excluded_assets/);
+  assert.match(client, /scopeDraft\.permitted_method_mentions/);
+  assert.match(client, /scopeDraft\.prohibited_method_mentions/);
+  assert.match(client, /scopeDraft\.invalid_date_mentions/);
+});
