@@ -41,7 +41,8 @@ Use a dedicated `research_challenges` table rather than overloading `research_fi
 - `workflow_status`: `open`, `researching`, `report_ready`, `submitted`, `closed`, `archived`.
 - `result_state`: `INCONCLUSIVE` by default; allowed values: `VERIFIED`, `REFUTED`, `INCONCLUSIVE`, `SOLVED`.
 - `confidence`: `low`, `medium`, `high`; confidence never replaces evidence.
-- `limitations`, `remediation`: bounded text.
+- `limitations`, `remediation`, `acceptance_criteria`: bounded text.
+- `result_evidence_ids`: JSON array of evidence IDs verified by the server to belong to this challenge.
 - `created_at`, `updated_at`, `archived_at`.
 
 ### research_challenge_notes
@@ -60,17 +61,17 @@ Append-only audit events linked to challenge and owner. Record challenge creatio
 
 - Enable RLS on every new table.
 - Every client-visible policy must bind `owner_user_id = (select auth.uid())` and verify parent ownership for child rows.
-- No `anon` access.
-- Grant only exact required Data API privileges; new public tables are not automatically exposed by default in current Supabase projects.
-- Parent challenge updates use both RLS `USING` and `WITH CHECK`; clients cannot change `owner_user_id`.
-- Notes, evidence, and events are append-only for client roles. No client delete policy.
+- No `anon` or direct browser table access. Revoke all `anon`/`authenticated` table privileges; the browser uses the authenticated server API only.
+- Grant only the server-side `service_role` access; keep its key exclusively in Vercel server environment. RLS remains enabled as defense in depth.
+- Child tables use composite `(challenge_id, owner_user_id)` foreign keys. Authorization-case links use `(authorization_case_id, owner_user_id)` and never grant permission.
+- Notes, evidence, and events are append-only through the API. There is no delete action; challenges are archived.
 - Keep authorization fields in the existing authorization workflow; challenge metadata cannot self-authorize a target.
 - The server must validate the caller's access token and ownership before using service-role access. Service-role credentials remain server-only.
 - No live migration is part of this design. Migration naming/creation and staging validation must use the project's Supabase CLI workflow before a migration file is treated as deployable.
 
 ## API contract proposal
 
-Extend the authenticated research API only after schema and tests are ready. Actions should be explicit and bounded:
+A separate authenticated `/api/challenges` route now provides the first server-side implementation. It verifies the Supabase access token, scopes every record query to the authenticated owner, and returns `feature_not_activated` while the schema is absent. Actions are explicit and bounded:
 
 - `challenge_create`: validates fields and creates a private analysis-only record; no outbound request.
 - `challenge_update`: owner-only descriptive/workflow updates; cannot set authorization to approved.
@@ -79,6 +80,8 @@ Extend the authenticated research API only after schema and tests are ready. Act
 - `challenge_set_result`: owner-only state transition with required evidence references for `VERIFIED` and `REFUTED`; `SOLVED` requires documented acceptance criteria and evidence.
 - `challenge_archive`: soft archive, never hard delete.
 - `challenge_review_source`: records a human-reviewed source snapshot and checked timestamp; it must not fetch the URL automatically in MVP.
+
+The GET response returns the owner's challenges, notes, evidence metadata, and audit events. The route has no fetch/network call, no hard-delete action, and forces new records to `INCONCLUSIVE`, `unknown` source status, and `open` workflow state. A source URL change resets source status and the prior reviewed snapshot.
 
 Every action returns explicit status and safe error messages. Missing tables or migration readiness must fail closed with a clear `feature_not_activated` response and must not break the existing Research Workspace.
 
@@ -118,13 +121,12 @@ The UI must show source freshness and scope uncertainty separately from result s
 
 ## Implementation sequence
 
-1. Review this model against the current research schema and API.
-2. Create and test the additive migration in an isolated Supabase environment; do not apply it to production without owner approval.
-3. Implement server-side validation and private CRUD behind a migration-readiness check.
-4. Add the mobile-first Challenge Hub interface.
-5. Add evidence-backed result adjudication and redacted export.
-6. Run isolated two-user RLS, authorization, regression, security, and mobile tests.
-7. Release to Production only after all checks pass; the owner will then perform practical live testing.
+1. Review the additive schema draft against the existing production research schema.
+2. Generate the actual migration through the Supabase CLI in a disposable local environment; the current SQL file is a review draft, not a deployable migration.
+3. Run isolated two-user RLS and schema tests; do not apply to production without owner approval.
+4. Complete the mobile-first Challenge Hub interface and report export.
+5. Run authenticated API, regression, security, and mobile/accessibility tests.
+6. Only after all checks pass and the owner approves the live schema change, activate the feature and release to Production for the owner's practical live test.
 
 ## Current known platform consideration
 
