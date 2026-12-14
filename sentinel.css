@@ -959,6 +959,6 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 @media (max-width: 640px) {
   .challenge-card { padding: 13px; }
   .challenge-card-head { flex-direction: column; }
-  .challenge-card-footer { justify-content: stretch; }
+  .challenge-card-footer { flex-direction: column; justify-content: stretch; }
   .challenge-card-footer button { width: 100%; }
 }
