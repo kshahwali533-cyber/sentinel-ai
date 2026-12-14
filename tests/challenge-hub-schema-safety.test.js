@@ -46,5 +46,5 @@ test("result states and private analysis-only boundary are explicit", () => {
   assert.match(sql, /authorization_case_id uuid/);
   assert.match(sql, /references public\\.research_cases\\(id, owner_user_id\\)/);
   assert.match(sql, /Source URL is never fetched/);
-  assert.match(sql, /no client update\\/delete access/i);
+  assert.match(sql, /no client update\/delete access/i);
 });
