@@ -74,12 +74,13 @@ if (IS_PREVIEW_SAFE_MODE) {
 
 let latestScan = null;
 let authUiRefreshTimer = null;
-  function trackEvent(eventName) {
+function trackEvent(eventName) {
   try {
+    if (typeof window.trackSentinelEvent === "function") {
+      window.trackSentinelEvent(eventName);
+    }
     if (typeof window.va === "function") {
-      window.va("event", {
-        name: eventName
-      });
+      window.va("event", { name: eventName });
     }
   } catch (error) {
     console.error("Analytics event error:", error);
