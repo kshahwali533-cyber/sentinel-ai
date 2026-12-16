@@ -104,6 +104,10 @@ test("isolated Supabase enforces workspace membership, invitations, roles, polic
     assert.deepEqual(invitedDashboard.payload.organizations[0].invitations, []);
     assert.deepEqual(invitedDashboard.payload.organizations[0].audit_events, []);
 
+    const analystDirectAudit = await invited.client.from("organization_audit_events")
+      .select("id").eq("organization_id", organizationId);
+    assert.ok(analystDirectAudit.error, "non-admin members must not read audit events directly");
+
     const outsiderWorkspace = await invoke(organizationsHandler, "POST", outsider.token, {
       action: "invite", organizationId, email: "nobody@example.test", role: "member"
     });
@@ -133,6 +137,10 @@ test("isolated Supabase enforces workspace membership, invitations, roles, polic
     assert.equal(adminPolicy.statusCode, 200);
     assert.equal(adminPolicy.payload.my_role, "admin");
     assert.equal(adminPolicy.payload.can_manage, false);
+    const adminDashboardAfterPromotion = await invoke(organizationsHandler, "GET", invited.token);
+    assert.equal(adminDashboardAfterPromotion.statusCode, 200);
+    assert.ok(adminDashboardAfterPromotion.payload.organizations[0].audit_events.length > 0,
+      "admins must retain audit access through the server-authorized workspace API");
 
     const ownerPolicyChange = await invoke(adminHandler, "POST", owner.token, {
       action: "update_policy", organizationId,
