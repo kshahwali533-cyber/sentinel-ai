@@ -79,9 +79,13 @@ async function recordProductEvent(req, res, admin, now) {
   if (authorization.startsWith("Bearer ")) {
     const token = authorization.slice(7).trim();
     if (!token) return replyProductEvent(res, 401, { error: "The analytics session is invalid." });
-    const { data, error } = await admin.auth.getUser(token);
-    if (error || !data?.user?.id) return replyProductEvent(res, 401, { error: "The analytics session is invalid." });
-    userId = data.user.id;
+    try {
+      const { data, error } = await admin.auth.getUser(token);
+      if (error || !data?.user?.id) return replyProductEvent(res, 401, { error: "The analytics session is invalid." });
+      userId = data.user.id;
+    } catch {
+      return replyProductEvent(res, 401, { error: "The analytics session is invalid." });
+    }
   }
 
   const feature = typeof body.feature === "string" && PRODUCT_FEATURES.has(body.feature)
@@ -177,6 +181,7 @@ export function summarizePlatformActivity({ users = [], usageEvents = [], scanRo
     saved_scan_records: savedScans.length,
     accounts_with_saved_scans: unique(savedScans),
     product_analytics: {
+      event_window: "latest_10000_events",
       tracked_sessions: uniqueSessions(product),
       page_views: countProductEvent(product, "page_view"),
       section_views: countProductEvent(product, "section_view"),
