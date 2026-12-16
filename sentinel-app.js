@@ -3974,6 +3974,25 @@ async function loadPlatformActivity() {
       '<div class="monitoring-run"><strong>' + escapeHTML(item.path) +
       '</strong><div class="monitoring-meta">Page views: ' + escapeHTML(item.views) + '</div></div>'
     ).join("") || '<p class="research-meta">No product page-view events recorded yet.</p>';
+    const countryName = (code) => {
+      try { return new Intl.DisplayNames(["en"], { type: "region" }).of(code) || code; }
+      catch { return code; }
+    };
+    const countryRows = (product.top_countries || []).map(item =>
+      '<div class="monitoring-run"><strong>' + escapeHTML(countryName(item.value)) +
+      '</strong><div class="monitoring-meta">Sessions: ' + escapeHTML(item.sessions) +
+      ' · Page views: ' + escapeHTML(item.views) + '</div></div>'
+    ).join("") || '<p class="research-meta">Country data will appear after production visitors arrive.</p>';
+    const deviceRows = (product.top_devices || []).map(item =>
+      '<div class="monitoring-run"><strong>' + escapeHTML(item.value) +
+      '</strong><div class="monitoring-meta">Sessions: ' + escapeHTML(item.sessions) +
+      ' · Page views: ' + escapeHTML(item.views) + '</div></div>'
+    ).join("") || '<p class="research-meta">Device data will appear after production visitors arrive.</p>';
+    const referrerRows = (product.top_referrers || []).map(item =>
+      '<div class="monitoring-run"><strong>' + escapeHTML(item.value) +
+      '</strong><div class="monitoring-meta">Sessions: ' + escapeHTML(item.sessions) +
+      ' · Page views: ' + escapeHTML(item.views) + '</div></div>'
+    ).join("") || '<p class="research-meta">Referrer data will appear after production visitors arrive.</p>';
     summary.innerHTML = '<div class="analytics-grid">' + cards.map(([label, value]) =>
       '<div class="analytics-card"><span>' + escapeHTML(label) +
       '</span><strong>' + escapeHTML(value ?? 0) + '</strong></div>'
@@ -3984,11 +4003,15 @@ async function loadPlatformActivity() {
       escapeHTML(recent.reports ?? 0) + ' · Total usage events: ' +
       escapeHTML(recent.total ?? 0) + '</p><p>Product events: ' +
       escapeHTML(product.events_last_30_days ?? 0) + ' · Browser sessions: ' +
-      escapeHTML(product.sessions_last_30_days ?? 0) + '</p><p class="research-meta">' +
-      escapeHTML(activity.visitor_metrics || "Website visitor counts are measured separately.") +
+      escapeHTML(product.sessions_last_30_days ?? 0) + ' · Bot page views excluded: ' +
+      escapeHTML(product.bot_page_views ?? 0) + '</p><p class="research-meta">' +
+      escapeHTML(activity.visitor_metrics || "Privacy-conscious product analytics.") +
       '</p></div><div class="analytics-panel"><h3>Most viewed features</h3>' +
       featureRows + '</div><div class="analytics-panel"><h3>Most viewed pages</h3>' +
-      pageRows + '</div><p class="research-meta">Product engagement summary covers the latest 1,000 recorded events. Browser sessions are session-based estimates, not verified unique people. Country, referral source, and device totals remain available in Vercel Web Analytics.</p>';
+      pageRows + '</div><div class="analytics-panel"><h3>Top countries</h3>' +
+      countryRows + '</div><div class="analytics-panel"><h3>Devices</h3>' +
+      deviceRows + '</div><div class="analytics-panel"><h3>Referring websites</h3>' +
+      referrerRows + '</div><p class="research-meta">Product engagement summary covers the latest 1,000 recorded events. Country is coarse, referrers are domains only, and device is a broad category. No IP addresses are stored. Browser sessions are not verified unique people.</p>';
     status.className = "success";
     status.textContent = "Owner-only platform activity · Updated " +
       monitoringDate(activity.generated_at);
