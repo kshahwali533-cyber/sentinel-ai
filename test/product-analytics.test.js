@@ -45,10 +45,11 @@ test("platform analytics summarizes product sessions, page views and feature int
     usageEvents: [{ user_id: USER_ID, event_type: "scan.completed", occurred_at: "2026-12-16T00:00:00.000Z" }],
     scanRows: [{ user_id: USER_ID }],
     productEvents: [
-      { session_id: "session-00000000001", event_name: "page_view", event_data: { path: "/" }, created_at: "2026-12-16T10:00:00.000Z" },
+      { session_id: "session-00000000001", event_name: "page_view", event_data: { path: "/", country: "PK", device: "mobile", referrer: "direct" }, created_at: "2026-12-16T10:00:00.000Z" },
       { session_id: "session-00000000001", event_name: "section_view", event_data: { feature: "scanner" }, created_at: "2026-12-16T10:01:00.000Z" },
       { session_id: "session-00000000002", event_name: "section_view", event_data: { feature: "scanner" }, created_at: "2026-12-16T11:00:00.000Z" },
-      { session_id: "session-00000000002", event_name: "feature_action", event_data: { feature: "scanner", action: "button" }, created_at: "2026-12-16T11:01:00.000Z" }
+      { session_id: "session-00000000002", event_name: "feature_action", event_data: { feature: "scanner", action: "button" }, created_at: "2026-12-16T11:01:00.000Z" },
+      { session_id: "bot-session-00000000001", event_name: "page_view", event_data: { path: "/", country: "US", device: "bot", referrer: "search.example" }, created_at: "2026-12-16T11:02:00.000Z" }
     ]
   });
 
@@ -57,6 +58,10 @@ test("platform analytics summarizes product sessions, page views and feature int
   assert.equal(activity.product_analytics.section_views, 2);
   assert.equal(activity.product_analytics.feature_actions, 1);
   assert.equal(activity.product_analytics.events_last_30_days, 4);
+  assert.equal(activity.product_analytics.bot_page_views, 1);
+  assert.deepEqual(activity.product_analytics.top_countries, [{ value: "PK", sessions: 1, views: 1 }]);
+  assert.deepEqual(activity.product_analytics.top_devices, [{ value: "mobile", sessions: 1, views: 1 }]);
+  assert.deepEqual(activity.product_analytics.top_referrers, [{ value: "direct", sessions: 1, views: 1 }]);
   assert.deepEqual(activity.product_analytics.top_features, [
     { feature: "scanner", views: 2, sessions: 2 }
   ]);
@@ -87,7 +92,7 @@ test("product event endpoint stores anonymous, allowlisted, minimized events", a
       user_id: null,
       session_id: "session-00000000001",
       event_name: "section_view",
-      event_data: { path: "/", feature: "scanner" }
+      event_data: { path: "/", country: "unknown", device: "unknown", feature: "scanner" }
     }
   });
   assert.equal(res.headers["Cache-Control"], "no-store");
