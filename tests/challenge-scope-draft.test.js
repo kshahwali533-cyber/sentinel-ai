@@ -45,3 +45,34 @@ test("rejects empty, non-string, and oversized input", () => {
   assert.equal(analyzeChallengeScopeText({}), null);
   assert.equal(analyzeChallengeScopeText("x".repeat(12001)), null);
 });
+
+
+test("parses multiline labelled asset and method sections", () => {
+  const result = analyzeChallengeScopeText(`Program: Sentinel Demo
+
+In-scope assets:
+- https://demo.example.com
+
+Excluded assets:
+- https://admin.example.com
+
+Permitted methods:
+- GET
+- HEAD
+
+Prohibited methods:
+- POST
+- DELETE
+
+Testing window:
+2026-12-15 to 2026-12-31
+
+Disclosure:
+Submit findings privately to the program owner.`);
+  assert.deepEqual(result.in_scope_assets.map((asset) => asset.hostname), ["demo.example.com"]);
+  assert.deepEqual(result.excluded_assets.map((asset) => asset.hostname), ["admin.example.com"]);
+  assert.deepEqual(result.permitted_method_mentions, ["GET", "HEAD"]);
+  assert.deepEqual(result.prohibited_method_mentions, ["POST", "DELETE"]);
+  assert.deepEqual(result.date_mentions, ["2026-12-15", "2026-12-31"]);
+  assert.equal(result.authorization_granted, false);
+});

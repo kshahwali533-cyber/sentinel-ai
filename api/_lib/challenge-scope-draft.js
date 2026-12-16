@@ -33,6 +33,14 @@ function validIsoDate(value) {
   return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
 }
 
+function sectionFor(line) {
+  if (/^\s*(?:in[- ]scope(?: assets?| targets?)?|included assets?)\s*:?\s*$/i.test(line)) return "in_scope";
+  if (/^\s*(?:excluded assets?|out[- ]of[- ]scope assets?|exclusions?)\s*:?\s*$/i.test(line)) return "excluded";
+  if (/^\s*(?:permitted|allowed) methods?\s*:?\s*$/i.test(line)) return "permitted";
+  if (/^\s*(?:prohibited|forbidden|disallowed|not permitted) methods?\s*:?\s*$/i.test(line)) return "prohibited";
+  return null;
+}
+
 export function analyzeChallengeScopeText(input) {
   if (typeof input !== "string" || !input.trim() || input.length > MAX_RULES_LENGTH) return null;
   const text = input.replace(/\r\n?/g, "\n");
@@ -45,19 +53,28 @@ export function analyzeChallengeScopeText(input) {
   const dates = unique(text.match(/\b20\d{2}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01])\b/g) || []).filter(validIsoDate).slice(0, 20);
   const invalidDateMentions = unique(text.match(/\b20\d{2}-\d{2}-\d{2}\b/g) || []).filter((date) => !validIsoDate(date)).slice(0, 20);
   const disclosureLines = [];
+  let section = null;
 
   for (const line of text.split("\n")) {
+    const heading = sectionFor(line);
+    if (heading) {
+      section = heading;
+      continue;
+    }
+    if (!line.trim()) continue;
+
     const isExcluded = EXCLUSION_PATTERN.test(line);
     const isIncluded = !isExcluded && INCLUSION_PATTERN.test(line);
+    const activeAssetSection = isExcluded ? "excluded" : isIncluded ? "in_scope" : section;
     if (isExcluded) exclusionLines.push(line.trim());
     if (isIncluded) inclusionLines.push(line.trim());
     const candidates = (line.match(/https:\/\/[^\s<>"']+/gi) || []).map(parseCandidate).filter(Boolean);
-    if (isExcluded) excluded.push(...candidates);
-    else if (isIncluded) inScope.push(...candidates);
+    if (activeAssetSection === "excluded") excluded.push(...candidates);
+    else if (activeAssetSection === "in_scope") inScope.push(...candidates);
 
     const methods = unique([...line.matchAll(METHOD_PATTERN)].map((match) => match[1].toUpperCase()));
-    if (/\b(allowed|permitted|may use|only use)\b/i.test(line)) methodMentions.push(...methods);
-    if (/\b(not allowed|not permitted|prohibited|forbidden|do not use)\b/i.test(line)) prohibitedMethodMentions.push(...methods);
+    if (/\b(allowed|permitted|may use|only use)\b/i.test(line) || section === "permitted") methodMentions.push(...methods);
+    if (/\b(not allowed|not permitted|prohibited|forbidden|do not use)\b/i.test(line) || section === "prohibited") prohibitedMethodMentions.push(...methods);
     if (/\b(disclosure|reporting|disclose|triage|response time|embargo|coordinated vulnerability)\b/i.test(line)) disclosureLines.push(line.trim());
   }
 
@@ -77,7 +94,7 @@ export function analyzeChallengeScopeText(input) {
       return true;
     }).slice(0, 50).map(toAsset);
   };
-  const allowedMethods = unique(methodMentions);
+  const allowedMethods = unique(methodMentions).filter((method) => !prohibitedMethodMentions.includes(method));
   const prohibitedMethods = unique(prohibitedMethodMentions);
   const uncertainty = [];
   if (!inScope.length) uncertainty.push("No explicitly labelled in-scope HTTPS asset was detected.");
