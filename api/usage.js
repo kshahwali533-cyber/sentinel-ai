@@ -6,7 +6,108 @@ function reply(res, status, body) {
   return res.status(status).json(body);
 }
 
+export const config = {
+  api: { bodyParser: { sizeLimit: "8kb" } }
+};
+
 const DAY_MS = 24 * 60 * 60 * 1000;
+const PRODUCT_EVENT_NAMES = new Set([
+  "page_view", "section_view", "feature_action", "account_created",
+  "login_success", "scan_started", "rescan_started"
+]);
+const PRODUCT_FEATURES = new Set([
+  "home", "features", "agent-security", "scanner", "analytics", "history",
+  "monitoring", "intelligence", "research", "challenge-hub", "teams", "usage"
+]);
+const PRODUCT_EVENT_RATES = new Map();
+
+function cleanProductPath(value) {
+  if (typeof value !== "string") return "/";
+  try {
+    const path = new URL(value, "https://sentinel.invalid").pathname;
+    return path.length <= 160 && path.startsWith("/") ? path : "/";
+  } catch {
+    return "/";
+  }
+}
+
+function replyProductEvent(res, status, body) {
+  res.setHeader("Cache-Control", "no-store");
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  return res.status(status).json(body);
+}
+
+async function recordProductEvent(req, res, admin, now) {
+  if (!admin) return replyProductEvent(res, 503, { error: "Analytics event service is not configured." });
+  const length = Number(req.headers?.["content-length"] || 0);
+  if (Number.isFinite(length) && length > 8 * 1024) {
+    return replyProductEvent(res, 413, { error: "Analytics event is too large." });
+  }
+  const origin = req.headers?.origin;
+  if (origin) {
+    let originHost = "";
+    try { originHost = new URL(origin).host.toLowerCase(); } catch {}
+    const requestHost = String(req.headers?.["x-forwarded-host"] || req.headers?.host || "").toLowerCase();
+    if (!originHost || !requestHost || originHost !== requestHost) {
+      return replyProductEvent(res, 403, { error: "Cross-origin analytics requests are not allowed." });
+    }
+  }
+  const body = req.body && typeof req.body === "object" && !Array.isArray(req.body) ? req.body : null;
+  const eventName = typeof body?.event_name === "string" ? body.event_name : "";
+  const sessionId = typeof body?.session_id === "string" &&
+    /^[A-Za-z0-9_-]{16,64}$/.test(body.session_id) ? body.session_id : null;
+  if (!body || !PRODUCT_EVENT_NAMES.has(eventName) || !sessionId) {
+    return replyProductEvent(res, 400, { error: "The analytics event is invalid." });
+  }
+
+  const timestamp = new Date(now()).getTime();
+  const rate = PRODUCT_EVENT_RATES.get(sessionId);
+  if (!rate || timestamp - rate.startedAt >= 60_000) {
+    PRODUCT_EVENT_RATES.set(sessionId, { startedAt: timestamp, count: 1 });
+  } else {
+    rate.count += 1;
+    if (rate.count > 90) return replyProductEvent(res, 429, { error: "Too many analytics events. Try again shortly." });
+  }
+  if (PRODUCT_EVENT_RATES.size > 5000) {
+    for (const [key, value] of PRODUCT_EVENT_RATES) {
+      if (timestamp - value.startedAt >= 60_000) PRODUCT_EVENT_RATES.delete(key);
+    }
+  }
+
+  let userId = null;
+  const authorization = req.headers?.authorization || "";
+  if (authorization.startsWith("Bearer ")) {
+    const token = authorization.slice(7).trim();
+    if (!token) return replyProductEvent(res, 401, { error: "The analytics session is invalid." });
+    const { data, error } = await admin.auth.getUser(token);
+    if (error || !data?.user?.id) return replyProductEvent(res, 401, { error: "The analytics session is invalid." });
+    userId = data.user.id;
+  }
+
+  const feature = typeof body.feature === "string" && PRODUCT_FEATURES.has(body.feature)
+    ? body.feature
+    : null;
+  const eventData = {
+    path: cleanProductPath(body.path),
+    ...(feature ? { feature } : {}),
+    ...(eventName === "feature_action" && typeof body.action === "string" &&
+      /^[a-z0-9_-]{1,40}$/i.test(body.action) ? { action: body.action } : {})
+  };
+
+  try {
+    const { error } = await admin.from("product_events").insert({
+      user_id: userId,
+      session_id: sessionId,
+      event_name: eventName,
+      event_data: eventData
+    });
+    if (error) throw error;
+    return replyProductEvent(res, 202, { success: true });
+  } catch (error) {
+    console.error("Sentinel product event error:", error);
+    return replyProductEvent(res, 503, { error: "Analytics event could not be saved." });
+  }
+}
 
 export function summarizePlatformActivity({ users = [], usageEvents = [], scanRows = [], productEvents = [], now = new Date() } = {}) {
   const currentTime = new Date(now).getTime();
@@ -95,8 +196,11 @@ export function createUsageHandler({
   platformOwnerUserId = process.env.SENTINEL_PLATFORM_OWNER_USER_ID
 } = {}) {
   return async function handler(req, res) {
+    if (req.method === "POST") {
+      return recordProductEvent(req, res, admin, now);
+    }
     if (req.method !== "GET") {
-      res.setHeader("Allow", "GET");
+      res.setHeader("Allow", "GET, POST");
       return reply(res, 405, { error: "Method not allowed." });
     }
     if (!admin) return reply(res, 503, { error: "Usage service is not configured." });
