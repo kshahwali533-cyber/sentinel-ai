@@ -1,18 +1,78 @@
-function trackSentinelEvent(eventName, eventData = {}) {
+(() => {
+  "use strict";
+
+  const FEATURE_IDS = new Set([
+    "home", "features", "agent-security", "scanner", "analytics", "history",
+    "monitoring", "intelligence", "research", "challenge-hub", "teams", "usage"
+  ]);
+  let sessionId = "";
+
+  function getSessionId() {
+    if (sessionId) return sessionId;
     try {
-      if (
-        typeof window.va === "function"
-      ) {
-        window.va("event", {
-          name: eventName,
-          ...eventData
-        });
+      const stored = window.sessionStorage.getItem("sentinel-analytics-session");
+      if (stored && /^[A-Za-z0-9_-]{16,64}$/.test(stored)) {
+        sessionId = stored;
+        return sessionId;
       }
-    console.log("Sentinel Analytics:", eventName, eventData);
+    } catch {}
+    sessionId = typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+      ? crypto.randomUUID()
+      : "s-" + Math.random().toString(36).slice(2) + Date.now().toString(36);
+    try { window.sessionStorage.setItem("sentinel-analytics-session", sessionId); } catch {}
+    return sessionId;
+  }
+
+  function activeFeature() {
+    const hash = window.location.hash.replace(/^#/, "");
+    return FEATURE_IDS.has(hash) ? hash : "home";
+  }
+
+  function trackSentinelEvent(eventName, details = {}) {
+    try {
+      if (window.SENTINEL_RUNTIME_CONFIG?.isProduction !== true) return;
+      const payload = {
+        event_name: eventName,
+        session_id: getSessionId(),
+        path: window.location.pathname,
+        feature: details.feature || activeFeature(),
+        ...(details.action ? { action: details.action } : {})
+      };
+      const body = JSON.stringify(payload);
+      fetch("/api/product-events", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body,
+        keepalive: true,
+        credentials: "same-origin"
+      }).catch(() => {});
     } catch (error) {
-      console.warn(
-        "Sentinel event tracking failed:",
-        error
-      );
+      console.warn("Sentinel product analytics unavailable:", error);
     }
   }
+
+  window.trackSentinelEvent = trackSentinelEvent;
+
+  function recordSectionView() {
+    trackSentinelEvent("section_view", { feature: activeFeature() });
+  }
+
+  document.addEventListener("DOMContentLoaded", () => {
+    trackSentinelEvent("page_view", { feature: activeFeature() });
+    recordSectionView();
+  }, { once: true });
+
+  window.addEventListener("hashchange", recordSectionView);
+
+  document.addEventListener("click", (event) => {
+    const control = event.target?.closest?.("button, a[ href ], [role='button']");
+    if (!control) return;
+    const section = control.closest("section[id]");
+    const feature = section && FEATURE_IDS.has(section.id) ? section.id : activeFeature();
+    if (!FEATURE_IDS.has(feature) || feature === "home") return;
+    trackSentinelEvent("feature_action", {
+      feature,
+      action: control.tagName === "A" ? "link" : "button"
+    });
+  }, true);
+})();
