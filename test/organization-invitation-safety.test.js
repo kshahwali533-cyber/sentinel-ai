@@ -10,6 +10,11 @@ test("workspace owners cannot create redundant invitations to their own account"
   assert.match(api, /You already belong to this workspace/);
 });
 
+test("admins cannot grant admin invitations; only owners can invite new admins", () => {
+  assert.match(api, /actor\.role === "admin" && role === "admin"/);
+  assert.match(api, /Only the workspace owner can invite a new admin/);
+});
+
 test("invitation acceptance requires a verified account email and a 64-character token", () => {
   assert.match(api, /if \(!user\.email_confirmed_at && !user\.confirmed_at\)/);
   assert.match(api, /\^\[a-f0-9\]\{64\}\$/);
