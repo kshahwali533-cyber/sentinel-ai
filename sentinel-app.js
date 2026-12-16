@@ -3988,7 +3988,7 @@ async function loadPlatformActivity() {
       escapeHTML(activity.visitor_metrics || "Website visitor counts are measured separately.") +
       '</p></div><div class="analytics-panel"><h3>Most viewed features</h3>' +
       featureRows + '</div><div class="analytics-panel"><h3>Most viewed pages</h3>' +
-      pageRows + '</div>';
+      pageRows + '</div><p class="research-meta">Product engagement summary covers the latest 10,000 recorded events. Browser sessions are session-based estimates, not verified unique people. Country, referral source, and device totals remain available in Vercel Web Analytics.</p>';
     status.className = "success";
     status.textContent = "Owner-only platform activity · Updated " +
       monitoringDate(activity.generated_at);
