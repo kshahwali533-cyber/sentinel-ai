@@ -3951,6 +3951,7 @@ async function loadPlatformActivity() {
     const activity = result.activity || {};
     const totals = activity.activity_events || {};
     const recent = activity.activity_last_30_days || {};
+    const product = activity.product_analytics || {};
     const cards = [
       ["Registered accounts", activity.registered_accounts],
       ["Active accounts · 30 days", activity.active_accounts_last_30_days],
@@ -3959,8 +3960,20 @@ async function loadPlatformActivity() {
       ["Security scans · all time", totals.scans],
       ["AI Mentor sessions · all time", totals.mentor_sessions],
       ["Reports · all time", totals.reports],
-      ["Saved cloud scan records", activity.saved_scan_records]
+      ["Saved cloud scan records", activity.saved_scan_records],
+      ["Tracked browser sessions", product.tracked_sessions],
+      ["Product page views", product.page_views],
+      ["Feature actions", product.feature_actions]
     ];
+    const featureRows = (product.top_features || []).map(item =>
+      '<div class="monitoring-run"><strong>' + escapeHTML(item.feature) +
+      '</strong><div class="monitoring-meta">Section views: ' + escapeHTML(item.views) +
+      ' · Browser sessions: ' + escapeHTML(item.sessions) + '</div></div>'
+    ).join("") || '<p class="research-meta">Feature interest will appear after visitors use the updated platform.</p>';
+    const pageRows = (product.top_pages || []).map(item =>
+      '<div class="monitoring-run"><strong>' + escapeHTML(item.path) +
+      '</strong><div class="monitoring-meta">Page views: ' + escapeHTML(item.views) + '</div></div>'
+    ).join("") || '<p class="research-meta">No product page-view events recorded yet.</p>';
     summary.innerHTML = '<div class="analytics-grid">' + cards.map(([label, value]) =>
       '<div class="analytics-card"><span>' + escapeHTML(label) +
       '</span><strong>' + escapeHTML(value ?? 0) + '</strong></div>'
@@ -3968,10 +3981,14 @@ async function loadPlatformActivity() {
       '<div class="analytics-panel"><h3>Last 30 days</h3><p>Scans: ' +
       escapeHTML(recent.scans ?? 0) + ' · AI Mentor: ' +
       escapeHTML(recent.mentor_sessions ?? 0) + ' · Reports: ' +
-      escapeHTML(recent.reports ?? 0) + ' · Total events: ' +
-      escapeHTML(recent.total ?? 0) + '</p><p class="research-meta">' +
+      escapeHTML(recent.reports ?? 0) + ' · Total usage events: ' +
+      escapeHTML(recent.total ?? 0) + '</p><p>Product events: ' +
+      escapeHTML(product.events_last_30_days ?? 0) + ' · Browser sessions: ' +
+      escapeHTML(product.sessions_last_30_days ?? 0) + '</p><p class="research-meta">' +
       escapeHTML(activity.visitor_metrics || "Website visitor counts are measured separately.") +
-      '</p></div>';
+      '</p></div><div class="analytics-panel"><h3>Most viewed features</h3>' +
+      featureRows + '</div><div class="analytics-panel"><h3>Most viewed pages</h3>' +
+      pageRows + '</div>';
     status.className = "success";
     status.textContent = "Owner-only platform activity · Updated " +
       monitoringDate(activity.generated_at);
