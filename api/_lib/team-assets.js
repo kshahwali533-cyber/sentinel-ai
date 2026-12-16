@@ -10,12 +10,19 @@ export function isVerifiedMemberAsset(site, memberIds) {
 }
 
 /**
- * Do not expose other members' verified asset inventory when workspace
- * sharing is disabled. Also omit assets already shared with the workspace.
+ * Return only the requesting member's verified assets that are not already
+ * shared. Other members' private monitoring inventory is never exposed.
  */
-export function getAvailableTeamAssets(availableAssets, sharedIds, sharingEnabled) {
-  if (!sharingEnabled || !Array.isArray(availableAssets) || !(sharedIds instanceof Set)) {
+export function getAvailableTeamAssets(availableAssets, sharedIds, sharingEnabled, requestingUserId) {
+  if (!sharingEnabled || !Array.isArray(availableAssets) || !(sharedIds instanceof Set) ||
+      typeof requestingUserId !== "string" || !requestingUserId) {
     return [];
   }
-  return availableAssets.filter((asset) => asset && !sharedIds.has(asset.id));
+  return availableAssets.filter((asset) =>
+    asset &&
+    asset.user_id === requestingUserId &&
+    asset.verified_at &&
+    typeof asset.id === "string" &&
+    !sharedIds.has(asset.id)
+  );
 }
