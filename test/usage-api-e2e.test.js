@@ -96,7 +96,7 @@ test("usage API rejects missing and invalid sessions before querying account dat
 
 test("usage API denies unsupported methods and fails closed when database is unavailable", async () => {
   const methodRes = responseRecorder();
-  await createUsageHandler({ admin: createAdmin() })({ method: "POST", headers: {} }, methodRes);
+  await createUsageHandler({ admin: createAdmin() })({ method: "PATCH", headers: {} }, methodRes);
   assert.equal(methodRes.statusCode, 405);
   assert.equal(methodRes.headers.Allow, "GET, POST");
 
