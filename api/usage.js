@@ -172,13 +172,16 @@ export function summarizePlatformActivity({ users = [], usageEvents = [], scanRo
   const accounts = Array.isArray(users) ? users : [];
   const savedScans = Array.isArray(scanRows) ? scanRows : [];
   const product = Array.isArray(productEvents) ? productEvents : [];
+  const humanProduct = product.filter((row) => row?.event_data?.device !== "bot");
+  const humanPageViews = humanProduct.filter((row) => row?.event_name === "page_view");
+  const botPageViews = product.filter((row) => row?.event_name === "page_view" && row?.event_data?.device === "bot");
   const unique = (rows) => new Set(rows.map((row) => row?.user_id).filter(Boolean)).size;
-  const productRecent = product.filter((row) => isRecent(row?.created_at));
+  const productRecent = humanProduct.filter((row) => isRecent(row?.created_at));
   const uniqueSessions = (rows) => new Set(rows.map((row) => row?.session_id).filter(Boolean)).size;
   const countProductEvent = (rows, name) => rows.filter((row) => row?.event_name === name).length;
   const featureMap = new Map();
   const pageMap = new Map();
-  for (const row of product) {
+  for (const row of humanProduct) {
     const feature = typeof row?.event_data?.feature === "string" ? row.event_data.feature : "";
     const path = typeof row?.event_data?.path === "string" ? row.event_data.path : "";
     if (feature && row?.event_name === "section_view") {
@@ -230,16 +233,20 @@ export function summarizePlatformActivity({ users = [], usageEvents = [], scanRo
     accounts_with_saved_scans: unique(savedScans),
     product_analytics: {
       event_window: "latest_1000_events",
-      tracked_sessions: uniqueSessions(product),
-      page_views: countProductEvent(product, "page_view"),
-      section_views: countProductEvent(product, "section_view"),
-      feature_actions: countProductEvent(product, "feature_action"),
+      tracked_sessions: uniqueSessions(humanProduct),
+      page_views: humanPageViews.length,
+      section_views: countProductEvent(humanProduct, "section_view"),
+      feature_actions: countProductEvent(humanProduct, "feature_action"),
       events_last_30_days: productRecent.length,
       sessions_last_30_days: uniqueSessions(productRecent),
+      bot_page_views: botPageViews.length,
       top_features: topFeatures,
-      top_pages: topPages
+      top_pages: topPages,
+      top_countries: summarizeDimensions(humanPageViews, "country"),
+      top_devices: summarizeDimensions(humanPageViews, "device"),
+      top_referrers: summarizeDimensions(humanPageViews, "referrer")
     },
-    visitor_metrics: "Website visitor totals, countries, referrers, and devices are measured separately in Vercel Web Analytics. Product sessions are browser session IDs and are not guaranteed to equal unique people."
+    visitor_metrics: "Country is stored as a coarse country code, device as a broad category, and referrer as a domain only. No IP addresses, passwords, form contents, or scan evidence are stored. Session counts are browser sessions, not verified unique people."
   };
 }
 
