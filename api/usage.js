@@ -181,7 +181,7 @@ export function summarizePlatformActivity({ users = [], usageEvents = [], scanRo
     saved_scan_records: savedScans.length,
     accounts_with_saved_scans: unique(savedScans),
     product_analytics: {
-      event_window: "latest_10000_events",
+      event_window: "latest_1000_events",
       tracked_sessions: uniqueSessions(product),
       page_views: countProductEvent(product, "page_view"),
       section_views: countProductEvent(product, "section_view"),
@@ -237,7 +237,7 @@ export function createUsageHandler({
           admin.from("product_events")
             .select("session_id,event_name,event_data,created_at")
             .order("created_at", { ascending: false })
-            .limit(10000)
+            .limit(1000)
         ]);
         const failure = usersResult?.error || eventsResult?.error || scansResult?.error || productEventsResult?.error;
         if (failure) throw failure;
