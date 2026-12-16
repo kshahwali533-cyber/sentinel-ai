@@ -31,6 +31,45 @@ function cleanProductPath(value) {
   }
 }
 
+function classifyProductDevice(userAgent) {
+  const agent = String(userAgent || "");
+  if (!agent) return "unknown";
+  if (/bot|crawler|spider|slurp|preview|headless/i.test(agent)) return "bot";
+  if (/ipad|tablet|kindle|silk/i.test(agent)) return "tablet";
+  if (/mobi|iphone|android/i.test(agent)) return "mobile";
+  return "desktop";
+}
+
+function cleanProductReferrer(value, requestHost) {
+  if (typeof value !== "string" || !value) return "direct";
+  try {
+    const url = new URL(value);
+    if (!["http:", "https:"].includes(url.protocol)) return "direct";
+    const hostname = url.hostname.toLowerCase().replace(/^www\\./, "");
+    const currentHost = String(requestHost || "").toLowerCase().split(":")[0].replace(/^www\\./, "");
+    return hostname === currentHost ? "direct" : hostname.slice(0, 253);
+  } catch {
+    return "direct";
+  }
+}
+
+function summarizeDimensions(rows, key, limit = 8) {
+  const groups = new Map();
+  for (const row of rows) {
+    const value = typeof row?.event_data?.[key] === "string" && row.event_data[key]
+      ? row.event_data[key]
+      : "unknown";
+    const group = groups.get(value) || { value, sessions: new Set(), views: 0 };
+    group.views += 1;
+    if (row.session_id) group.sessions.add(row.session_id);
+    groups.set(value, group);
+  }
+  return [...groups.values()]
+    .map(({ value, sessions, views }) => ({ value, sessions: sessions.size, views }))
+    .sort((a, b) => b.sessions - a.sessions || b.views - a.views || a.value.localeCompare(b.value))
+    .slice(0, limit);
+}
+
 function replyProductEvent(res, status, body) {
   res.setHeader("Cache-Control", "no-store");
   res.setHeader("X-Content-Type-Options", "nosniff");
@@ -91,8 +130,17 @@ async function recordProductEvent(req, res, admin, now) {
   const feature = typeof body.feature === "string" && PRODUCT_FEATURES.has(body.feature)
     ? body.feature
     : null;
+  const requestHost = String(req.headers?.["x-forwarded-host"] || req.headers?.host || "");
+  const countryHeader = String(req.headers?.["x-vercel-ip-country"] || "").toUpperCase();
+  const country = /^[A-Z]{2}$/.test(countryHeader) ? countryHeader : "unknown";
+  const device = classifyProductDevice(req.headers?.["user-agent"]);
   const eventData = {
     path: cleanProductPath(body.path),
+    country,
+    device,
+    ...(eventName === "page_view" ? {
+      referrer: cleanProductReferrer(req.headers?.referer || req.headers?.referrer, requestHost)
+    } : {}),
     ...(feature ? { feature } : {}),
     ...(eventName === "feature_action" && typeof body.action === "string" &&
       /^[a-z0-9_-]{1,40}$/i.test(body.action) ? { action: body.action } : {})
