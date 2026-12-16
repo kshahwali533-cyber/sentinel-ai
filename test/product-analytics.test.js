@@ -66,7 +66,7 @@ test("platform analytics summarizes product sessions, page views and feature int
     { feature: "scanner", views: 2, sessions: 2 }
   ]);
   assert.deepEqual(activity.product_analytics.top_pages, [{ path: "/", views: 1 }]);
-  assert.match(activity.visitor_metrics, /not guaranteed to equal unique people/i);
+  assert.match(activity.visitor_metrics, /not verified unique people/i);
 });
 
 test("product event endpoint stores anonymous, allowlisted, minimized events", async () => {
