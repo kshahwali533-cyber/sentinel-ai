@@ -39,7 +39,7 @@
         ...(details.action ? { action: details.action } : {})
       };
       const body = JSON.stringify(payload);
-      fetch("/api/product-events", {
+      fetch("/api/usage?view=event", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body,
