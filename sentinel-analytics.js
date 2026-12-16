@@ -20,7 +20,7 @@
     // Analytics identifier only (not an authentication token); keep a per-tab fallback
     // without using insecure pseudo-randomness when Web Crypto is unavailable.
     fallbackSessionCounter += 1;
-    return "s-" + Date.now().toString(36) + "-" + fallbackSessionCounter.toString(36);
+    return "s-" + Date.now().toString(36) + "-" + fallbackSessionCounter.toString(36).padStart(8, "0");
   }
 
   function getSessionId() {
