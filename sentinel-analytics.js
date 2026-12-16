@@ -53,16 +53,32 @@
 
   window.trackSentinelEvent = trackSentinelEvent;
 
-  function recordSectionView() {
-    trackSentinelEvent("section_view", { feature: activeFeature() });
+  const viewedFeatures = new Set();
+
+  function recordSectionView(feature = activeFeature()) {
+    if (!FEATURE_IDS.has(feature) || viewedFeatures.has(feature)) return;
+    viewedFeatures.add(feature);
+    trackSentinelEvent("section_view", { feature });
   }
 
   document.addEventListener("DOMContentLoaded", () => {
     trackSentinelEvent("page_view", { feature: activeFeature() });
-    recordSectionView();
+    recordSectionView(activeFeature());
+
+    if ("IntersectionObserver" in window) {
+      const observer = new IntersectionObserver((entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting && entry.intersectionRatio >= 0.5) {
+            const feature = entry.target?.id;
+            if (FEATURE_IDS.has(feature)) recordSectionView(feature);
+          }
+        }
+      }, { threshold: [0.5] });
+      document.querySelectorAll("section[id]").forEach((section) => observer.observe(section));
+    }
   }, { once: true });
 
-  window.addEventListener("hashchange", recordSectionView);
+  window.addEventListener("hashchange", () => recordSectionView());
 
   document.addEventListener("click", (event) => {
     const control = event.target?.closest?.("button, a[href], [role='button']");
