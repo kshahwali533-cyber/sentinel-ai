@@ -51,11 +51,10 @@ export default async function handler(req, res) {
         admin.from("organization_assets")
           .select("id,created_at,monitoring_site:monitoring_sites(id,url,hostname,status,last_scan_at,last_score,last_risk_level,verified_at)")
           .eq("organization_id", orgId).order("created_at", { ascending: false }).limit(50),
-        memberIds.length ? admin.from("monitoring_sites")
+        admin.from("monitoring_sites")
           .select("id,user_id,url,hostname,status,last_scan_at,last_score,last_risk_level,verified_at")
           .eq("user_id", user.id).not("verified_at", "is", null)
           .order("created_at", { ascending: false }).limit(50)
-          : Promise.resolve({ data: [], error: null })
       ]);
       const failure = shared.error || available.error;
       if (failure) throw failure;
