@@ -6,9 +6,162 @@ function reply(res, status, body) {
   return res.status(status).json(body);
 }
 
-const DAY_MS = 24 * 60 * 60 * 1000;
+export const config = {
+  api: { bodyParser: { sizeLimit: "8kb" } }
+};
 
-export function summarizePlatformActivity({ users = [], usageEvents = [], scanRows = [], now = new Date() } = {}) {
+const DAY_MS = 24 * 60 * 60 * 1000;
+const PRODUCT_EVENT_NAMES = new Set([
+  "page_view", "section_view", "feature_action", "account_created",
+  "login_success", "scan_started", "rescan_started"
+]);
+const PRODUCT_FEATURES = new Set([
+  "home", "features", "agent-security", "scanner", "analytics", "history",
+  "monitoring", "intelligence", "research", "challenge-hub", "teams", "usage"
+]);
+const PRODUCT_EVENT_RATES = new Map();
+
+function cleanProductPath(value) {
+  if (typeof value !== "string") return "/";
+  try {
+    const path = new URL(value, "https://sentinel.invalid").pathname;
+    return path.length <= 160 && path.startsWith("/") ? path : "/";
+  } catch {
+    return "/";
+  }
+}
+
+function classifyProductDevice(userAgent) {
+  const agent = String(userAgent || "");
+  if (!agent) return "unknown";
+  if (/bot|crawler|spider|slurp|preview|headless/i.test(agent)) return "bot";
+  if (/ipad|tablet|kindle|silk/i.test(agent)) return "tablet";
+  if (/mobi|iphone|android/i.test(agent)) return "mobile";
+  return "desktop";
+}
+
+function cleanProductReferrer(value, requestHost) {
+  if (typeof value !== "string" || !value) return "direct";
+  try {
+    const url = new URL(value);
+    if (!["http:", "https:"].includes(url.protocol)) return "direct";
+    const hostname = url.hostname.toLowerCase().replace(/^www\\./, "");
+    const currentHost = String(requestHost || "").toLowerCase().split(":")[0].replace(/^www\\./, "");
+    return hostname === currentHost ? "direct" : hostname.slice(0, 253);
+  } catch {
+    return "direct";
+  }
+}
+
+function summarizeDimensions(rows, key, limit = 8) {
+  const groups = new Map();
+  for (const row of rows) {
+    const value = typeof row?.event_data?.[key] === "string" && row.event_data[key]
+      ? row.event_data[key]
+      : "unknown";
+    const group = groups.get(value) || { value, sessions: new Set(), views: 0 };
+    group.views += 1;
+    if (row.session_id) group.sessions.add(row.session_id);
+    groups.set(value, group);
+  }
+  return [...groups.values()]
+    .map(({ value, sessions, views }) => ({ value, sessions: sessions.size, views }))
+    .sort((a, b) => b.sessions - a.sessions || b.views - a.views || a.value.localeCompare(b.value))
+    .slice(0, limit);
+}
+
+function replyProductEvent(res, status, body) {
+  res.setHeader("Cache-Control", "no-store");
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  return res.status(status).json(body);
+}
+
+async function recordProductEvent(req, res, admin, now) {
+  if (!admin) return replyProductEvent(res, 503, { error: "Analytics event service is not configured." });
+  const length = Number(req.headers?.["content-length"] || 0);
+  if (Number.isFinite(length) && length > 8 * 1024) {
+    return replyProductEvent(res, 413, { error: "Analytics event is too large." });
+  }
+  const origin = req.headers?.origin;
+  if (origin) {
+    let originHost = "";
+    try { originHost = new URL(origin).host.toLowerCase(); } catch {}
+    const requestHost = String(req.headers?.["x-forwarded-host"] || req.headers?.host || "").toLowerCase();
+    if (!originHost || !requestHost || originHost !== requestHost) {
+      return replyProductEvent(res, 403, { error: "Cross-origin analytics requests are not allowed." });
+    }
+  }
+  const body = req.body && typeof req.body === "object" && !Array.isArray(req.body) ? req.body : null;
+  const eventName = typeof body?.event_name === "string" ? body.event_name : "";
+  const sessionId = typeof body?.session_id === "string" &&
+    /^[A-Za-z0-9_-]{16,64}$/.test(body.session_id) ? body.session_id : null;
+  if (!body || !PRODUCT_EVENT_NAMES.has(eventName) || !sessionId) {
+    return replyProductEvent(res, 400, { error: "The analytics event is invalid." });
+  }
+
+  const timestamp = new Date(now()).getTime();
+  const rate = PRODUCT_EVENT_RATES.get(sessionId);
+  if (!rate || timestamp - rate.startedAt >= 60_000) {
+    PRODUCT_EVENT_RATES.set(sessionId, { startedAt: timestamp, count: 1 });
+  } else {
+    rate.count += 1;
+    if (rate.count > 90) return replyProductEvent(res, 429, { error: "Too many analytics events. Try again shortly." });
+  }
+  if (PRODUCT_EVENT_RATES.size > 5000) {
+    for (const [key, value] of PRODUCT_EVENT_RATES) {
+      if (timestamp - value.startedAt >= 60_000) PRODUCT_EVENT_RATES.delete(key);
+    }
+  }
+
+  let userId = null;
+  const authorization = req.headers?.authorization || "";
+  if (authorization.startsWith("Bearer ")) {
+    const token = authorization.slice(7).trim();
+    if (!token) return replyProductEvent(res, 401, { error: "The analytics session is invalid." });
+    try {
+      const { data, error } = await admin.auth.getUser(token);
+      if (error || !data?.user?.id) return replyProductEvent(res, 401, { error: "The analytics session is invalid." });
+      userId = data.user.id;
+    } catch {
+      return replyProductEvent(res, 401, { error: "The analytics session is invalid." });
+    }
+  }
+
+  const feature = typeof body.feature === "string" && PRODUCT_FEATURES.has(body.feature)
+    ? body.feature
+    : null;
+  const requestHost = String(req.headers?.["x-forwarded-host"] || req.headers?.host || "");
+  const countryHeader = String(req.headers?.["x-vercel-ip-country"] || "").toUpperCase();
+  const country = /^[A-Z]{2}$/.test(countryHeader) ? countryHeader : "unknown";
+  const device = classifyProductDevice(req.headers?.["user-agent"]);
+  const eventData = {
+    path: cleanProductPath(body.path),
+    country,
+    device,
+    ...(eventName === "page_view" ? {
+      referrer: cleanProductReferrer(req.headers?.referer || req.headers?.referrer, requestHost)
+    } : {}),
+    ...(feature ? { feature } : {}),
+    ...(eventName === "feature_action" && typeof body.action === "string" &&
+      /^[a-z0-9_-]{1,40}$/i.test(body.action) ? { action: body.action } : {})
+  };
+
+  try {
+    const { error } = await admin.from("product_events").insert({
+      user_id: userId,
+      session_id: sessionId,
+      event_name: eventName,
+      event_data: eventData
+    });
+    if (error) throw error;
+    return replyProductEvent(res, 202, { success: true });
+  } catch (error) {
+    console.error("Sentinel product event error:", error);
+    return replyProductEvent(res, 503, { error: "Analytics event could not be saved." });
+  }
+}
+
+export function summarizePlatformActivity({ users = [], usageEvents = [], scanRows = [], productEvents = [], now = new Date() } = {}) {
   const currentTime = new Date(now).getTime();
   const thirtyDaysAgo = currentTime - 30 * DAY_MS;
   const isRecent = (value) => {
@@ -18,7 +171,37 @@ export function summarizePlatformActivity({ users = [], usageEvents = [], scanRo
   const events = Array.isArray(usageEvents) ? usageEvents : [];
   const accounts = Array.isArray(users) ? users : [];
   const savedScans = Array.isArray(scanRows) ? scanRows : [];
+  const product = Array.isArray(productEvents) ? productEvents : [];
+  const humanProduct = product.filter((row) => row?.event_data?.device !== "bot");
+  const humanPageViews = humanProduct.filter((row) => row?.event_name === "page_view");
+  const botPageViews = product.filter((row) => row?.event_name === "page_view" && row?.event_data?.device === "bot");
   const unique = (rows) => new Set(rows.map((row) => row?.user_id).filter(Boolean)).size;
+  const productRecent = humanProduct.filter((row) => isRecent(row?.created_at));
+  const uniqueSessions = (rows) => new Set(rows.map((row) => row?.session_id).filter(Boolean)).size;
+  const countProductEvent = (rows, name) => rows.filter((row) => row?.event_name === name).length;
+  const featureMap = new Map();
+  const pageMap = new Map();
+  for (const row of humanProduct) {
+    const feature = typeof row?.event_data?.feature === "string" ? row.event_data.feature : "";
+    const path = typeof row?.event_data?.path === "string" ? row.event_data.path : "";
+    if (feature && row?.event_name === "section_view") {
+      const current = featureMap.get(feature) || { feature, views: 0, sessions: new Set() };
+      current.views += 1;
+      if (row.session_id) current.sessions.add(row.session_id);
+      featureMap.set(feature, current);
+    }
+    if (path && row?.event_name === "page_view") {
+      pageMap.set(path, (pageMap.get(path) || 0) + 1);
+    }
+  }
+  const topFeatures = [...featureMap.values()]
+    .map(({ feature, views, sessions }) => ({ feature, views, sessions: sessions.size }))
+    .sort((a, b) => b.views - a.views || a.feature.localeCompare(b.feature))
+    .slice(0, 8);
+  const topPages = [...pageMap.entries()]
+    .map(([path, views]) => ({ path, views }))
+    .sort((a, b) => b.views - a.views || a.path.localeCompare(b.path))
+    .slice(0, 8);
   const countType = (rows, type, recent = false) => rows.filter((row) =>
     row?.event_type === type && (!recent || isRecent(row?.occurred_at))
   ).length;
@@ -48,7 +231,22 @@ export function summarizePlatformActivity({ users = [], usageEvents = [], scanRo
     },
     saved_scan_records: savedScans.length,
     accounts_with_saved_scans: unique(savedScans),
-    visitor_metrics: "Website visitors and pageviews are measured separately in Vercel Analytics."
+    product_analytics: {
+      event_window: "latest_1000_events",
+      tracked_sessions: uniqueSessions(humanProduct),
+      page_views: humanPageViews.length,
+      section_views: countProductEvent(humanProduct, "section_view"),
+      feature_actions: countProductEvent(humanProduct, "feature_action"),
+      events_last_30_days: productRecent.length,
+      sessions_last_30_days: uniqueSessions(productRecent),
+      bot_page_views: botPageViews.length,
+      top_features: topFeatures,
+      top_pages: topPages,
+      top_countries: summarizeDimensions(humanPageViews, "country"),
+      top_devices: summarizeDimensions(humanPageViews, "device"),
+      top_referrers: summarizeDimensions(humanPageViews, "referrer")
+    },
+    visitor_metrics: "Country is stored as a coarse country code, device as a broad category, and referrer as a domain only. No IP addresses, passwords, form contents, or scan evidence are stored. Session counts are browser sessions, not verified unique people."
   };
 }
 
@@ -58,8 +256,11 @@ export function createUsageHandler({
   platformOwnerUserId = process.env.SENTINEL_PLATFORM_OWNER_USER_ID
 } = {}) {
   return async function handler(req, res) {
+    if (req.method === "POST") {
+      return recordProductEvent(req, res, admin, now);
+    }
     if (req.method !== "GET") {
-      res.setHeader("Allow", "GET");
+      res.setHeader("Allow", "GET, POST");
       return reply(res, 405, { error: "Method not allowed." });
     }
     if (!admin) return reply(res, 503, { error: "Usage service is not configured." });
@@ -78,7 +279,7 @@ export function createUsageHandler({
         if (typeof admin.auth.admin?.listUsers !== "function") {
           return reply(res, 503, { error: "Platform activity service is not configured." });
         }
-        const [usersResult, eventsResult, scansResult] = await Promise.all([
+        const [usersResult, eventsResult, scansResult, productEventsResult] = await Promise.all([
           admin.auth.admin.listUsers({ page: 1, perPage: 1000 }),
           admin.from("usage_events")
             .select("user_id,event_type,occurred_at")
@@ -87,9 +288,13 @@ export function createUsageHandler({
           admin.from("scan_history")
             .select("user_id,created_at")
             .order("created_at", { ascending: false })
-            .limit(10000)
+            .limit(10000),
+          admin.from("product_events")
+            .select("session_id,event_name,event_data,created_at")
+            .order("created_at", { ascending: false })
+            .limit(1000)
         ]);
-        const failure = usersResult?.error || eventsResult?.error || scansResult?.error;
+        const failure = usersResult?.error || eventsResult?.error || scansResult?.error || productEventsResult?.error;
         if (failure) throw failure;
         const users = usersResult?.data?.users || [];
         return reply(res, 200, {
@@ -99,6 +304,7 @@ export function createUsageHandler({
             users,
             usageEvents: eventsResult?.data || [],
             scanRows: scansResult?.data || [],
+            productEvents: productEventsResult?.data || [],
             now: now()
           })
         });

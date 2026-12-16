@@ -1,18 +1,108 @@
-function trackSentinelEvent(eventName, eventData = {}) {
+(() => {
+  "use strict";
+
+  const FEATURE_IDS = new Set([
+    "home", "features", "agent-security", "scanner", "analytics", "history",
+    "monitoring", "intelligence", "research", "challenge-hub", "teams", "usage"
+  ]);
+  let sessionId = "";
+  let fallbackSessionCounter = 0;
+
+  function createSessionId() {
+    if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+      return crypto.randomUUID();
+    }
+    if (typeof crypto !== "undefined" && typeof crypto.getRandomValues === "function") {
+      const bytes = new Uint8Array(16);
+      crypto.getRandomValues(bytes);
+      return "s-" + Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
+    }
+    // Analytics identifier only (not an authentication token); keep a per-tab fallback
+    // without using insecure pseudo-randomness when Web Crypto is unavailable.
+    fallbackSessionCounter += 1;
+    return "s-" + Date.now().toString(36) + "-" + fallbackSessionCounter.toString(36).padStart(8, "0");
+  }
+
+  function getSessionId() {
+    if (sessionId) return sessionId;
     try {
-      if (
-        typeof window.va === "function"
-      ) {
-        window.va("event", {
-          name: eventName,
-          ...eventData
-        });
+      const stored = window.sessionStorage.getItem("sentinel-analytics-session");
+      if (stored && /^[A-Za-z0-9_-]{16,64}$/.test(stored)) {
+        sessionId = stored;
+        return sessionId;
       }
-    console.log("Sentinel Analytics:", eventName, eventData);
+    } catch {}
+    sessionId = createSessionId();
+    try { window.sessionStorage.setItem("sentinel-analytics-session", sessionId); } catch {}
+    return sessionId;
+  }
+
+  function activeFeature() {
+    const hash = window.location.hash.replace(/^#/, "");
+    return FEATURE_IDS.has(hash) ? hash : "home";
+  }
+
+  function trackSentinelEvent(eventName, details = {}) {
+    try {
+      if (window.SENTINEL_RUNTIME_CONFIG?.isProduction !== true) return;
+      const payload = {
+        event_name: eventName,
+        session_id: getSessionId(),
+        path: window.location.pathname,
+        feature: details.feature || activeFeature(),
+        ...(details.action ? { action: details.action } : {})
+      };
+      const body = JSON.stringify(payload);
+      fetch("/api/usage?view=event", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body,
+        keepalive: true,
+        credentials: "same-origin"
+      }).catch(() => {});
     } catch (error) {
-      console.warn(
-        "Sentinel event tracking failed:",
-        error
-      );
+      console.warn("Sentinel product analytics unavailable:", error);
     }
   }
+
+  window.trackSentinelEvent = trackSentinelEvent;
+
+  const viewedFeatures = new Set();
+
+  function recordSectionView(feature = activeFeature()) {
+    if (!FEATURE_IDS.has(feature) || viewedFeatures.has(feature)) return;
+    viewedFeatures.add(feature);
+    trackSentinelEvent("section_view", { feature });
+  }
+
+  document.addEventListener("DOMContentLoaded", () => {
+    trackSentinelEvent("page_view", { feature: activeFeature() });
+    recordSectionView(activeFeature());
+
+    if ("IntersectionObserver" in window) {
+      const observer = new IntersectionObserver((entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting && entry.intersectionRatio >= 0.5) {
+            const feature = entry.target?.id;
+            if (FEATURE_IDS.has(feature)) recordSectionView(feature);
+          }
+        }
+      }, { threshold: [0.5] });
+      document.querySelectorAll("section[id]").forEach((section) => observer.observe(section));
+    }
+  }, { once: true });
+
+  window.addEventListener("hashchange", () => recordSectionView());
+
+  document.addEventListener("click", (event) => {
+    const control = event.target?.closest?.("button, a[href], [role='button']");
+    if (!control) return;
+    const section = control.closest("section[id]");
+    const feature = section && FEATURE_IDS.has(section.id) ? section.id : activeFeature();
+    if (!FEATURE_IDS.has(feature) || feature === "home") return;
+    trackSentinelEvent("feature_action", {
+      feature,
+      action: control.tagName === "A" ? "link" : "button"
+    });
+  }, true);
+})();
