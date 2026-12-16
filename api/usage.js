@@ -8,7 +8,7 @@ function reply(res, status, body) {
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-export function summarizePlatformActivity({ users = [], usageEvents = [], scanRows = [], now = new Date() } = {}) {
+export function summarizePlatformActivity({ users = [], usageEvents = [], scanRows = [], productEvents = [], now = new Date() } = {}) {
   const currentTime = new Date(now).getTime();
   const thirtyDaysAgo = currentTime - 30 * DAY_MS;
   const isRecent = (value) => {
@@ -18,7 +18,34 @@ export function summarizePlatformActivity({ users = [], usageEvents = [], scanRo
   const events = Array.isArray(usageEvents) ? usageEvents : [];
   const accounts = Array.isArray(users) ? users : [];
   const savedScans = Array.isArray(scanRows) ? scanRows : [];
+  const product = Array.isArray(productEvents) ? productEvents : [];
   const unique = (rows) => new Set(rows.map((row) => row?.user_id).filter(Boolean)).size;
+  const productRecent = product.filter((row) => isRecent(row?.created_at));
+  const uniqueSessions = (rows) => new Set(rows.map((row) => row?.session_id).filter(Boolean)).size;
+  const countProductEvent = (rows, name) => rows.filter((row) => row?.event_name === name).length;
+  const featureMap = new Map();
+  const pageMap = new Map();
+  for (const row of product) {
+    const feature = typeof row?.event_data?.feature === "string" ? row.event_data.feature : "";
+    const path = typeof row?.event_data?.path === "string" ? row.event_data.path : "";
+    if (feature && row?.event_name === "section_view") {
+      const current = featureMap.get(feature) || { feature, views: 0, sessions: new Set() };
+      current.views += 1;
+      if (row.session_id) current.sessions.add(row.session_id);
+      featureMap.set(feature, current);
+    }
+    if (path && row?.event_name === "page_view") {
+      pageMap.set(path, (pageMap.get(path) || 0) + 1);
+    }
+  }
+  const topFeatures = [...featureMap.values()]
+    .map(({ feature, views, sessions }) => ({ feature, views, sessions: sessions.size }))
+    .sort((a, b) => b.views - a.views || a.feature.localeCompare(b.feature))
+    .slice(0, 8);
+  const topPages = [...pageMap.entries()]
+    .map(([path, views]) => ({ path, views }))
+    .sort((a, b) => b.views - a.views || a.path.localeCompare(b.path))
+    .slice(0, 8);
   const countType = (rows, type, recent = false) => rows.filter((row) =>
     row?.event_type === type && (!recent || isRecent(row?.occurred_at))
   ).length;
@@ -48,7 +75,17 @@ export function summarizePlatformActivity({ users = [], usageEvents = [], scanRo
     },
     saved_scan_records: savedScans.length,
     accounts_with_saved_scans: unique(savedScans),
-    visitor_metrics: "Website visitors and pageviews are measured separately in Vercel Analytics."
+    product_analytics: {
+      tracked_sessions: uniqueSessions(product),
+      page_views: countProductEvent(product, "page_view"),
+      section_views: countProductEvent(product, "section_view"),
+      feature_actions: countProductEvent(product, "feature_action"),
+      events_last_30_days: productRecent.length,
+      sessions_last_30_days: uniqueSessions(productRecent),
+      top_features: topFeatures,
+      top_pages: topPages
+    },
+    visitor_metrics: "Website visitor totals, countries, referrers, and devices are measured separately in Vercel Web Analytics. Product sessions are browser session IDs and are not guaranteed to equal unique people."
   };
 }
 
@@ -78,7 +115,7 @@ export function createUsageHandler({
         if (typeof admin.auth.admin?.listUsers !== "function") {
           return reply(res, 503, { error: "Platform activity service is not configured." });
         }
-        const [usersResult, eventsResult, scansResult] = await Promise.all([
+        const [usersResult, eventsResult, scansResult, productEventsResult] = await Promise.all([
           admin.auth.admin.listUsers({ page: 1, perPage: 1000 }),
           admin.from("usage_events")
             .select("user_id,event_type,occurred_at")
@@ -87,9 +124,13 @@ export function createUsageHandler({
           admin.from("scan_history")
             .select("user_id,created_at")
             .order("created_at", { ascending: false })
+            .limit(10000),
+          admin.from("product_events")
+            .select("session_id,event_name,event_data,created_at")
+            .order("created_at", { ascending: false })
             .limit(10000)
         ]);
-        const failure = usersResult?.error || eventsResult?.error || scansResult?.error;
+        const failure = usersResult?.error || eventsResult?.error || scansResult?.error || productEventsResult?.error;
         if (failure) throw failure;
         const users = usersResult?.data?.users || [];
         return reply(res, 200, {
@@ -99,6 +140,7 @@ export function createUsageHandler({
             users,
             usageEvents: eventsResult?.data || [],
             scanRows: scansResult?.data || [],
+            productEvents: productEventsResult?.data || [],
             now: now()
           })
         });
