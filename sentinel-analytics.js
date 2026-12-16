@@ -6,6 +6,22 @@
     "monitoring", "intelligence", "research", "challenge-hub", "teams", "usage"
   ]);
   let sessionId = "";
+  let fallbackSessionCounter = 0;
+
+  function createSessionId() {
+    if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+      return crypto.randomUUID();
+    }
+    if (typeof crypto !== "undefined" && typeof crypto.getRandomValues === "function") {
+      const bytes = new Uint8Array(16);
+      crypto.getRandomValues(bytes);
+      return "s-" + Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
+    }
+    // Analytics identifier only (not an authentication token); keep a per-tab fallback
+    // without using insecure pseudo-randomness when Web Crypto is unavailable.
+    fallbackSessionCounter += 1;
+    return "s-" + Date.now().toString(36) + "-" + fallbackSessionCounter.toString(36);
+  }
 
   function getSessionId() {
     if (sessionId) return sessionId;
@@ -16,9 +32,7 @@
         return sessionId;
       }
     } catch {}
-    sessionId = typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
-      ? crypto.randomUUID()
-      : "s-" + Math.random().toString(36).slice(2) + Date.now().toString(36);
+    sessionId = createSessionId();
     try { window.sessionStorage.setItem("sentinel-analytics-session", sessionId); } catch {}
     return sessionId;
   }
