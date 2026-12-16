@@ -98,6 +98,34 @@ test("product event endpoint stores anonymous, allowlisted, minimized events", a
   assert.equal(res.headers["Cache-Control"], "no-store");
 });
 
+test("page views store only coarse country, device and referring domain metadata", async () => {
+  const admin = createAdmin();
+  const handler = createUsageHandler({ admin, now: () => NOW });
+  const res = responseRecorder();
+  await handler({
+    method: "POST",
+    headers: {
+      host: "sentinel.example",
+      origin: "https://sentinel.example",
+      "x-vercel-ip-country": "US",
+      "user-agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X)",
+      referer: "https://search.example/results?q=private-query"
+    },
+    body: {
+      event_name: "page_view",
+      session_id: "session-00000000006",
+      path: "/"
+    }
+  }, res);
+  assert.equal(res.statusCode, 202);
+  assert.deepEqual(admin.inserts[0].row.event_data, {
+    path: "/",
+    country: "US",
+    device: "mobile",
+    referrer: "search.example"
+  });
+});
+
 test("product event endpoint validates event, session and same-origin requests", async () => {
   const admin = createAdmin();
   const handler = createUsageHandler({ admin, now: () => NOW });
