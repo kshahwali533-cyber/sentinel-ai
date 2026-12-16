@@ -65,7 +65,7 @@
   window.addEventListener("hashchange", recordSectionView);
 
   document.addEventListener("click", (event) => {
-    const control = event.target?.closest?.("button, a[ href ], [role='button']");
+    const control = event.target?.closest?.("button, a[href], [role='button']");
     if (!control) return;
     const section = control.closest("section[id]");
     const feature = section && FEATURE_IDS.has(section.id) ? section.id : activeFeature();
