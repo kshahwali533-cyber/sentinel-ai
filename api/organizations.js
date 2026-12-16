@@ -161,6 +161,9 @@ export default async function handler(req, res) {
       }
       const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
       const role = ["admin", "member", "analyst"].includes(body.role) ? body.role : "member";
+      if (actor.role === "admin" && role === "admin") {
+        return send(res, 403, { error: "Only the workspace owner can invite a new admin." });
+      }
       if (!isValidOrganizationInviteEmail(email)) {
         return send(res, 400, { error: "Enter a valid invitation email address." });
       }
