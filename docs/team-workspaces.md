@@ -9,7 +9,7 @@
 - Invitations expire after seven days and must be accepted by a signed-in account with the matching verified email.
 - The beta allows up to 20 members and 10 pending invitations per workspace.
 - Roles are Owner, Admin, Member, and Analyst.
-- Owners can change non-owner roles. Owners/admins can invite; admins cannot remove other admins or the owner.
+- Owners can change non-owner roles and are the only role allowed to invite new admins. Owners/admins can invite members and analysts; admins cannot remove other admins or the owner.
 - Organization membership changes create append-only audit events.
 - Invitations are shared manually as a one-time link. Email delivery is not claimed until SMTP is configured and tested.
 

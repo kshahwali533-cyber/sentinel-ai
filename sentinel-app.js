@@ -4106,7 +4106,7 @@ function renderOrganizationWorkspace(data) {
             <select id="orgInviteRole-${escapeHTML(org.id)}">
               <option value="member">Member</option>
               <option value="analyst">Analyst</option>
-              <option value="admin">Admin</option>
+              ${org.my_role === "owner" ? '<option value="admin">Admin</option>' : ""}
             </select>
             <button type="button" data-action="invite-organization-member" data-organization-id="${escapeHTML(org.id)}">Create Invitation</button>
             <div id="orgInviteResult-${escapeHTML(org.id)}"></div>

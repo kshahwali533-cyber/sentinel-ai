@@ -47,17 +47,13 @@ export default async function handler(req, res) {
     const assetSharingEnabled = workspacePolicy?.allow_asset_sharing !== false;
 
     if (req.method === "GET") {
-      const { data: members, error: membersError } = await admin.from("organization_members")
-        .select("user_id").eq("organization_id", orgId);
-      if (membersError) throw membersError;
-      const memberIds = (members || []).map((item) => item.user_id);
       const [shared, available] = await Promise.all([
         admin.from("organization_assets")
           .select("id,created_at,monitoring_site:monitoring_sites(id,url,hostname,status,last_scan_at,last_score,last_risk_level,verified_at)")
           .eq("organization_id", orgId).order("created_at", { ascending: false }).limit(50),
         memberIds.length ? admin.from("monitoring_sites")
-          .select("id,url,hostname,status,last_scan_at,last_score,last_risk_level,verified_at")
-          .in("user_id", memberIds).not("verified_at", "is", null)
+          .select("id,user_id,url,hostname,status,last_scan_at,last_score,last_risk_level,verified_at")
+          .eq("user_id", user.id).not("verified_at", "is", null)
           .order("created_at", { ascending: false }).limit(50)
           : Promise.resolve({ data: [], error: null })
       ]);
@@ -66,7 +62,7 @@ export default async function handler(req, res) {
       const sharedIds = new Set((shared.data || []).map((item) => item.monitoring_site?.id));
       return reply(res, 200, {
         assets: shared.data || [],
-        available_assets: getAvailableTeamAssets(available.data || [], sharedIds, assetSharingEnabled),
+        available_assets: getAvailableTeamAssets(available.data || [], sharedIds, assetSharingEnabled, user.id),
         can_manage: ["owner", "admin"].includes(membership.role),
         sharing_enabled: assetSharingEnabled
       });
@@ -86,10 +82,9 @@ export default async function handler(req, res) {
         .not("verified_at", "is", null).maybeSingle();
       if (siteError) throw siteError;
       if (!site) return reply(res, 404, { error: "Verified monitoring asset not found." });
-      const { data: owner, error: ownerError } = await admin.from("organization_members")
-        .select("user_id").eq("organization_id", orgId).eq("user_id", site.user_id).maybeSingle();
-      if (ownerError) throw ownerError;
-      if (!owner || !isVerifiedMemberAsset(site, [owner.user_id])) return reply(res, 403, { error: "Only verified assets owned by a current workspace member can be shared." });
+      if (!isVerifiedMemberAsset(site, [user.id])) {
+        return reply(res, 403, { error: "You can only share your own verified monitoring assets. Ask the asset owner to share it from their account." });
+      }
       const { data, error } = await admin.from("organization_assets")
         .insert({ organization_id: orgId, monitoring_site_id: site.id, added_by: user.id })
         .select("id,monitoring_site_id,created_at").single();

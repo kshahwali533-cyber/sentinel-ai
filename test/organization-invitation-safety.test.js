@@ -4,10 +4,20 @@ import { readFileSync } from "node:fs";
 
 const api = readFileSync(new URL("../api/organizations.js", import.meta.url), "utf8");
 const migration = readFileSync(new URL("../supabase/migrations/20261114121509_sentinel_organization_workspaces_20261114.sql", import.meta.url), "utf8");
+const app = readFileSync(new URL("../sentinel-app.js", import.meta.url), "utf8");
 
 test("workspace owners cannot create redundant invitations to their own account", () => {
   assert.match(api, /email === user\.email\.trim\(\)\.toLowerCase\(\)/);
   assert.match(api, /You already belong to this workspace/);
+});
+
+test("admins cannot grant admin invitations; only owners can invite new admins", () => {
+  assert.match(api, /actor\.role === "admin" && role === "admin"/);
+  assert.match(api, /Only the workspace owner can invite a new admin/);
+});
+
+test("admin invitation option is only rendered for workspace owners", () => {
+  assert.match(app, /org\.my_role === "owner" \? '<option value="admin">Admin<\/option>' : ""/);
 });
 
 test("invitation acceptance requires a verified account email and a 64-character token", () => {

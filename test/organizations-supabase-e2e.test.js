@@ -137,6 +137,11 @@ test("isolated Supabase enforces workspace membership, invitations, roles, polic
     assert.equal(adminPolicy.statusCode, 200);
     assert.equal(adminPolicy.payload.my_role, "admin");
     assert.equal(adminPolicy.payload.can_manage, false);
+
+    const adminCannotInviteAnotherAdmin = await invoke(organizationsHandler, "POST", invited.token, {
+      action: "invite", organizationId, email: "new-admin@example.test", role: "admin"
+    });
+    assert.equal(adminCannotInviteAnotherAdmin.statusCode, 403);
     const adminDashboardAfterPromotion = await invoke(organizationsHandler, "GET", invited.token);
     assert.equal(adminDashboardAfterPromotion.statusCode, 200);
     assert.ok(adminDashboardAfterPromotion.payload.organizations[0].audit_events.length > 0,
