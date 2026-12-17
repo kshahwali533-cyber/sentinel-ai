@@ -4528,7 +4528,15 @@ document.addEventListener("DOMContentLoaded", function() {
 
   if (mainNavigation) {
     mainNavigation.addEventListener("click", (event) => {
-      if (event.target.closest("a")) setNavigationOpen(false);
+      const link = event.target.closest("a");
+      if (!link) return;
+      setNavigationOpen(false);
+      if (link.dataset.authIntent === "login" || link.dataset.authIntent === "signup") {
+        const action = link.dataset.authIntent === "signup" ? "sign-up-user" : "sign-in-user";
+        window.setTimeout(() => {
+          document.querySelector(`[data-action="${action}"]`)?.focus();
+        }, 0);
+      }
     });
     document.addEventListener("keydown", (event) => {
       if (event.key === "Escape" && menuButton?.getAttribute("aria-expanded") === "true") {
