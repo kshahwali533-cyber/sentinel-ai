@@ -73,18 +73,23 @@ test("Vercel and Sentinel analytics both suppress the marked browser", () => {
 });
 
 test("normal visitors remain measurable and the opt-out can be reversed", () => {
-  const { window, values, calls } = loadAnalytics("", [["sentinel-analytics-internal", "1"]]);
-  assert.deepEqual(window.vaq[0][1]({ url: "https://project-3jyda.vercel.app/" }), {
+  const normal = loadAnalytics();
+  assert.deepEqual(normal.window.vaq[0][1]({ url: "https://project-3jyda.vercel.app/" }), {
     url: "https://project-3jyda.vercel.app/"
   });
-  window.trackSentinelEvent("page_view");
-  assert.equal(calls.length, 0, "stored internal preference still suppresses custom events");
+  normal.window.trackSentinelEvent("page_view");
+  assert.equal(normal.calls.length, 1, "normal visitor events remain measurable");
+
+  const internal = loadAnalytics("", [["sentinel-analytics-internal", "1"]]);
+  assert.equal(internal.window.vaq[0][1]({ url: "https://project-3jyda.vercel.app/" }), null);
+  internal.window.trackSentinelEvent("page_view");
+  assert.equal(internal.calls.length, 0, "stored internal preference suppresses custom events");
 
   const reset = loadAnalytics("?sentinel_internal=0", [["sentinel-analytics-internal", "1"]]);
   assert.equal(reset.values.has("sentinel-analytics-internal"), false);
   assert.notEqual(reset.window.vaq[0][1]({ url: "https://project-3jyda.vercel.app/" }), null);
   reset.window.trackSentinelEvent("page_view");
-  assert.equal(reset.calls.length, 1);
+  assert.equal(reset.calls.length, 1, "opt-out restores event collection");
 });
 
 test("internal preference registration precedes Vercel insights and scripts remain external", () => {
