@@ -128,6 +128,9 @@ async function updateAuthUI() {
   const loggedInArea =
     document.getElementById("loggedInArea");
   const loggedInEmail = document.getElementById("loggedInEmail");
+  const navGuestActions = document.getElementById("navGuestActions");
+  const navMemberActions = document.getElementById("navMemberActions");
+  const navAccountEmail = document.getElementById("navAccountEmail");
   const historyStatus = document.getElementById("historyStatus");
 
   if (!authStatus) {
@@ -146,7 +149,7 @@ async function updateAuthUI() {
         "Account creation and cloud scan history are unavailable in this protected Preview.";
     }
 
-    for (const areaId of ["authForm", "passwordResetArea", "loggedInArea"]) {
+    for (const areaId of ["authForm", "passwordResetArea", "loggedInArea", "navGuestActions", "navMemberActions"]) {
       const area = document.getElementById(areaId);
       if (!area) continue;
       area.classList.add("is-hidden");
@@ -254,6 +257,9 @@ if (error) {
       if (loggedInEmail) {
         loggedInEmail.textContent = user.email || "Account user";
       }
+      if (navGuestActions) navGuestActions.classList.add("is-hidden");
+      if (navMemberActions) navMemberActions.classList.remove("is-hidden");
+      if (navAccountEmail) navAccountEmail.textContent = user.email || "Signed in";
 
       if (historyStatus) {
         historyStatus.textContent =
@@ -310,6 +316,9 @@ if (error) {
       if (loggedInEmail) {
         loggedInEmail.textContent = "";
       }
+      if (navGuestActions) navGuestActions.classList.remove("is-hidden");
+      if (navMemberActions) navMemberActions.classList.add("is-hidden");
+      if (navAccountEmail) navAccountEmail.textContent = "";
 
       if (historyStatus) {
         historyStatus.textContent =
