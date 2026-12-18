@@ -4526,11 +4526,9 @@ document.addEventListener("DOMContentLoaded", function() {
     setNavigationOpen(menuButton.getAttribute("aria-expanded") !== "true");
   };
 
-  // Keep the navigation control interactive in both Production and Preview Safe Mode.
-  if (menuButton) {
-    menuButton.addEventListener("click", window.toggleNavigation);
-  }
-
+  // Navigation clicks are handled once by the centralized data-action
+  // listener in sentinel-actions.js. Do not attach a second click listener:
+  // two toggles cancel each other and leave the menu closed.
   if (mainNavigation) {
     mainNavigation.addEventListener("click", (event) => {
       const link = event.target.closest("a");
