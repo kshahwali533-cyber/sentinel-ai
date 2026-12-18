@@ -1157,8 +1157,12 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   }
   .site-header .logo-mark { font-size: 25px; }
   .site-header .logo-word { font-size: clamp(18px, 5vw, 21px); }
-  .site-header .menu-toggle {
+  .site-header button.menu-toggle {
     display: inline-flex !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    position: relative;
+    z-index: 1002;
     align-items: center;
     justify-content: center;
     flex-direction: column;
