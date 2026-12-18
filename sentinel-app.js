@@ -188,7 +188,7 @@ async function updateAuthUI() {
     }
 
     document.querySelectorAll("button[data-action]").forEach((button) => {
-      if (button.dataset.action === "run-security-scan" || button.dataset.action === "toggle-password" || button.dataset.action === "assess-agent-security") {
+      if (button.dataset.action === "toggle-navigation" || button.dataset.action === "run-security-scan" || button.dataset.action === "toggle-password" || button.dataset.action === "assess-agent-security") {
         return;
       }
       button.disabled = true;
@@ -4525,6 +4525,11 @@ document.addEventListener("DOMContentLoaded", function() {
     if (!menuButton) return;
     setNavigationOpen(menuButton.getAttribute("aria-expanded") !== "true");
   };
+
+  // Keep the navigation control interactive in both Production and Preview Safe Mode.
+  if (menuButton) {
+    menuButton.addEventListener("click", window.toggleNavigation);
+  }
 
   if (mainNavigation) {
     mainNavigation.addEventListener("click", (event) => {
