@@ -34,7 +34,7 @@ test("local Supabase Auth supports signup, login, logout, recovery email, and pa
   await page.locator('[data-action="sign-up-user"]').click();
   await expect(page.locator("#loggedInEmail")).toHaveText(email, { timeout: 30000 });
 
-  await page.locator('[data-action="sign-out-user"]').click();
+  await page.locator('#loggedInArea [data-action="sign-out-user"]').click();
   await expect(page.locator("#authForm")).toBeVisible();
   await expect(page.locator("#loggedInArea")).toBeHidden();
 
@@ -43,7 +43,7 @@ test("local Supabase Auth supports signup, login, logout, recovery email, and pa
   await page.locator('[data-action="sign-in-user"]').click();
   await expect(page.locator("#loggedInEmail")).toHaveText(email, { timeout: 30000 });
 
-  await page.locator('[data-action="sign-out-user"]').click();
+  await page.locator('#loggedInArea [data-action="sign-out-user"]').click();
   await expect(page.locator("#authForm")).toBeVisible();
   await expect(page.locator("#loggedInArea")).toBeHidden();
   await page.locator("#authEmail").fill(email);
@@ -85,7 +85,7 @@ test("local Supabase Auth supports signup, login, logout, recovery email, and pa
   // the recovery form closes, the user signs out, and the new password logs in.
   await expect(page.locator("#passwordResetArea")).toBeHidden({ timeout: 30000 });
   await expect(page.locator("#loggedInEmail")).toHaveText(email, { timeout: 30000 });
-  await page.locator('[data-action="sign-out-user"]').click();
+  await page.locator('#loggedInArea [data-action="sign-out-user"]').click();
   await expect(page.locator("#authForm")).toBeVisible();
   await expect(page.locator("#loggedInArea")).toBeHidden();
 
