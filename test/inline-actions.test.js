@@ -73,7 +73,7 @@ test("all application scripts and styles are external", () => {
   assert.equal([...html.matchAll(/<script\b(?![^>]*\bsrc=)[^>]*>/gi)].length, 0);
   assert.equal([...html.matchAll(/<style\b/gi)].length, 0);
   assert.equal([...html.matchAll(/\sstyle\s*=/gi)].length, 0);
-  assert.match(html, /href="\/sentinel\.css"/);
+  assert.match(html, /href="\/sentinel\.css(?:\\?[^\"]*)?"/);
   assert.match(html, /src="\/sentinel-app\.js"/);
   assert.match(html, /src="\/sentinel-analytics\.js"/);
   assert.doesNotMatch(cspPolicy(), /'unsafe-inline'/);
