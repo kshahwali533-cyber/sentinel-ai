@@ -13,7 +13,7 @@ const supabaseVersion = JSON.parse(fs.readFileSync("package.json", "utf8")).depe
 
 test("all former inline click and change handlers are removed", () => {
   assert.equal((html.match(/\son(?:click|change)\s*=/gi) || []).length, 0);
-  assert.equal(((html + app).match(/data-action="/g) || []).length, 57);
+  assert.equal(((html + app).match(/data-action="/g) || []).length, 56);
   assert.match(html, /<script defer src="\/sentinel-actions\.js"><\/script>/);
   assert.match(actions, /document\.addEventListener\("click"/);
   assert.match(actions, /document\.addEventListener\("change"/);
