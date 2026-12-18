@@ -23,6 +23,7 @@
   };
 
   function initializeNavigation() {
+    if (typeof document.querySelector !== "function") return;
     const menuButton = document.querySelector(".menu-toggle");
     const mainNavigation = document.getElementById("main-navigation");
     if (!menuButton || !mainNavigation || mainNavigation.dataset.navigationInitialized === "true") return;
