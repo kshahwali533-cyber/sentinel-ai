@@ -1147,8 +1147,12 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
     grid-template-columns: minmax(0, 1fr) 48px;
     align-items: center;
     gap: 12px;
+    width: 100%;
+    box-sizing: border-box;
     min-height: 72px;
     padding: 12px 16px;
+    background: rgba(5, 15, 27, .97);
+    border-bottom: 1px solid var(--sentinel-line);
   }
   .site-header .logo {
     justify-self: start;
