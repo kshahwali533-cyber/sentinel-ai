@@ -1064,3 +1064,77 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .challenge-tool-heading { align-items: flex-start; flex-direction: column; }
   .challenge-field-tag { white-space: normal; }
 }
+
+
+/* Mobile navigation account actions */
+.nav-account-panel {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: 6px;
+  padding-left: 12px;
+  border-left: 1px solid var(--sentinel-line);
+}
+.nav-account-heading { display: none; }
+.nav-account-actions {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.nav-account-actions a,
+.nav-account-actions .nav-signout-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 8px 12px;
+  border: 1px solid var(--sentinel-line);
+  border-radius: 9px;
+  background: rgba(84, 210, 255, .08);
+  color: #e7f6ff;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+}
+.nav-account-actions a:last-child,
+.nav-account-actions .nav-signout-button {
+  background: var(--sentinel-cyan);
+  color: #06111f;
+}
+.nav-account-email {
+  max-width: 180px;
+  overflow: hidden;
+  color: #c6d5e5;
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (max-width: 820px) {
+  .nav-account-panel {
+    display: block;
+    width: 100%;
+    margin: 10px 0 0;
+    padding: 14px 0 0;
+    border-top: 1px solid var(--sentinel-line);
+    border-left: 0;
+  }
+  .nav-account-heading {
+    display: block;
+    margin: 0 0 9px;
+    color: #8da9c2;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+  }
+  .nav-account-actions { flex-direction: column; align-items: stretch; }
+  .nav-account-actions a,
+  .nav-account-actions .nav-signout-button {
+    width: 100%;
+    min-height: 46px;
+    font-size: 14px;
+  }
+  .nav-account-email { max-width: 100%; padding: 8px 4px; }
+}

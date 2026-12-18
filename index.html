@@ -22,9 +22,9 @@
 
   <meta name="sentinel-ai-verification" content="2b4b8bc7d00634bea521b54f52d49669a9bbfc099c22352c">
 
-  <script defer src="/_vercel/insights/script.js"></script>
   <script defer src="/sentinel-actions.js"></script>
-<script defer src="/sentinel-analytics.js"></script>
+  <script defer src="/sentinel-analytics.js"></script>
+  <script defer src="/_vercel/insights/script.js"></script>
   <!-- Supabase -->
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0" integrity="sha384-gnyZit14c5lnGcarmA166QQjjJXpucw25ogZXuwH3HxxY904zHkBqmxVpelsPorb" crossorigin="anonymous"></script>
 
@@ -67,6 +67,18 @@
     <a href="#usage">Usage</a>
     <a href="#mission">Mission</a>
     <a class="nav-account-link" href="#auth">Account</a>
+    <div class="nav-account-panel" aria-label="Account actions">
+      <p class="nav-account-heading">Account</p>
+      <div id="navGuestActions" class="nav-account-actions">
+        <a href="#auth" data-auth-intent="login">Log In</a>
+        <a href="#auth" data-auth-intent="signup">Create Account</a>
+      </div>
+      <div id="navMemberActions" class="nav-account-actions is-hidden">
+        <span id="navAccountEmail" class="nav-account-email">Signed in</span>
+        <a href="#auth">Account Settings</a>
+        <button type="button" class="nav-signout-button" data-action="sign-out-user">Log Out</button>
+      </div>
+    </div>
   </nav>
 </header>
 
