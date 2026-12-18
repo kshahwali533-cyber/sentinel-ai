@@ -13,7 +13,7 @@ const supabaseVersion = JSON.parse(fs.readFileSync("package.json", "utf8")).depe
 
 test("all former inline click and change handlers are removed", () => {
   assert.equal((html.match(/\son(?:click|change)\s*=/gi) || []).length, 0);
-  assert.equal(((html + app).match(/data-action="/g) || []).length, 56);
+  assert.equal(((html + app).match(/data-action="/g) || []).length, 57);
   assert.match(html, /<script defer src="\/sentinel-actions\.js"><\/script>/);
   assert.match(actions, /document\.addEventListener\("click"/);
   assert.match(actions, /document\.addEventListener\("change"/);
@@ -26,11 +26,13 @@ test("all delegated UI actions are represented", () => {
     assert.ok(clickCases.has(action) || action === "update-research-finding-status",
       "Missing delegated handler: " + action);
   }
-  assert.equal(declared.size, 50);
+  assert.equal(declared.size, 51);
   assert.ok(declared.has("verify-monitoring-file"));
   assert.ok(declared.has("verify-monitoring-meta"));
   assert.ok(declared.has("verify-monitoring-auto"));
   assert.ok(declared.has("assess-agent-security"));
+  assert.ok(declared.has("toggle-theme"));
+  assert.match(actions, /case "toggle-theme": window\.toggleSentinelTheme\(\); break;/);
 });
 
 test("professional report includes safe CSV export and report data payload", () => {
@@ -92,4 +94,14 @@ function cspPolicy() {
 test("professional report loads the external delegated print handler", () => {
   assert.ok(reportPage.includes('src="/sentinel-actions.js"'));
   assert.match(fs.readFileSync("sentinel-report.js", "utf8"), /data-action="print-report"/);
+});
+
+
+test("appearance preference is persistent and works in protected Preview", () => {
+  assert.match(app, /const SENTINEL_THEME_KEY = "sentinel-ai-theme"/);
+  assert.match(app, /localStorage\.setItem\(SENTINEL_THEME_KEY, nextTheme\)/);
+  assert.match(app, /localStorage\.getItem\(SENTINEL_THEME_KEY\)/);
+  assert.match(app, /button\.dataset\.action === "toggle-theme"/);
+  assert.match(styles, /body\[data-theme="light"\]/);
+  assert.match(html, /id="themeToggle"[\s\S]*?data-action="toggle-theme"/);
 });
