@@ -41,7 +41,7 @@ test("professional report includes safe CSV export and report data payload", () 
   assert.ok(reportPage.includes('src="/sentinel-report.js"'));
   assert.match(fs.readFileSync("sentinel-report.js", "utf8"), /data-action="export-security-report-csv"/);
   assert.match(actions, /function exportSecurityReportCsv/);
-  assert.match(actions, /if \(/);
+  assert.match(actions, /if \(\/\^\\s\*\[=\+@\\-\]\/\.test\(text\)\)/);
 });
 
 test("Supabase SDK is deferred so it does not block initial HTML parsing", () => {
@@ -72,15 +72,15 @@ test("main application script parses after Research Lab workflow integration", (
 });
 
 test("all application scripts and styles are external", () => {
-  assert.equal([...html.matchAll(/<script\\b(?![^>]*\\bsrc=)[^>]*>/gi)].length, 0);
-  assert.equal([...html.matchAll(/<style\\b/gi)].length, 0);
-  assert.equal([...html.matchAll(/\\sstyle\\s*=/gi)].length, 0);
-  assert.match(html, /href="\\/sentinel\\.css(?:\\?[^"]*)?"/);
+  assert.equal([...html.matchAll(/<script\b(?![^>]*\bsrc=)[^>]*>/gi)].length, 0);
+  assert.equal([...html.matchAll(/<style\b/gi)].length, 0);
+  assert.equal([...html.matchAll(/\sstyle\s*=/gi)].length, 0);
+  assert.match(html, /href="\/sentinel\.css(?:\?[^"]*)?"/);
   assert.ok(html.includes('src="/sentinel-app.js?v=20261218-menu-cache-2"'));
-  assert.match(html, /src="\\/sentinel-analytics\\.js"/);
+  assert.match(html, /src="\/sentinel-analytics\.js"/);
   assert.doesNotMatch(cspPolicy(), /'unsafe-inline'/);
-  assert.doesNotMatch(app, /\\.style\\.display\\s*=/);
-  assert.match(styles, /\\.is-hidden\\s*\\{/);
+  assert.doesNotMatch(app, /\.style\.display\s*=/);
+  assert.match(styles, /\.is-hidden\s*\{/);
   assert.ok(reportPage.includes('href="/sentinel-report.css"'));
   assert.match(reportStyles, /@media print/);
 });
@@ -99,17 +99,17 @@ test("professional report loads the external delegated print handler", () => {
 
 test("appearance preference is persistent and works in protected Preview", () => {
   assert.match(app, /const SENTINEL_THEME_KEY = "sentinel-ai-theme"/);
-  assert.match(app, /localStorage\\.setItem\\(SENTINEL_THEME_KEY, nextTheme\\)/);
-  assert.match(app, /localStorage\\.getItem\\(SENTINEL_THEME_KEY\\)/);
-  assert.match(app, /button\\.dataset\\.action === "toggle-theme"/);
-  assert.match(styles, /body\\[data-theme="light"\\]/);
-  assert.match(html, /id="themeToggle"[\\s\\S]*?data-action="toggle-theme"/);
+  assert.match(app, /localStorage\.setItem\(SENTINEL_THEME_KEY, nextTheme\)/);
+  assert.match(app, /localStorage\.getItem\(SENTINEL_THEME_KEY\)/);
+  assert.match(app, /button\.dataset\.action === "toggle-theme"/);
+  assert.match(styles, /body\[data-theme="light"\]/);
+  assert.match(html, /id="themeToggle"[\s\S]*?data-action="toggle-theme"/);
 });
 
 test("mobile navigation is independent from the main app and Supabase startup", () => {
-  assert.match(actions, /window\\.toggleNavigation = function toggleNavigation/);
-  assert.match(actions, /Navigation must not depend on sentinel-app\\.js or the Supabase SDK/);
-  assert.doesNotMatch(app.slice(app.indexOf("PAGE LOAD")), /window\\.toggleNavigation/);
+  assert.match(actions, /window\.toggleNavigation = function toggleNavigation/);
+  assert.match(actions, /Navigation must not depend on sentinel-app\.js or the Supabase SDK/);
+  assert.doesNotMatch(app.slice(app.indexOf("PAGE LOAD")), /window\.toggleNavigation/);
   assert.ok(html.includes('/sentinel-actions.js?v=20261218-menu-cache-2'));
   assert.ok(html.includes('/sentinel-app.js?v=20261218-menu-cache-2'));
   assert.match(fs.readFileSync("sw.js", "utf8"), /sentinel-ai-shell-v4-global-light-theme/);
@@ -127,6 +127,6 @@ test("light theme covers Challenge Hub and every workspace after it", () => {
       styles.includes('body[data-theme="light"]' + selector),
       "Missing light-theme coverage for " + selector);
   }
-  assert.match(html, /sentinel\\.css\\?v=20261218-global-light-theme-1/);
+  assert.match(html, /sentinel\.css\?v=20261218-global-light-theme-1/);
   assert.match(fs.readFileSync("sw.js", "utf8"), /sentinel-ai-shell-v4-global-light-theme/);
 });
