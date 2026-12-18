@@ -45,8 +45,8 @@ function cleanProductReferrer(value, requestHost) {
   try {
     const url = new URL(value);
     if (!["http:", "https:"].includes(url.protocol)) return "direct";
-    const hostname = url.hostname.toLowerCase().replace(/^www\\./, "");
-    const currentHost = String(requestHost || "").toLowerCase().split(":")[0].replace(/^www\\./, "");
+    const hostname = url.hostname.toLowerCase().replace(/^www\./, "");
+    const currentHost = String(requestHost || "").toLowerCase().split(":")[0].replace(/^www\./, "");
     return hostname === currentHost ? "direct" : hostname.slice(0, 253);
   } catch {
     return "direct";
