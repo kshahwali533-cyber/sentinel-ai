@@ -112,5 +112,21 @@ test("mobile navigation is independent from the main app and Supabase startup", 
   assert.doesNotMatch(app.slice(app.indexOf("PAGE LOAD")), /window\.toggleNavigation/);
   assert.ok(html.includes('/sentinel-actions.js?v=20261218-menu-cache-2'));
   assert.ok(html.includes('/sentinel-app.js?v=20261218-menu-cache-2'));
-  assert.match(fs.readFileSync("sw.js", "utf8"), /sentinel-ai-shell-v3-product-analytics/);
+  assert.match(fs.readFileSync("sw.js", "utf8"), /sentinel-ai-shell-v4-global-light-theme/);
+});
+
+
+test("light theme covers Challenge Hub and every workspace after it", () => {
+  for (const selector of [
+    ".challenge-card", ".challenge-tool", ".challenge-source-item",
+    ".organization-card", ".team-card", ".usage-card",
+    ".platform-activity-card", "#challengeHubWorkspace > .analytics-panel",
+    "#organizationList", "#usageSummary", "#platformActivitySummary"
+  ]) {
+    assert.ok(styles.includes('body[data-theme="light"] ' + selector) ||
+      styles.includes('body[data-theme="light"]' + selector),
+      "Missing light-theme coverage for " + selector);
+  }
+  assert.match(html, /sentinel\.css\?v=20261218-global-light-theme-1/);
+  assert.match(fs.readFileSync("sw.js", "utf8"), /sentinel-ai-shell-v4-global-light-theme/);
 });

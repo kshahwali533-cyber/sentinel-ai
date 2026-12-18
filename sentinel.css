@@ -1504,3 +1504,115 @@ body[data-theme="light"] .nav-theme-toggle {
     font-size: 14px;
   }
 }
+
+
+/* Global light-theme coverage for every workspace, including sections after Challenge Hub. */
+body[data-theme="light"] {
+  --sentinel-bg: #eef4fa;
+  --sentinel-panel: #ffffff;
+  --sentinel-panel-raised: #f4f8fc;
+  --sentinel-line: #d5e0eb;
+  --sentinel-muted: #52677c;
+}
+body[data-theme="light"] .challenge-card,
+body[data-theme="light"] .challenge-tool,
+body[data-theme="light"] .challenge-card details,
+body[data-theme="light"] .challenge-source-item,
+body[data-theme="light"] .challenge-advanced,
+body[data-theme="light"] .challenge-evidence-tool,
+body[data-theme="light"] .research-notes,
+body[data-theme="light"] .research-project,
+body[data-theme="light"] .research-finding,
+body[data-theme="light"] .monitoring-site,
+body[data-theme="light"] .monitoring-alert,
+body[data-theme="light"] .monitoring-run,
+body[data-theme="light"] .organization-card,
+body[data-theme="light"] .organization-member,
+body[data-theme="light"] .team-card,
+body[data-theme="light"] .team-member,
+body[data-theme="light"] .usage-card,
+body[data-theme="light"] .usage-item,
+body[data-theme="light"] .platform-activity-card,
+body[data-theme="light"] .platform-activity-panel,
+body[data-theme="light"] .challenge-card .challenge-tool {
+  background: #ffffff;
+  color: #263e55;
+  border-color: #d5e0eb;
+  box-shadow: 0 8px 22px rgba(29, 56, 82, .06);
+}
+body[data-theme="light"] .challenge-card h3,
+body[data-theme="light"] .challenge-card h4,
+body[data-theme="light"] .challenge-tool h4,
+body[data-theme="light"] .challenge-source-item h4,
+body[data-theme="light"] .organization-card h3,
+body[data-theme="light"] .team-card h3,
+body[data-theme="light"] .usage-card h3,
+body[data-theme="light"] .platform-activity-card h3 {
+  color: #0879a8;
+}
+body[data-theme="light"] .challenge-card p,
+body[data-theme="light"] .challenge-card li,
+body[data-theme="light"] .challenge-card small,
+body[data-theme="light"] .challenge-meta,
+body[data-theme="light"] .challenge-source,
+body[data-theme="light"] .challenge-field-help,
+body[data-theme="light"] .challenge-advanced summary,
+body[data-theme="light"] .challenge-hub-intro,
+body[data-theme="light"] .organization-card p,
+body[data-theme="light"] .team-card p,
+body[data-theme="light"] .usage-card p,
+body[data-theme="light"] .platform-activity-card p {
+  color: #52677c;
+}
+body[data-theme="light"] .challenge-type,
+body[data-theme="light"] .challenge-result,
+body[data-theme="light"] .challenge-field-tag {
+  background: #eaf4fb;
+  color: #175477;
+  border-color: #cbdde9;
+}
+body[data-theme="light"] #challengeHubWorkspace > .analytics-panel {
+  background: linear-gradient(145deg, #ffffff, #f3f8fc);
+  border-color: #d5e0eb;
+  box-shadow: 0 12px 30px rgba(29, 56, 82, .07);
+}
+body[data-theme="light"] .challenge-authorization {
+  background: linear-gradient(120deg, #fff8e9, #f5f9fc);
+  border-color: #ead7ae;
+  color: #604b25;
+}
+body[data-theme="light"] .challenge-authorization strong { color: #76551c; }
+body[data-theme="light"] .challenge-tool input,
+body[data-theme="light"] .challenge-tool select,
+body[data-theme="light"] .challenge-tool textarea,
+body[data-theme="light"] #challengeHubWorkspace input,
+body[data-theme="light"] #challengeHubWorkspace select,
+body[data-theme="light"] #challengeHubWorkspace textarea {
+  background: #ffffff;
+  color: #172b40;
+  border-color: #c5d5e3;
+}
+body[data-theme="light"] .challenge-card details {
+  background: #f5f9fc;
+}
+body[data-theme="light"] .challenge-card a,
+body[data-theme="light"] .challenge-source-item a { color: #086b9b; }
+body[data-theme="light"] .research-actions button,
+body[data-theme="light"] .monitoring-actions button {
+  border-color: #bfd7e7;
+}
+body[data-theme="light"] #organizationList > *,
+body[data-theme="light"] #organizationInvitations > *,
+body[data-theme="light"] #usageSummary > *,
+body[data-theme="light"] #platformActivitySummary > * {
+  color: #263e55;
+}
+body[data-theme="light"] #organizationList [class*="card"],
+body[data-theme="light"] #organizationInvitations [class*="card"],
+body[data-theme="light"] #usageSummary [class*="card"],
+body[data-theme="light"] #platformActivitySummary [class*="card"],
+body[data-theme="light"] #platformActivitySummary [class*="panel"] {
+  background: #ffffff;
+  color: #263e55;
+  border-color: #d5e0eb;
+}
