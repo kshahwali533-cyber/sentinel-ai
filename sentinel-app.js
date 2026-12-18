@@ -1,5 +1,45 @@
 "use strict";
 
+/* =========================
+   APPEARANCE PREFERENCE
+========================= */
+const SENTINEL_THEME_KEY = "sentinel-ai-theme";
+
+function applySentinelTheme(theme) {
+  const normalized = theme === "light" ? "light" : "dark";
+  document.body.dataset.theme = normalized;
+  document.documentElement.style.colorScheme = normalized;
+  const toggle = document.getElementById("themeToggle");
+  if (toggle) {
+    const nextTheme = normalized === "dark" ? "light" : "dark";
+    toggle.textContent = nextTheme === "light" ? "☀️ Light Mode" : "🌙 Dark Mode";
+    toggle.setAttribute("aria-label", "Switch to " + nextTheme + " mode");
+    toggle.setAttribute("aria-pressed", String(normalized === "light"));
+  }
+}
+
+function initializeSentinelTheme() {
+  let savedTheme = "dark";
+  try {
+    const stored = window.localStorage.getItem(SENTINEL_THEME_KEY);
+    if (stored === "light" || stored === "dark") savedTheme = stored;
+  } catch (error) {
+    console.warn("Appearance preference storage is unavailable:", error);
+  }
+  applySentinelTheme(savedTheme);
+}
+
+function toggleSentinelTheme() {
+  const nextTheme = document.body.dataset.theme === "light" ? "dark" : "light";
+  applySentinelTheme(nextTheme);
+  try {
+    window.localStorage.setItem(SENTINEL_THEME_KEY, nextTheme);
+  } catch (error) {
+    console.warn("Appearance preference could not be saved:", error);
+  }
+}
+
+initializeSentinelTheme();
 
 /* =========================
    SUPABASE CONFIGURATION
@@ -188,7 +228,7 @@ async function updateAuthUI() {
     }
 
     document.querySelectorAll("button[data-action]").forEach((button) => {
-      if (button.dataset.action === "toggle-navigation" || button.dataset.action === "run-security-scan" || button.dataset.action === "toggle-password" || button.dataset.action === "assess-agent-security") {
+      if (button.dataset.action === "toggle-navigation" || button.dataset.action === "toggle-theme" || button.dataset.action === "run-security-scan" || button.dataset.action === "toggle-password" || button.dataset.action === "assess-agent-security") {
         return;
       }
       button.disabled = true;

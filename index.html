@@ -28,7 +28,7 @@
   <!-- Supabase -->
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0" integrity="sha384-gnyZit14c5lnGcarmA166QQjjJXpucw25ogZXuwH3HxxY904zHkBqmxVpelsPorb" crossorigin="anonymous"></script>
 
-  <link rel="stylesheet" href="/sentinel.css?v=20261218-mobile-nav-3">
+  <link rel="stylesheet" href="/sentinel.css?v=20261218-account-theme-1">
 
 </head>
 
@@ -76,6 +76,17 @@
         <span id="navAccountEmail" class="nav-account-email">Signed in</span>
         <a href="#auth">Account Settings</a>
         <button type="button" class="nav-signout-button" data-action="sign-out-user">Log Out</button>
+      </div>
+      <div class="nav-appearance">
+        <span class="nav-appearance-label">Appearance</span>
+        <button
+          id="themeToggle"
+          class="nav-theme-toggle"
+          type="button"
+          data-action="toggle-theme"
+          aria-label="Switch to light mode"
+          aria-pressed="false"
+        >☀️ Light Mode</button>
       </div>
     </div>
   </nav>

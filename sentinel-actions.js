@@ -77,6 +77,7 @@
     const data = target.dataset;
     switch (data.action) {
       case "toggle-navigation": window.toggleNavigation(); break;
+      case "toggle-theme": window.toggleSentinelTheme(); break;
       case "toggle-password": window.togglePassword(); break;
       case "reset-password": window.resetPassword(); break;
       case "sign-up-user": window.signUpUser(); break;
