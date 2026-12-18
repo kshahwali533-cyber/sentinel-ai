@@ -33,7 +33,7 @@ test("install promotion appears automatically when the browser signals eligibili
 test("offline worker bypasses private APIs and supports offline app shell", () => {
   assert.match(worker, /request\.method !== "GET"/);
   assert.match(worker, /Only the explicitly listed static app-shell files may be cached/);
-  assert.match(worker, /!APP_SHELL\.includes\(url\.pathname\)/);
+  assert.match(worker, /!APP_SHELL_PATHS\.has\(url\.pathname\)/);
   assert.match(worker, /url\.pathname === "\/"/);
   assert.match(worker, /request\.mode === "navigate"/);
   assert.match(worker, /caches\.match\("\/"\)/);
