@@ -54,3 +54,8 @@ The monitoring scheduler is managed by Supabase Cron using `pg_cron` and `pg_net
 - DNS TXT, HTTPS well-known file, and HTML meta tag are alternative proofs; only one matching proof is required. The meta tag is useful for static websites where editing the homepage template is easier than uploading a file or changing DNS.
 
 - **Smart Auto Verify:** the dashboard can automatically try DNS TXT first, then checks the HTTPS well-known file and homepage meta tag in parallel. It records success only when one exact per-site token matches. The manual method buttons remain available for troubleshooting.
+
+
+## Optional email notification preference
+
+Sentinel AI can record a per-account opt-in preference for future monitoring email notifications using the verified account email. The setting is off by default and can be disabled by the account owner. Email delivery remains inactive until the owner completes Google OAuth consent, a non-production inbox test, and the separate release checks described in [Gmail OAuth email delivery](./gmail-oauth-email-delivery.md). In-app alerts remain the active notification channel.
