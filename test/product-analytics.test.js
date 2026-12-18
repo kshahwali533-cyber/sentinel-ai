@@ -126,6 +126,27 @@ test("page views store only coarse country, device and referring domain metadata
   });
 });
 
+test("page views normalize www referrer domains without retaining query data", async () => {
+  const admin = createAdmin();
+  const handler = createUsageHandler({ admin, now: () => NOW });
+  const res = responseRecorder();
+  await handler({
+    method: "POST",
+    headers: {
+      host: "sentinel.example",
+      origin: "https://sentinel.example",
+      referer: "https://www.google.com/search?q=private-query"
+    },
+    body: {
+      event_name: "page_view",
+      session_id: "session-00000000007",
+      path: "/"
+    }
+  }, res);
+  assert.equal(res.statusCode, 202);
+  assert.equal(admin.inserts[0].row.event_data.referrer, "google.com");
+});
+
 test("product event endpoint validates event, session and same-origin requests", async () => {
   const admin = createAdmin();
   const handler = createUsageHandler({ admin, now: () => NOW });
