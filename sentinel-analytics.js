@@ -37,7 +37,6 @@
   }
   window.va("beforeSend", (event) => isInternalTraffic() ? null : event);
 
-
   const FEATURE_IDS = new Set([
     "home", "features", "agent-security", "scanner", "analytics", "history",
     "monitoring", "intelligence", "research", "challenge-hub", "teams", "usage"
@@ -134,12 +133,26 @@
   document.addEventListener("click", (event) => {
     const control = event.target?.closest?.("button, a[href], [role='button']");
     if (!control) return;
-    const section = control.closest("section[id]");
-    const feature = section && FEATURE_IDS.has(section.id) ? section.id : activeFeature();
+
+    // Main navigation sits outside feature sections. Resolve its destination from
+    // the hash so navigation clicks are attributed to the feature being opened,
+    // not the previously active section (often "home").
+    let linkedFeature = "";
+    if (control.tagName === "A") {
+      const href = control.getAttribute?.("href") || "";
+      if (href.startsWith("#") && FEATURE_IDS.has(href.slice(1))) {
+        linkedFeature = href.slice(1);
+      }
+    }
+
+    const section = control.closest?.("section[id]");
+    const sectionFeature = section && FEATURE_IDS.has(section.id) ? section.id : "";
+    const feature = linkedFeature || sectionFeature || activeFeature();
     if (!FEATURE_IDS.has(feature) || feature === "home") return;
+
     trackSentinelEvent("feature_action", {
       feature,
-      action: control.tagName === "A" ? "link" : "button"
+      action: linkedFeature ? "navigation" : control.tagName === "A" ? "link" : "button"
     });
   }, true);
 })();

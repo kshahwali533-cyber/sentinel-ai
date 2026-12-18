@@ -24,6 +24,10 @@ function loadAnalytics(search = "", initialStorage = null) {
       setItem(key, value) { values.set(key, String(value)); },
       removeItem(key) { values.delete(key); }
     },
+    sessionStorage: {
+      getItem() { return null; },
+      setItem() {}
+    },
     history: {
       replaceState(_state, _title, next) {
         const url = new URL(next, location.href);
@@ -90,6 +94,39 @@ test("normal visitors remain measurable and the opt-out can be reversed", () => 
   assert.notEqual(reset.window.vaq[0][1]({ url: "https://project-3jyda.vercel.app/" }), null);
   reset.window.trackSentinelEvent("page_view");
   assert.equal(reset.calls.length, 1, "opt-out restores event collection");
+});
+
+test("main navigation clicks are attributed to their destination feature", () => {
+  const { listeners, calls } = loadAnalytics();
+  const click = listeners.find(([name]) => name === "click")[1];
+  const control = {
+    tagName: "A",
+    getAttribute(name) { return name === "href" ? "#scanner" : null; },
+    closest() { return null; }
+  };
+  click({ target: { closest() { return control; } } });
+  assert.equal(calls.length, 1);
+  const payload = JSON.parse(calls[0][1].body);
+  assert.equal(payload.event_name, "feature_action");
+  assert.equal(payload.feature, "scanner");
+  assert.equal(payload.action, "navigation");
+});
+
+test("feature controls are attributed to their containing section", () => {
+  const { listeners, calls } = loadAnalytics();
+  const click = listeners.find(([name]) => name === "click")[1];
+  const section = { id: "challenge-hub" };
+  const control = {
+    tagName: "BUTTON",
+    getAttribute() { return null; },
+    closest(selector) { return selector === "section[id]" ? section : null; }
+  };
+  click({ target: { closest() { return control; } } });
+  assert.equal(calls.length, 1);
+  const payload = JSON.parse(calls[0][1].body);
+  assert.equal(payload.event_name, "feature_action");
+  assert.equal(payload.feature, "challenge-hub");
+  assert.equal(payload.action, "button");
 });
 
 test("internal preference registration precedes Vercel insights and scripts remain external", () => {
