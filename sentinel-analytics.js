@@ -1,6 +1,43 @@
 (() => {
   "use strict";
 
+  const INTERNAL_STORAGE_KEY = "sentinel-analytics-internal";
+
+  function applyInternalTrafficPreference() {
+    try {
+      const url = new URL(window.location.href);
+      const preference = url.searchParams.get("sentinel_internal");
+      if (preference === "1") {
+        window.localStorage.setItem(INTERNAL_STORAGE_KEY, "1");
+      } else if (preference === "0") {
+        window.localStorage.removeItem(INTERNAL_STORAGE_KEY);
+      }
+      if (preference === "1" || preference === "0") {
+        url.searchParams.delete("sentinel_internal");
+        window.history.replaceState(null, "", url.pathname + url.search + url.hash);
+      }
+    } catch {}
+  }
+
+  applyInternalTrafficPreference();
+
+  function isInternalTraffic() {
+    try {
+      return window.localStorage.getItem(INTERNAL_STORAGE_KEY) === "1";
+    } catch {
+      return false;
+    }
+  }
+
+  // Register the filter before Vercel's deferred insights script loads.
+  if (typeof window.va !== "function") {
+    window.va = function (...args) {
+      (window.vaq = window.vaq || []).push(args);
+    };
+  }
+  window.va("beforeSend", (event) => isInternalTraffic() ? null : event);
+
+
   const FEATURE_IDS = new Set([
     "home", "features", "agent-security", "scanner", "analytics", "history",
     "monitoring", "intelligence", "research", "challenge-hub", "teams", "usage"
@@ -44,7 +81,7 @@
 
   function trackSentinelEvent(eventName, details = {}) {
     try {
-      if (window.SENTINEL_RUNTIME_CONFIG?.isProduction !== true) return;
+      if (window.SENTINEL_RUNTIME_CONFIG?.isProduction !== true || isInternalTraffic()) return;
       const payload = {
         event_name: eventName,
         session_id: getSessionId(),
