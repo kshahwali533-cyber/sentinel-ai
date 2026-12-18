@@ -1,5 +1,6 @@
-const CACHE_NAME = "sentinel-ai-shell-v1";
-const APP_SHELL = ["/", "/sentinel.css", "/sentinel-app.js", "/sentinel-actions.js", "/sentinel-analytics.js", "/pwa.js", "/public/favicon.svg", "/manifest.webmanifest"];
+const CACHE_NAME = "sentinel-ai-shell-v2-menu-fix";
+const APP_SHELL = ["/", "/sentinel.css?v=20261218-menu-cache-2", "/sentinel-app.js?v=20261218-menu-cache-2", "/sentinel-actions.js?v=20261218-menu-cache-2", "/sentinel-analytics.js", "/pwa.js", "/public/favicon.svg", "/manifest.webmanifest"];
+const APP_SHELL_PATHS = new Set(APP_SHELL.map(path => new URL(path, self.location.origin).pathname));
 
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(APP_SHELL)).then(() => self.skipWaiting()));
@@ -25,7 +26,7 @@ self.addEventListener("fetch", event => {
   }
 
   // Only the explicitly listed static app-shell files may be cached.
-  if (!APP_SHELL.includes(url.pathname) || url.pathname === "/") return;
+  if (!APP_SHELL_PATHS.has(url.pathname) || url.pathname === "/") return;
   event.respondWith(caches.match(request).then(cached => cached || fetch(request).then(response => {
     if (response.ok && response.type === "basic") {
       caches.open(CACHE_NAME).then(cache => cache.put(request, response.clone()));

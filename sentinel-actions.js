@@ -2,6 +2,60 @@
 (function () {
   "use strict";
 
+  // Navigation must not depend on sentinel-app.js or the Supabase SDK.
+  // This controller is available as soon as the deferred action script runs.
+  function setNavigationOpen(isOpen) {
+    const menuButton = document.querySelector(".menu-toggle");
+    const mainNavigation = document.getElementById("main-navigation");
+    if (!menuButton || !mainNavigation) return;
+    menuButton.setAttribute("aria-expanded", String(isOpen));
+    menuButton.setAttribute("aria-label", isOpen ? "Close navigation menu" : "Open navigation menu");
+    mainNavigation.classList.toggle("is-open", isOpen);
+    const isMobile = typeof window.matchMedia === "function" &&
+      window.matchMedia("(max-width: 820px)").matches;
+    document.body.classList.toggle("navigation-open", isOpen && isMobile);
+  }
+
+  window.toggleNavigation = function toggleNavigation() {
+    const menuButton = document.querySelector(".menu-toggle");
+    if (!menuButton) return;
+    setNavigationOpen(menuButton.getAttribute("aria-expanded") !== "true");
+  };
+
+  function initializeNavigation() {
+    if (typeof document.querySelector !== "function") return;
+    const menuButton = document.querySelector(".menu-toggle");
+    const mainNavigation = document.getElementById("main-navigation");
+    if (!menuButton || !mainNavigation || mainNavigation.dataset.navigationInitialized === "true") return;
+    mainNavigation.dataset.navigationInitialized = "true";
+    mainNavigation.addEventListener("click", (event) => {
+      const link = event.target instanceof Element ? event.target.closest("a") : null;
+      if (!link) return;
+      setNavigationOpen(false);
+      if (link.dataset.authIntent === "login" || link.dataset.authIntent === "signup") {
+        const action = link.dataset.authIntent === "signup" ? "sign-up-user" : "sign-in-user";
+        window.setTimeout(() => document.querySelector(`[data-action="${action}"]`)?.focus(), 0);
+      }
+    });
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape" && menuButton.getAttribute("aria-expanded") === "true") {
+        setNavigationOpen(false);
+        menuButton.focus();
+      }
+    });
+    window.addEventListener("resize", () => {
+      if (typeof window.matchMedia === "function" && window.matchMedia("(min-width: 821px)").matches) {
+        setNavigationOpen(false);
+      }
+    });
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initializeNavigation, { once: true });
+  } else {
+    initializeNavigation();
+  }
+
   function closestAction(event, action) {
     const target = event.target instanceof Element
       ? event.target.closest("[data-action]")

@@ -19,6 +19,23 @@ test("Preview renders and remains usable at mobile, tablet, and desktop widths",
   await expect(page.locator("main")).toBeVisible();
   await expect(page.locator("#scanner")).toBeAttached();
   await expect(page.locator("#monitoring")).toBeAttached();
+
+  // Exercise the real mobile hamburger and the visible Appearance control.
+  await page.setViewportSize({ width: 390, height: 844 });
+  const menuButton = page.locator(".menu-toggle");
+  const navigation = page.locator("#main-navigation");
+  await expect(menuButton).toBeVisible();
+  await expect(menuButton).toHaveAttribute("aria-expanded", "false");
+  await menuButton.click();
+  await expect(menuButton).toHaveAttribute("aria-expanded", "true");
+  await expect(navigation).toBeVisible();
+  await expect(navigation.locator(".nav-account-panel")).toBeVisible();
+  await expect(navigation.locator("#themeToggle")).toBeVisible();
+  await navigation.locator("#themeToggle").click();
+  await expect(page.locator("body")).toHaveAttribute("data-theme", "light");
+  await menuButton.click();
+  await expect(menuButton).toHaveAttribute("aria-expanded", "false");
+  await expect(navigation).toBeHidden();
   await expect(page.locator("#research")).toBeAttached();
   await expect(page.locator("#authStatus")).toContainText("Preview Safe Mode");
   await expect(page.locator(".preview-safe-mode-banner")).toBeVisible();

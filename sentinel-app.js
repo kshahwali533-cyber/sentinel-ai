@@ -4550,48 +4550,6 @@ async function assessAgentSecurityFromForm() {
 ========================= */
 
 document.addEventListener("DOMContentLoaded", function() {
-  const menuButton = document.querySelector(".menu-toggle");
-  const mainNavigation = document.getElementById("main-navigation");
-
-  function setNavigationOpen(isOpen) {
-    if (!menuButton || !mainNavigation) return;
-    menuButton.setAttribute("aria-expanded", String(isOpen));
-    menuButton.setAttribute("aria-label", isOpen ? "Close navigation menu" : "Open navigation menu");
-    mainNavigation.classList.toggle("is-open", isOpen);
-    document.body.classList.toggle("navigation-open", isOpen && window.matchMedia("(max-width: 820px)").matches);
-  }
-
-  window.toggleNavigation = function toggleNavigation() {
-    if (!menuButton) return;
-    setNavigationOpen(menuButton.getAttribute("aria-expanded") !== "true");
-  };
-
-  // Navigation clicks are handled once by the centralized data-action
-  // listener in sentinel-actions.js. Do not attach a second click listener:
-  // two toggles cancel each other and leave the menu closed.
-  if (mainNavigation) {
-    mainNavigation.addEventListener("click", (event) => {
-      const link = event.target.closest("a");
-      if (!link) return;
-      setNavigationOpen(false);
-      if (link.dataset.authIntent === "login" || link.dataset.authIntent === "signup") {
-        const action = link.dataset.authIntent === "signup" ? "sign-up-user" : "sign-in-user";
-        window.setTimeout(() => {
-          document.querySelector(`[data-action="${action}"]`)?.focus();
-        }, 0);
-      }
-    });
-    document.addEventListener("keydown", (event) => {
-      if (event.key === "Escape" && menuButton?.getAttribute("aria-expanded") === "true") {
-        setNavigationOpen(false);
-        menuButton.focus();
-      }
-    });
-    window.addEventListener("resize", () => {
-      if (window.matchMedia("(min-width: 821px)").matches) setNavigationOpen(false);
-    });
-  }
-
   renderScanHistory();
 
   // Supabase auth callbacks must stay synchronous. Schedule UI work after the
