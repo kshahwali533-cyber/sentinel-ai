@@ -109,8 +109,8 @@ test("appearance preference is persistent and works in protected Preview", () =>
 test("mobile navigation is independent from the main app and Supabase startup", () => {
   assert.match(actions, /window\.toggleNavigation = function toggleNavigation/);
   assert.match(actions, /Navigation must not depend on sentinel-app\.js or the Supabase SDK/);
-  assert.doesNotMatch(app.slice(app.indexOf("/* =========================\\n   PAGE LOAD")), /window\.toggleNavigation/);
-  assert.match(html, /sentinel-actions\.js\\?v=20261218-menu-cache-2/);
-  assert.match(html, /sentinel-app\.js\\?v=20261218-menu-cache-2/);
+  assert.doesNotMatch(app.slice(app.indexOf("PAGE LOAD")), /window\.toggleNavigation/);
+  assert.match(html, /sentinel-actions\.js\?v=20261218-menu-cache-2/);
+  assert.match(html, /sentinel-app\.js\?v=20261218-menu-cache-2/);
   assert.match(fs.readFileSync("sw.js", "utf8"), /sentinel-ai-shell-v2-menu-fix/);
 });
