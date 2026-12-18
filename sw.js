@@ -1,4 +1,4 @@
-const CACHE_NAME = "sentinel-ai-shell-v3-product-analytics";
+const CACHE_NAME = "sentinel-ai-shell-v4-global-light-theme";
 const APP_SHELL = ["/", "/sentinel.css?v=20261218-menu-cache-2", "/sentinel-app.js?v=20261218-menu-cache-2", "/sentinel-actions.js?v=20261218-menu-cache-2", "/sentinel-analytics.js", "/pwa.js", "/public/favicon.svg", "/manifest.webmanifest"];
 const APP_SHELL_PATHS = new Set(APP_SHELL.map(path => new URL(path, self.location.origin).pathname));
 
