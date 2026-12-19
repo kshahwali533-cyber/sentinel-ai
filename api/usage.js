@@ -19,6 +19,11 @@ const PRODUCT_FEATURES = new Set([
   "home", "features", "agent-security", "scanner", "analytics", "history",
   "monitoring", "intelligence", "research", "challenge-hub", "teams", "usage"
 ]);
+const PRODUCT_IGNORED_ACTIONS = new Set([
+  "sign-in-user", "sign-up-user", "sign-out-user",
+  "toggle-password", "reset-password", "update-password"
+]);
+const GENERIC_PRODUCT_ACTIONS = new Set(["button", "link", "navigation"]);
 const PRODUCT_EVENT_RATES = new Map();
 
 function cleanProductPath(value) {
@@ -143,7 +148,9 @@ async function recordProductEvent(req, res, admin, now) {
     } : {}),
     ...(feature ? { feature } : {}),
     ...(eventName === "feature_action" && typeof body.action === "string" &&
-      /^[a-z0-9_-]{1,40}$/i.test(body.action) ? { action: body.action } : {})
+      /^[a-z0-9_-]{1,40}$/i.test(body.action) &&
+      !PRODUCT_IGNORED_ACTIONS.has(body.action.toLowerCase())
+      ? { action: body.action.toLowerCase() } : {})
   };
 
   try {
@@ -202,6 +209,26 @@ export function summarizePlatformActivity({ users = [], usageEvents = [], scanRo
     .map(([path, views]) => ({ path, views }))
     .sort((a, b) => b.views - a.views || a.path.localeCompare(b.path))
     .slice(0, 8);
+  const actionMap = new Map();
+  for (const row of humanProduct) {
+    if (row?.event_name !== "feature_action") continue;
+    const feature = row?.event_data?.feature;
+    const action = typeof row?.event_data?.action === "string"
+      ? row.event_data.action.toLowerCase()
+      : "";
+    if (!PRODUCT_FEATURES.has(feature) || !/^[a-z0-9_-]{1,40}$/.test(action) ||
+      PRODUCT_IGNORED_ACTIONS.has(action) || GENERIC_PRODUCT_ACTIONS.has(action)) continue;
+    const key = feature + ":" + action;
+    const current = actionMap.get(key) || { feature, action, events: 0, sessions: new Set() };
+    current.events += 1;
+    if (row.session_id) current.sessions.add(row.session_id);
+    actionMap.set(key, current);
+  }
+  const topActions = [...actionMap.values()]
+    .map(({ feature, action, events, sessions }) => ({ feature, action, events, sessions: sessions.size }))
+    .sort((a, b) => b.events - a.events || b.sessions - a.sessions ||
+      a.feature.localeCompare(b.feature) || a.action.localeCompare(b.action))
+    .slice(0, 10);
   const countType = (rows, type, recent = false) => rows.filter((row) =>
     row?.event_type === type && (!recent || isRecent(row?.occurred_at))
   ).length;
@@ -242,6 +269,7 @@ export function summarizePlatformActivity({ users = [], usageEvents = [], scanRo
       bot_page_views: botPageViews.length,
       top_features: topFeatures,
       top_pages: topPages,
+      top_actions: topActions,
       top_countries: summarizeDimensions(humanPageViews, "country"),
       top_devices: summarizeDimensions(humanPageViews, "device"),
       top_referrers: summarizeDimensions(humanPageViews, "referrer")
