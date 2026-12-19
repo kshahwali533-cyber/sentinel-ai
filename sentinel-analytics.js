@@ -41,6 +41,10 @@
     "home", "features", "agent-security", "scanner", "analytics", "history",
     "monitoring", "intelligence", "research", "challenge-hub", "teams", "usage"
   ]);
+  const IGNORED_ACTIONS = new Set([
+    "sign-in-user", "sign-up-user", "sign-out-user",
+    "toggle-password", "reset-password", "update-password"
+  ]);
   let sessionId = "";
   let fallbackSessionCounter = 0;
 
@@ -151,6 +155,7 @@
     if (!FEATURE_IDS.has(feature)) return;
 
     const explicitAction = control.dataset?.action?.trim().toLowerCase();
+    if (IGNORED_ACTIONS.has(explicitAction)) return;
     const action = explicitAction && /^[a-z0-9][a-z0-9_-]{0,39}$/.test(explicitAction)
       ? explicitAction
       : linkedFeature ? "navigation" : control.tagName === "A" ? "link" : "button";
