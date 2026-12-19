@@ -54,31 +54,6 @@
       </div>
     `;
 
-    const style = document.createElement("style");
-    style.textContent = `
-      .sentinel-install-promo {
-        position: fixed; z-index: 2147483000; left: 16px; right: 16px; bottom: 18px;
-        max-width: 520px; margin: 0 auto; padding: 16px; border-radius: 18px;
-        color: #f8fafc; background: #101d30; border: 1px solid #39516f;
-        box-shadow: 0 16px 48px rgba(0,0,0,.38); font: inherit;
-        animation: sentinel-install-in .22s ease-out;
-      }
-      .sentinel-install-copy { display:flex; align-items:center; gap:12px; }
-      .sentinel-install-icon { display:grid; place-items:center; flex:0 0 44px; height:44px;
-        border-radius:13px; background:#203753; font-size:23px; }
-      .sentinel-install-copy strong { display:block; font-size:16px; }
-      .sentinel-install-copy p { margin:5px 0 0; color:#cbd5e1; font-size:13px; line-height:1.5; }
-      .sentinel-install-actions { display:flex; justify-content:flex-end; align-items:center; gap:10px; margin-top:14px; }
-      .sentinel-install-actions button { min-height:40px; padding:9px 14px; border:0; border-radius:10px;
-        font:inherit; font-size:14px; cursor:pointer; }
-      .sentinel-install-later { color:#dbe5f1; background:transparent; }
-      .sentinel-install-now { color:#fff; background:#1769d2; font-weight:700; }
-      .sentinel-install-actions button:focus-visible { outline:3px solid #93c5fd; outline-offset:3px; }
-      @keyframes sentinel-install-in { from { opacity:0; transform:translateY(12px); } to { opacity:1; transform:translateY(0); } }
-      @media (prefers-reduced-motion: reduce) { .sentinel-install-promo { animation:none; } }
-    `;
-
-    document.head.appendChild(style);
     document.body.appendChild(promo);
 
     promo.querySelector(".sentinel-install-later").addEventListener("click", () => {
