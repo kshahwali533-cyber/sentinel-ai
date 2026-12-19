@@ -18,13 +18,10 @@ const expected = [
 ];
 
 test("Challenge Hub foreign keys have additive covering indexes", () => {
+  const normalized = migration.toLowerCase().replace(/\\s+/g, " ");
   for (const [name, table, columns] of expected) {
-    const escapedColumns = columns.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    assert.match(
-      migration,
-      new RegExp(`create index if not exists ${name}\\s+on public\\.${table}\\s*\\(${escapedColumns}\\)`, "i"),
-      `missing covering index ${name}`
-    );
+    const expectedStatement = `create index if not exists ${name} on public.${table} (${columns})`.toLowerCase();
+    assert.ok(normalized.includes(expectedStatement), `missing covering index ${name}`);
   }
   assert.doesNotMatch(migration, /drop\s+index|drop\s+table|alter\s+table/i);
 });
