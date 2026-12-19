@@ -213,3 +213,68 @@ test("product event endpoint rejects invalid optional account tokens", async () 
   assert.equal(res.statusCode, 401);
   assert.equal(admin.inserts.length, 0);
 });
+
+
+test("platform analytics reports specific feature actions and omits generic, auth, and bot actions", () => {
+  const activity = summarizePlatformActivity({
+    now: NOW,
+    productEvents: [
+      { session_id: "action-session-0001", event_name: "feature_action", event_data: { feature: "scanner", action: "run-security-scan", device: "mobile" } },
+      { session_id: "action-session-0002", event_name: "feature_action", event_data: { feature: "scanner", action: "run-security-scan", device: "mobile" } },
+      { session_id: "action-session-0003", event_name: "feature_action", event_data: { feature: "scanner", action: "button", device: "mobile" } },
+      { session_id: "action-session-0004", event_name: "feature_action", event_data: { feature: "home", action: "sign-in-user", device: "mobile" } },
+      { session_id: "action-session-0005", event_name: "feature_action", event_data: { feature: "home", action: "toggle-password", device: "mobile" } },
+      { session_id: "action-session-0006", event_name: "feature_action", event_data: { feature: "unknown", action: "run-security-scan", device: "mobile" } },
+      { session_id: "bot-session-0001", event_name: "feature_action", event_data: { feature: "scanner", action: "run-security-scan", device: "bot" } }
+    ]
+  });
+
+  assert.deepEqual(activity.product_analytics.top_actions, [
+    { feature: "scanner", action: "run-security-scan", events: 2, sessions: 2 }
+  ]);
+});
+
+test("feature action endpoint stores safe labels and excludes authentication actions", async () => {
+  const admin = createAdmin();
+  const handler = createUsageHandler({ admin, now: () => NOW });
+  const safe = responseRecorder();
+  await handler({
+    method: "POST",
+    headers: { host: "sentinel.example", origin: "https://sentinel.example" },
+    body: {
+      event_name: "feature_action",
+      session_id: "session-00000000008",
+      path: "/#scanner",
+      feature: "scanner",
+      action: "run-security-scan",
+      value: "must-not-be-stored"
+    }
+  }, safe);
+  assert.equal(safe.statusCode, 202);
+  assert.deepEqual(admin.inserts[0].row.event_data, {
+    path: "/",
+    country: "unknown",
+    device: "unknown",
+    feature: "scanner",
+    action: "run-security-scan"
+  });
+
+  const auth = responseRecorder();
+  await handler({
+    method: "POST",
+    headers: { host: "sentinel.example", origin: "https://sentinel.example" },
+    body: {
+      event_name: "feature_action",
+      session_id: "session-00000000009",
+      feature: "home",
+      action: "sign-in-user"
+    }
+  }, auth);
+  assert.equal(auth.statusCode, 202);
+  assert.deepEqual(admin.inserts[1].row.event_data, {
+    path: "/",
+    country: "unknown",
+    device: "unknown",
+    feature: "home"
+  });
+});

@@ -1,5 +1,5 @@
-const CACHE_NAME = "sentinel-ai-shell-v5-pwa-csp";
-const APP_SHELL = ["/", "/sentinel.css?v=20261220-pwa-csp-1", "/sentinel-app.js?v=20261218-menu-cache-2", "/sentinel-actions.js?v=20261218-menu-cache-2", "/sentinel-analytics.js", "/pwa.js", "/public/favicon.svg", "/manifest.webmanifest"];
+const CACHE_NAME = "sentinel-ai-shell-v6-pwa-manifest-icons";
+const APP_SHELL = ["/", "/sentinel.css?v=20261220-pwa-csp-1", "/sentinel-app.js?v=20261218-menu-cache-2", "/sentinel-actions.js?v=20261218-menu-cache-2", "/sentinel-analytics.js", "/pwa.js", "/public/favicon.svg", "/public/pwa-icon.svg", "/public/pwa-icon-maskable.svg", "/manifest.webmanifest"];
 const APP_SHELL_PATHS = new Set(APP_SHELL.map(path => new URL(path, self.location.origin).pathname));
 
 self.addEventListener("install", event => {

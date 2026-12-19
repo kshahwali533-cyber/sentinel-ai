@@ -3,3 +3,4 @@
 -- table privileges are granted, and no client-facing policy is required.
 ALTER TABLE private.scan_usage_reservations
   ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE private.scan_usage_reservations FROM PUBLIC, anon, authenticated;

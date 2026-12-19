@@ -14,6 +14,15 @@ test("PWA manifest declares standalone app and root scope", () => {
   assert.equal(manifest.scope, "/");
   assert.equal(manifest.display, "standalone");
   assert.ok(manifest.icons.some(icon => icon.src === "/public/favicon.svg"));
+  assert.ok(manifest.icons.some(icon =>
+    icon.purpose === "any" && icon.sizes.includes("192x192") && icon.sizes.includes("512x512")
+  ), "the manifest must provide scalable 192px and 512px application icons");
+  assert.ok(manifest.icons.some(icon =>
+    icon.purpose === "maskable" && icon.sizes.includes("512x512") &&
+    icon.src === "/public/pwa-icon-maskable.svg"
+  ), "Android launchers need a dedicated mask-safe icon");
+  assert.equal(manifest.background_color, "#07111f");
+  assert.equal(manifest.theme_color, "#07111f");
   assert.match(html, /rel="manifest" href="\/manifest\.webmanifest"/);
 });
 test("install promotion appears automatically when the browser signals eligibility", () => {
@@ -30,7 +39,9 @@ test("install promotion appears automatically when the browser signals eligibili
   assert.match(css, /prefers-reduced-motion/);
   assert.match(html, /sentinel\.css\?v=20261220-pwa-csp-1/);
   assert.match(worker, /sentinel\.css\?v=20261220-pwa-csp-1/);
-  assert.match(worker, /sentinel-ai-shell-v5-pwa-csp/);
+  assert.match(worker, /sentinel-ai-shell-v6-pwa-manifest-icons/);
+  assert.match(worker, /\/public\/pwa-icon\.svg/);
+  assert.match(worker, /\/public\/pwa-icon-maskable\.svg/);
   assert.match(install, /Install Sentinel AI/);
   assert.match(install, /Install Sentinel AI on your phone or computer/);
   assert.match(install, />Not now<\/button>/);

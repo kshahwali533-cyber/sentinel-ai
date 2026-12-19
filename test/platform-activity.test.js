@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { readFileSync } from "node:fs";
 import { createUsageHandler, summarizePlatformActivity } from "../api/usage.js";
 
 const OWNER_ID = "4c7ed13f-4b75-4ac1-b10b-c001abe480e4";
@@ -124,4 +125,13 @@ test("platform activity endpoint hides the route from non-owners and when owner 
     headers: { authorization: "Bearer valid-session" }
   }, unconfigured);
   assert.equal(unconfigured.statusCode, 404);
+});
+
+
+test("owner activity dashboard renders escaped feature action summaries", () => {
+  const app = readFileSync(new URL("../sentinel-app.js", import.meta.url), "utf8");
+  assert.ok(app.includes("product.top_actions"));
+  assert.ok(app.includes("Most used actions"));
+  assert.ok(app.includes("escapeHTML(item.action)"));
+  assert.ok(app.includes("escapeHTML(item.feature)"));
 });
