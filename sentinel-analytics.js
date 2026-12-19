@@ -148,11 +148,12 @@
     const section = control.closest?.("section[id]");
     const sectionFeature = section && FEATURE_IDS.has(section.id) ? section.id : "";
     const feature = linkedFeature || sectionFeature || activeFeature();
-    if (!FEATURE_IDS.has(feature) || feature === "home") return;
+    if (!FEATURE_IDS.has(feature)) return;
 
-    trackSentinelEvent("feature_action", {
-      feature,
-      action: linkedFeature ? "navigation" : control.tagName === "A" ? "link" : "button"
-    });
+    const explicitAction = control.dataset?.action?.trim().toLowerCase();
+    const action = explicitAction && /^[a-z0-9][a-z0-9_-]{0,39}$/.test(explicitAction)
+      ? explicitAction
+      : linkedFeature ? "navigation" : control.tagName === "A" ? "link" : "button";
+    trackSentinelEvent("feature_action", { feature, action });
   }, true);
 })();
