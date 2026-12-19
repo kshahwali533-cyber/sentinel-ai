@@ -67,8 +67,6 @@ jobs:
 
       - name: Start disposable Auth and PostgreSQL services
         working-directory: /tmp/sentinel-data-e2e
-        env:
-          SUPABASE_INTERNAL_IMAGE_REGISTRY: public.ecr.aws
         run: |
           set -euo pipefail
           startup_log=/tmp/sentinel-supabase-start.log
