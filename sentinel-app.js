@@ -4023,6 +4023,12 @@ async function loadPlatformActivity() {
       '<div class="monitoring-run"><strong>' + escapeHTML(item.path) +
       '</strong><div class="monitoring-meta">Page views: ' + escapeHTML(item.views) + '</div></div>'
     ).join("") || '<p class="research-meta">No product page-view events recorded yet.</p>';
+    const actionRows = (product.top_actions || []).map(item =>
+      '<div class="monitoring-run"><strong>' + escapeHTML(item.action) +
+      '</strong><div class="monitoring-meta">Feature: ' + escapeHTML(item.feature) +
+      ' · Events: ' + escapeHTML(item.events) +
+      ' · Browser sessions: ' + escapeHTML(item.sessions) + '</div></div>'
+    ).join("") || '<p class="research-meta">Action-level engagement will appear after visitors interact with product controls.</p>';
     const countryName = (code) => {
       try { return new Intl.DisplayNames(["en"], { type: "region" }).of(code) || code; }
       catch { return code; }
@@ -4056,7 +4062,8 @@ async function loadPlatformActivity() {
       escapeHTML(product.bot_page_views ?? 0) + '</p><p class="research-meta">' +
       escapeHTML(activity.visitor_metrics || "Privacy-conscious product analytics.") +
       '</p></div><div class="analytics-panel"><h3>Most viewed features</h3>' +
-      featureRows + '</div><div class="analytics-panel"><h3>Most viewed pages</h3>' +
+      featureRows + '</div><div class="analytics-panel"><h3>Most used actions</h3>' +
+      actionRows + '</div><div class="analytics-panel"><h3>Most viewed pages</h3>' +
       pageRows + '</div><div class="analytics-panel"><h3>Top countries</h3>' +
       countryRows + '</div><div class="analytics-panel"><h3>Devices</h3>' +
       deviceRows + '</div><div class="analytics-panel"><h3>Referring websites</h3>' +
