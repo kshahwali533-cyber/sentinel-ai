@@ -70,6 +70,8 @@ jobs:
         run: |
           set -euo pipefail
           startup_log=/tmp/sentinel-supabase-start.log
+          env:
+            SUPABASE_INTERNAL_IMAGE_REGISTRY: public.ecr.aws
           if ! $GITHUB_WORKSPACE/node_modules/.bin/supabase start -x studio -x imgproxy -x edge-runtime -x logflare -x vector -x realtime -x storage-api -x postgres-meta -x supavisor >"$startup_log" 2>&1; then
             echo "::error::Supabase startup failed; diagnostic output is suppressed to protect generated local credentials."
             exit 1
