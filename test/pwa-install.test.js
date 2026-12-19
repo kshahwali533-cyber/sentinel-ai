@@ -6,6 +6,7 @@ const html = read("../index.html");
 const manifest = JSON.parse(read("../manifest.webmanifest"));
 const worker = read("../sw.js");
 const install = read("../pwa.js");
+const css = read("../sentinel.css");
 
 test("PWA manifest declares standalone app and root scope", () => {
   assert.equal(manifest.id, "/");
@@ -21,6 +22,15 @@ test("install promotion appears automatically when the browser signals eligibili
   assert.match(install, /beforeinstallprompt/);
   assert.match(install, /event\.preventDefault\(\)/);
   assert.match(install, /showPromo\(\)/);
+  assert.doesNotMatch(install, /createElement\(["']style["']\)/,
+    "the install prompt must not inject an inline style element under the enforced CSP");
+  assert.doesNotMatch(install, /style\.textContent/,
+    "install prompt styles must live in the same-origin stylesheet");
+  assert.match(css, /\.sentinel-install-promo/);
+  assert.match(css, /prefers-reduced-motion/);
+  assert.match(html, /sentinel\.css\?v=20261220-pwa-csp-1/);
+  assert.match(worker, /sentinel\.css\?v=20261220-pwa-csp-1/);
+  assert.match(worker, /sentinel-ai-shell-v5-pwa-csp/);
   assert.match(install, /Install Sentinel AI/);
   assert.match(install, /Install Sentinel AI on your phone or computer/);
   assert.match(install, />Not now<\/button>/);
