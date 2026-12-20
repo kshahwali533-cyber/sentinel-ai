@@ -21,7 +21,7 @@ const PRODUCT_FEATURES = new Set([
 ]);
 const PRODUCT_IGNORED_ACTIONS = new Set([
   "sign-in-user", "sign-up-user", "sign-out-user",
-  "toggle-password", "reset-password", "update-password"
+  "toggle-password", "reset-password", "update-password", "toggle-navigation"
 ]);
 const GENERIC_PRODUCT_ACTIONS = new Set(["button", "link", "navigation"]);
 const PRODUCT_EVENT_RATES = new Map();
