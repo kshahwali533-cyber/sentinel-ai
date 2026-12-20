@@ -225,6 +225,7 @@ test("platform analytics reports specific feature actions and omits generic, aut
       { session_id: "action-session-0004", event_name: "feature_action", event_data: { feature: "home", action: "sign-in-user", device: "mobile" } },
       { session_id: "action-session-0005", event_name: "feature_action", event_data: { feature: "home", action: "toggle-password", device: "mobile" } },
       { session_id: "action-session-0006", event_name: "feature_action", event_data: { feature: "unknown", action: "run-security-scan", device: "mobile" } },
+      { session_id: "action-session-0007", event_name: "feature_action", event_data: { feature: "scanner", action: "toggle-navigation", device: "mobile" } },
       { session_id: "bot-session-0001", event_name: "feature_action", event_data: { feature: "scanner", action: "run-security-scan", device: "bot" } }
     ]
   });
@@ -272,6 +273,25 @@ test("feature action endpoint stores safe labels and excludes authentication act
   }, auth);
   assert.equal(auth.statusCode, 202);
   assert.deepEqual(admin.inserts[1].row.event_data, {
+    path: "/",
+    country: "unknown",
+    device: "unknown",
+    feature: "home"
+  });
+
+  const navigation = responseRecorder();
+  await handler({
+    method: "POST",
+    headers: { host: "sentinel.example", origin: "https://sentinel.example" },
+    body: {
+      event_name: "feature_action",
+      session_id: "session-00000000010",
+      feature: "home",
+      action: "toggle-navigation"
+    }
+  }, navigation);
+  assert.equal(navigation.statusCode, 202);
+  assert.deepEqual(admin.inserts[2].row.event_data, {
     path: "/",
     country: "unknown",
     device: "unknown",

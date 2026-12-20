@@ -20,7 +20,7 @@ This preview lets an invited reviewer assess Sentinel AI's user-facing security 
 
 - A public bug-bounty program, reward terms, public submission intake, automated triage, or formal external disclosure workflow.
 - An enabled active-testing engine. Scope checks are decision-only and do not authorize or send test traffic.
-- Verified-domain monitoring runs are not yet demonstrated for this account. The 15-minute scheduler is active, but no sites are DNS-verified, so no monitoring runs have occurred.
+- DNS-verified monitoring and scheduled 15-minute checks are supported for eligible sites. Monitoring results and alerts depend on successful domain verification and the site’s active monitoring configuration.
 - A formal security certification or independent audit attestation.
 
 The scope-check route is decision-only and must not be treated as permission to run a test. The case and approval workflow records permission decisions only. No active testing engine is enabled; treat all target traffic generation as disabled.

@@ -43,7 +43,7 @@
   ]);
   const IGNORED_ACTIONS = new Set([
     "sign-in-user", "sign-up-user", "sign-out-user",
-    "toggle-password", "reset-password", "update-password"
+    "toggle-password", "reset-password", "update-password", "toggle-navigation"
   ]);
   let sessionId = "";
   let fallbackSessionCounter = 0;
