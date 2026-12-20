@@ -1,58 +1,58 @@
-# AI Research Lab — Verified Implementation Status
+# AI Research Lab and Challenge Hub — Verified Implementation Status
 
-Last reconciled: December 14, 2026.
-Status: **Research Workspace foundation is integrated in main. The broader Ethical Hacking & Challenge Hub is not complete.**
-Source of truth: current `main` code, PR #136 merged, Production UI refresh deployed separately.
+Last reconciled: December 21, 2026.
+Status: **Research Workspace foundation and analysis-only Challenge Hub workflow are integrated in main. Active external testing and global program discovery are not implemented.**
+Source of truth: current `main` code, including `api/research.js`, `api/_lib/challenge-api.js`, related validation/scope helpers, current database migrations, and passing CI workflows.
 
-## Already present in the current application
+## Research Workspace — implemented
 
 - Authenticated Research Workspace in `index.html` with project, verified-asset, finding, evidence, notes, export, and status controls.
 - Private research projects and findings handled by `api/research.js`.
 - Written-authorization case creation with HTTPS asset/path scope, allowed safe methods/categories, and bounded authorization window.
 - Authorization revocation and invalidation of pending/approved per-plan approvals.
-- Independent reviewer assignment, case submission/review, and reviewer separation.
-- Short-lived per-plan approval request, decision, and revocation actions.
+- Independent reviewer assignment; case owners cannot approve their own authorization.
+- Case submission/review, reviewer revocation, and short-lived per-plan approval request/decision/revocation.
 - Read-only scope decision action that loads authorization and approval records server-side and returns a decision; it does not send traffic to a target.
 - Research workspace loader that returns owner-scoped cases and reviewer-assigned cases, with related approvals and case events.
 - Evidence normalization, export redaction, and research safety tests.
-- Researcher Preview Guide accurately describes this as a controlled evaluation preview, not a public bug-bounty program.
 
-## Existing adjacent product capabilities
+## Challenge Hub — implemented analysis-only foundation
 
-- Security Scanner and evidence/results.
-- AI Security Mentor / Agent (model id remains `gpt-6-luna`).
-- Exact-CVE and CISA KEV intelligence.
-- Monitoring, Reports, History, and Teams provide integration points for future challenge cases.
+- Dedicated challenge records with structured types for CTF, bug bounty, authorized assessment, and code review.
+- Owner-scoped challenge creation, reading, updating, and archiving through the existing Research API route; no additional Vercel function.
+- Challenge notes and evidence records with input validation and secret-like reference rejection.
+- Evidence-linked result states, including VERIFIED, REFUTED, INCONCLUSIVE, and SOLVED, with ownership checks on evidence references.
+- Human-reviewed source status and bounded source/scope snapshots. Recording a source review does not fetch the source URL or send target traffic.
+- Scope-text analysis returns an unpersisted draft and performs no target traffic.
+- Challenge report export excludes private notes, raw evidence, and audit events.
+- Challenge actions write audit events; audit write failure is surfaced rather than silently ignored.
+- Missing required private tables fail closed with a feature-not-activated response.
 
-## Not yet implemented — Challenge Hub gaps
+## Not yet implemented
 
-- Dedicated challenge intake and structured types for CTF, bug bounty, authorized assessment, and code review.
-- A first-class challenge record with source provenance, official URL, program/challenge status, source freshness, rules snapshot, and lifecycle.
 - Trusted global program/challenge discovery catalog. No claim of complete worldwide coverage is justified.
-- Structured extraction of in-scope assets, exclusions, allowed methods, disclosure terms, deadlines, and uncertainty.
-- Hypothesis tracking and evidence-linked result states: VERIFIED, REFUTED, INCONCLUSIVE, and SOLVED.
-- A complete challenge report and responsible-disclosure handoff/outcome workflow.
 - Automated source refresh, deduplication, and stale-program detection.
-- No active testing engine is enabled. Current scope checks are decision-only.
+- Automated extraction/verification of current program scope, exclusions, disclosure terms, deadlines, or authorization evidence.
+- Private evidence file uploads and associated storage/malware/retention controls.
+- A live active-testing engine. Current authorization scope checks are decision-only and do not connect to targets.
+- Responsible-disclosure submission or external program handoff.
 
-## Database and release boundary
+## Security and release boundary
 
-- The repository contains the authorization foundation migration and design documents.
-- This status file does not assert that any new migration has been applied to the live Supabase project. Production migration-ledger state must be confirmed through an explicitly approved read-only check before planning a deployment that depends on a new table.
-- No live Supabase schema, data, or Auth changes are part of this work.
-- Any future Challenge Hub schema must be additive, owner-isolated, RLS-protected, and tested with two separate accounts in an isolated/staging environment before production rollout.
-- Keep the feature analysis-only by default. Missing, ambiguous, expired, revoked, or out-of-scope authorization means no active test.
-- CTF work stays inside the official lab/sandbox. Bug-bounty testing is restricted to exact current published scope and the researcher's written authorization.
+- The Research API verifies the Supabase access token server-side and scopes records to the authenticated user or assigned reviewer.
+- The authorization foundation requires independent review and a separate exact-plan approval for its decision-only scope check.
+- Challenge creation, updates, evidence, notes, source review, and exports do not initiate target requests.
+- Keep all Challenge Hub work analysis-only by default. Missing, ambiguous, expired, revoked, or out-of-scope authorization means no active test.
+- No claim is made that a human-provided authorization reference has been independently verified as legally sufficient.
+- Any future active-testing implementation must pass the separate authorization/execution safety gate, isolated two-user tests, scanner network protections, and explicit product-owner approval.
+- Any new database schema must be additive, owner-isolated, RLS-protected, and tested with two separate accounts in an isolated/staging environment before production rollout.
+- Do not infer live Supabase migration state from repository files; confirm the Production migration ledger before planning a deployment that depends on a new table.
 
 ## Next implementation sequence
 
-1. Add a dedicated challenge data model that supports analysis-only CTF intake without pretending it is an authorized external assessment.
-2. Add private challenge CRUD and audit events; no case creation may trigger target traffic.
-3. Add a mobile-first Challenge Hub UI that connects to Research Workspace, AI Mentor, Scanner evidence, CVE Intelligence, and Reports.
-4. Add source provenance/freshness and program-rule snapshots for any future discovery integrations.
-5. Add evidence-backed hypotheses and separate VERIFIED / REFUTED / INCONCLUSIVE / SOLVED states.
-6. Add responsible-disclosure export and outcome tracking.
-7. Run authorization, tenant-isolation, secret-redaction, stale-source, mobile, and accessibility tests.
-8. Keep all active external validation disabled until a separate, reviewed authorization-and-execution safety gate exists.
+1. Complete a focused code review of authorization transitions, race conditions, audit consistency, and tenant isolation.
+2. Add regression tests for any confirmed edge cases before changing runtime behavior.
+3. Improve coverage reporting for critical scanner/auth/scope helpers using a measured baseline.
+4. Add conservative linting without mass-reformatting the existing application.
+5. Keep global discovery and active external validation disabled until separately scoped, tested, and approved.
 
-Track the product work in GitHub Issue #137.
