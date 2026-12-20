@@ -11,6 +11,7 @@ This preview lets an invited reviewer assess Sentinel AI's user-facing security 
 - Account-authenticated, private research projects.
 - Finding records linked to a domain verified in the same account's Monitoring workspace.
 - Finding severity and lifecycle status.
+- DNS-verified monitoring and scheduled 15-minute checks are supported for eligible sites. Monitoring results and alerts depend on successful domain verification and the site’s active monitoring configuration.
 - Evidence fields for source, signal, observed behavior, and expected behavior.
 - Private notes attached to findings.
 - Project export controls with evidence and private notes excluded by default, opt-in controls, and common secret-pattern redaction.
@@ -20,7 +21,6 @@ This preview lets an invited reviewer assess Sentinel AI's user-facing security 
 
 - A public bug-bounty program, reward terms, public submission intake, automated triage, or formal external disclosure workflow.
 - An enabled active-testing engine. Scope checks are decision-only and do not authorize or send test traffic.
-- DNS-verified monitoring and scheduled 15-minute checks are supported for eligible sites. Monitoring results and alerts depend on successful domain verification and the site’s active monitoring configuration.
 - A formal security certification or independent audit attestation.
 
 The scope-check route is decision-only and must not be treated as permission to run a test. The case and approval workflow records permission decisions only. No active testing engine is enabled; treat all target traffic generation as disabled.
