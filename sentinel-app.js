@@ -4028,7 +4028,7 @@ async function loadPlatformActivity() {
       '</strong><div class="monitoring-meta">Feature: ' + escapeHTML(item.feature) +
       ' · Events: ' + escapeHTML(item.events) +
       ' · Browser sessions: ' + escapeHTML(item.sessions) + '</div></div>'
-    ).join("") || '<p class="research-meta">Action-level engagement will appear after visitors interact with product controls.</p>';
+    ).join("") || '<p class="research-meta">No named feature actions recorded yet. Generic clicks and navigation are excluded.</p>';
     const countryName = (code) => {
       try { return new Intl.DisplayNames(["en"], { type: "region" }).of(code) || code; }
       catch { return code; }
