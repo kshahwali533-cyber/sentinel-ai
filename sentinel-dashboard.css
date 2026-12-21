@@ -781,3 +781,46 @@ body[data-electric-theme] .dashboard-actions a .quick-tool-icon {
   border-color: var(--dash-line);
   text-shadow: 0 0 9px var(--theme-accent), 0 0 18px var(--icon-glow);
 }
+
+
+/* Final icon polish: unmistakable history mark, radar sweep, and stronger action halos. */
+body[data-electric-theme] #main-navigation a[href="#history"] .nav-tool-icon {
+  font-size: 20px;
+  font-weight: 800;
+  text-shadow: 0 0 5px #fff, 0 0 11px var(--theme-accent), 0 0 22px var(--icon-glow);
+  box-shadow: 0 0 13px var(--icon-glow), 0 0 25px var(--icon-glow), inset 0 0 12px var(--icon-glow);
+}
+body[data-electric-theme] #main-navigation a[href="#monitoring"] .nav-tool-icon {
+  position: relative;
+  font-size: 0;
+  overflow: hidden;
+}
+body[data-electric-theme] #main-navigation a[href="#monitoring"] .nav-tool-icon::before {
+  content: "";
+  position: absolute;
+  inset: 5px;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, currentColor 0 1.5px, transparent 2px),
+    repeating-radial-gradient(circle, transparent 0 3px, currentColor 3.5px 4px);
+  opacity: .95;
+}
+body[data-electric-theme] #main-navigation a[href="#monitoring"] .nav-tool-icon::after {
+  content: "";
+  position: absolute;
+  inset: 5px;
+  border-radius: 50%;
+  background: conic-gradient(from 220deg at 50% 50%, transparent 0deg 270deg, color-mix(in srgb, var(--theme-accent) 82%, transparent) 315deg, transparent 360deg);
+  box-shadow: 0 0 10px var(--icon-glow);
+}
+body[data-electric-theme] .dashboard-actions a .quick-tool-icon {
+  min-height: 29px;
+  background: radial-gradient(circle at 35% 25%, color-mix(in srgb, var(--theme-accent) 32%, transparent), rgba(3,15,34,.98));
+  text-shadow: 0 0 5px #fff, 0 0 10px var(--theme-accent), 0 0 20px var(--icon-glow);
+  box-shadow: 0 0 12px var(--icon-glow), 0 0 24px var(--icon-glow), inset 0 0 12px var(--icon-glow);
+}
+body[data-electric-theme] .dashboard-actions a:hover .quick-tool-icon,
+body[data-electric-theme] .dashboard-actions a:focus-visible .quick-tool-icon {
+  box-shadow: 0 0 16px var(--theme-accent), 0 0 30px var(--icon-glow), inset 0 0 15px var(--icon-glow);
+}
