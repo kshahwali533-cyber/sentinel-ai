@@ -1735,7 +1735,6 @@ body[data-theme="light"] .sentinel-install-later {
   --workspace-content: 1560px;
 }
 html {
-  min-width: 320px;
   scroll-padding-top: 88px;
   scrollbar-gutter: stable;
 }
@@ -2135,5 +2134,19 @@ body[data-theme="light"] .analytics-card {
     animation-duration: .01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: .01ms !important;
+  }
+}
+
+
+/* Existing mobile regression contract: keep narrow-screen controls single-column. */
+@media (max-width: 650px) {
+  header {
+    flex-direction: column;
+  }
+  .summary {
+    grid-template-columns: 1fr;
+  }
+  .auth-actions {
+    grid-template-columns: 1fr;
   }
 }
