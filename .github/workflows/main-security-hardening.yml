@@ -33,6 +33,19 @@ jobs:
           node --check api/_lib/challenge-validation.js
           node --check api/_lib/challenge-api.js
           node --check challenge-hub.js
+      - name: Run focused static quality checks on security-sensitive modules
+        # Pin the CLI version and use ESLint core rules only; avoid adding a
+        # runtime dependency or bulk-formatting the existing application.
+        run: >-
+          npx --yes eslint@9.39.1 --no-config-lookup
+          --rule 'no-unreachable:error'
+          --rule 'no-dupe-keys:error'
+          --rule 'no-constant-binary-expression:error'
+          --rule 'no-async-promise-executor:error'
+          --rule 'no-unsafe-finally:error'
+          api/scan.js api/research.js api/_lib/challenge-api.js
+          test/scan-api-e2e.test.js test/research-api-handler.test.js
+          test/challenge-api-handler.test.js
       - name: Run security tests with coverage baseline
         # Node 24's built-in coverage is informational at first: establish a
         # measured baseline before introducing thresholds or extra dependencies.
