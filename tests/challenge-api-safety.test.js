@@ -6,7 +6,7 @@ const api = readFileSync(new URL("../api/_lib/challenge-api.js", import.meta.url
 const researchRoute = readFileSync(new URL("../api/research.js", import.meta.url), "utf8");
 
 test("Challenge Hub uses the existing authenticated Research API route", () => {
-  assert.match(researchRoute, /supabaseAdmin\.auth\.getUser\(token\)/);
+  assert.match(researchRoute, /admin\.auth\.getUser\(token\)/);
   assert.match(researchRoute, /handleChallengeRequest\(req, res, user, supabaseAdmin\)/);
   assert.match(researchRoute, /action\.startsWith\("challenge_"\)/);
 });
