@@ -25,16 +25,18 @@ function send(res, status, body) {
   return res.status(status).json(body);
 }
 
-async function getUser(req) {
+async function getUser(req, admin = supabaseAdmin) {
   const authorization = req.headers.authorization || "";
   const token = authorization.startsWith("Bearer ") ? authorization.slice(7).trim() : "";
-  if (!token || !supabaseAdmin) return null;
+  if (!token || !admin) return null;
+  const supabaseAdmin = admin;
   const { data, error } = await supabaseAdmin.auth.getUser(token);
   if (error || !data?.user?.id) return null;
   return data.user;
 }
 
-export default async function handler(req, res) {
+export function createResearchHandler({ supabaseAdmin = createSupabaseAdmin() } = {}) {
+  return async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
   res.setHeader("X-Content-Type-Options", "nosniff");
   if (!supabaseAdmin) return send(res, 503, { error: "Research workspace is not configured." });
@@ -48,7 +50,7 @@ export default async function handler(req, res) {
     return send(res, 413, { error: "Research request is too large. Reduce the supplied description or evidence." });
   }
   try {
-    const user = await getUser(req);
+    const user = await getUser(req, supabaseAdmin);
     if (!user) return send(res, 401, { error: "Please sign in to use the research workspace." });
 
     if (req.method === "GET" && req.query?.workspace === "challenges") {
@@ -609,4 +611,7 @@ export default async function handler(req, res) {
     }
     return send(res, 500, { error: "Unable to process the research workspace request safely." });
   }
+  };
 }
+
+export default createResearchHandler();
