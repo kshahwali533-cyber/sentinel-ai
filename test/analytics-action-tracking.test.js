@@ -9,7 +9,7 @@ test("feature analytics records explicit safe action labels without user-entered
   assert.ok(source.includes("const staticControlId = control.id?.trim().toLowerCase()"));
   assert.ok(source.includes("const candidateAction = explicitAction || staticControlId"));
   assert.ok(source.includes("never collect visible text, input"));
-  assert.ok(source.includes("/^[a-z0-9][a-z0-9_-]{0,39}$/.test(explicitAction)"));
+  assert.ok(source.includes("/^[a-z0-9][a-z0-9_-]{0,39}$/.test(candidateAction)"));
   assert.ok(source.includes('trackSentinelEvent("feature_action", { feature, action })'));
   const privacyCopy = readFileSync(new URL("../index.html", import.meta.url), "utf8");
   assert.ok(privacyCopy.includes("static feature-action labels"));
