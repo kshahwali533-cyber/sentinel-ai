@@ -767,3 +767,17 @@ body[data-theme="light"] .nav-tool-icon {
     transform: none;
   }
 }
+
+
+/* Make history and threat-intelligence symbols unmistakable in the tool rail. */
+body[data-electric-theme] #main-navigation a[href="#history"] .nav-tool-icon {
+  color: var(--theme-accent);
+  border-color: var(--theme-accent);
+  background: linear-gradient(145deg, color-mix(in srgb, var(--theme-accent) 24%, #071a35), rgba(2,10,24,.92));
+  box-shadow: 0 0 15px var(--icon-glow), inset 0 0 12px var(--icon-glow);
+}
+body[data-electric-theme] .dashboard-actions a .quick-tool-icon {
+  color: var(--theme-accent);
+  border-color: var(--dash-line);
+  text-shadow: 0 0 9px var(--theme-accent), 0 0 18px var(--icon-glow);
+}
