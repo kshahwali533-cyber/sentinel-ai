@@ -860,3 +860,142 @@ body[data-theme="light"] .dashboard-actions a .quick-tool-icon {
   filter: none;
   box-shadow: 0 0 8px color-mix(in srgb, var(--theme-accent) 24%, transparent), inset 0 0 10px color-mix(in srgb, var(--theme-accent) 16%, transparent);
 }
+
+
+/* Mobile command header: pin the menu to a true corner and keep the brand clear. */
+@media (max-width: 820px) {
+  .site-header {
+    position: fixed !important;
+    display: flex !important;
+    flex-direction: row !important;
+    justify-content: flex-start !important;
+    align-items: center !important;
+    min-height: 62px;
+    height: 62px;
+    padding: 7px 14px !important;
+    overflow: visible !important;
+  }
+  .site-header .logo {
+    max-width: calc(100% - 58px);
+    padding-right: 8px;
+    line-height: 1.1;
+  }
+  .menu-toggle {
+    position: absolute !important;
+    top: 10px !important;
+    right: 13px !important;
+    left: auto !important;
+    z-index: 520 !important;
+    display: flex !important;
+    width: 42px !important;
+    min-width: 42px !important;
+    height: 42px !important;
+    margin: 0 !important;
+    padding: 10px !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 5px !important;
+    border: 1px solid rgba(49,216,255,.82) !important;
+    border-radius: 12px !important;
+    background: linear-gradient(145deg, rgba(0,126,255,.38), rgba(4,24,52,.96)) !important;
+    box-shadow: 0 0 12px rgba(0,174,255,.35), 0 0 25px rgba(0,118,255,.2), inset 0 0 12px rgba(0,174,255,.16) !important;
+    transform: none !important;
+  }
+  .menu-toggle span {
+    width: 100%;
+    height: 2px;
+    flex: 0 0 2px;
+    border-radius: 4px;
+    background: #eafaff;
+    box-shadow: 0 0 7px #13c8ff, 0 0 13px rgba(19,200,255,.72);
+  }
+  .menu-toggle:focus-visible {
+    outline: 2px solid #fff !important;
+    outline-offset: 3px;
+  }
+  body { padding-top: 62px; }
+  .workspace-topbar {
+    min-height: 70px;
+    margin: 0 -10px 12px;
+    padding: 10px 12px;
+    border-bottom: 1px solid rgba(49,216,255,.32);
+    background: linear-gradient(180deg, rgba(4,19,42,.97), rgba(3,13,32,.92));
+  }
+  .workspace-topbar-actions {
+    display: grid !important;
+    width: 100%;
+    grid-template-columns: minmax(0,1fr) auto;
+    align-items: center;
+    gap: 9px;
+  }
+  .workspace-search {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    width: 100% !important;
+    min-width: 0;
+    min-height: 44px;
+    padding: 0 14px;
+    border: 1px solid rgba(49,216,255,.56);
+    border-radius: 999px;
+    background: linear-gradient(100deg, rgba(7,29,57,.98), rgba(5,20,43,.98));
+    box-shadow: 0 0 12px rgba(0,144,255,.13), inset 0 0 12px rgba(0,144,255,.08);
+  }
+  .workspace-search:focus-within {
+    border-color: #48e5ff;
+    box-shadow: 0 0 0 3px rgba(19,200,255,.13), 0 0 22px rgba(0,157,255,.24), inset 0 0 14px rgba(0,157,255,.1);
+  }
+  .workspace-search > span {
+    flex: 0 0 auto;
+    margin-right: 8px;
+    color: #52e4ff;
+    font-size: 21px;
+    text-shadow: 0 0 9px rgba(19,200,255,.7);
+  }
+  .workspace-search input {
+    width: 100%;
+    min-width: 0;
+    padding: 10px 4px;
+    color: #f2f8ff;
+    font-size: 13px;
+  }
+  .workspace-search input::placeholder { color: #91abc8; opacity: 1; }
+  .workspace-search kbd {
+    flex: 0 0 auto;
+    margin-left: 6px;
+    color: #9bc4e8;
+    border-color: rgba(76,160,225,.28);
+  }
+  .workspace-scan-action {
+    grid-column: 2;
+    justify-self: end;
+    min-height: 36px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 8px 12px;
+    border: 1px solid rgba(100,210,255,.45);
+    box-shadow: 0 0 13px rgba(0,120,255,.2);
+    font-size: 11px;
+  }
+}
+@media (min-width: 821px) {
+  .workspace-topbar-actions {
+    display: grid;
+    grid-template-columns: minmax(260px, min(42vw, 510px)) auto auto;
+    align-items: center;
+    gap: 12px;
+  }
+  .workspace-search { width: 100%; min-width: 0; }
+}
+body[data-electric-theme] .menu-toggle {
+  border-color: color-mix(in srgb, var(--theme-accent) 78%, white 12%) !important;
+  box-shadow: 0 0 14px var(--icon-glow), 0 0 28px color-mix(in srgb, var(--theme-accent) 22%, transparent), inset 0 0 13px var(--icon-glow) !important;
+}
+body[data-theme="light"] .workspace-search {
+  background: linear-gradient(100deg, #fff, #f0f7ff);
+  border-color: rgba(0,112,210,.38);
+  box-shadow: 0 2px 14px rgba(0,76,150,.08);
+}
+body[data-theme="light"] .workspace-search input { color: #17334c; }
+body[data-theme="light"] .workspace-search input::placeholder { color: #607b98; }
