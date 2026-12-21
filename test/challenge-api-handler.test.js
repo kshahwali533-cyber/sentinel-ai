@@ -72,7 +72,7 @@ test("Challenge API requires a valid challenge ID before loading a record", asyn
   await handleChallengeRequest({
     method: "POST",
     headers: {},
-    body: { action: "challenge_analyze_scope", challengeId: "not-an-id", rulesText: "In-scope assets:\\nhttps://example.com" }
+    body: { action: "challenge_analyze_scope", challengeId: "not-an-id", rulesText: "In-scope assets:\nhttps://example.com" }
   }, res, USER, supabase);
   assert.equal(res.statusCode, 400);
   assert.equal(supabase.calls.length, 0);
@@ -87,7 +87,7 @@ test("Challenge scope analysis is owner-bound, decision-only and never persists 
     body: {
       action: "challenge_analyze_scope",
       challengeId: CHALLENGE,
-      rulesText: "In-scope assets:\\nhttps://example.com\\nPermitted methods:\\nGET\\nValid until 2026-12-31"
+      rulesText: "In-scope assets:\nhttps://example.com\nPermitted methods:\nGET\nValid until 2026-12-31"
     }
   }, res, USER, supabase);
 
