@@ -1095,3 +1095,52 @@ body[data-theme="light"] .dashboard-actions a .quick-tool-icon::after {
   .dashboard-actions a .quick-tool-icon::after { animation: none !important; }
 }
 
+
+
+/* Signature S refinement: compact, dollar-inspired electric monogram with a gentle 3D flip. */
+.tool-icon::before,
+.dashboard-panel-icon::before,
+.dashboard-actions a .quick-tool-icon::before {
+  font-family: "Bodoni 72", "Didot", Georgia, serif;
+  font-style: italic;
+  font-weight: 700;
+  font-size: 19px;
+  letter-spacing: -1.8px;
+  text-shadow:
+    0 0 2px rgba(255,255,255,.98),
+    0 0 6px var(--theme-accent),
+    0 0 13px var(--icon-glow);
+  transform-style: preserve-3d;
+  backface-visibility: visible;
+  animation: sentinelSOrbit 4.9s cubic-bezier(.42,0,.25,1) infinite;
+}
+.dashboard-panel-icon::before { font-size: 20px; }
+.dashboard-actions a .quick-tool-icon::before { font-size: 15px; }
+
+@keyframes sentinelSOrbit {
+  0%, 100% {
+    transform: perspective(90px) translate3d(0,1px,0) rotate(-10deg) rotateY(0deg) scale(.88);
+    opacity: .82;
+  }
+  18% {
+    transform: perspective(90px) translate3d(-1px,-1px,0) rotate(5deg) rotateY(35deg) scale(.94);
+    opacity: 1;
+  }
+  38% {
+    transform: perspective(90px) translate3d(1px,-2px,0) rotate(12deg) rotateY(180deg) scale(.9);
+    opacity: .96;
+  }
+  58% {
+    transform: perspective(90px) translate3d(1px,0,0) rotate(-5deg) rotateY(300deg) scale(.98);
+    opacity: 1;
+  }
+  78% {
+    transform: perspective(90px) translate3d(-1px,1px,0) rotate(-13deg) rotateY(360deg) scale(.9);
+    opacity: .88;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tool-icon::before,
+  .dashboard-panel-icon::before,
+  .dashboard-actions a .quick-tool-icon::before { animation: none !important; }
+}
