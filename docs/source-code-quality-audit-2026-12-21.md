@@ -1,7 +1,7 @@
 # Sentinel AI Source Code Quality Audit — Baseline
 
 **Audit date:** 2026-12-21  
-**Reviewed baseline:** `main` at `e431c6a4debf8cf2ab41fadc76bbe10e4727c6f0`  
+**Reviewed baseline:** `main` after PRs #167–#174 (2026-12-21)  
 **Scope:** Static review of core runtime, scanner transport/security helpers, monitoring worker, analytics ingestion, dependency manifest, and GitHub Actions quality/security workflows.
 
 ## Executive assessment
@@ -41,31 +41,38 @@ This is a **Production Beta codebase with several strong defensive engineering c
    - Device classification excludes identified bots from human product summaries.
    - Internal traffic can be excluded from analytics.
 
+## Remediation status after focused follow-up
+
+- Main Security Hardening now uses `npm ci` and a pinned ESLint 9.39.1 CLI with a focused set of core static-analysis rules on the scanner, Research API, and Challenge Hub handler. This is an initial targeted lint gate, not a whole-repository formatting policy.
+- Node 24 coverage is now reported on every Main Security Hardening run. Latest observed baseline: 67.74% lines, 76.82% branches, and 86.73% functions. Critical API line coverage in that run: Research API 19.12%, Challenge API 25.42%, Scanner API 50.18%. These are measurements, not quality thresholds.
+- Research API now has isolated handler tests for fail-closed configuration, method restrictions, bearer-token validation, request-size bounds, invalid scope plans, and unsupported actions. Challenge Hub has handler tests for ownership, analysis-only scope handling, and request guards. Existing scanner tests cover complete mocked scans and DNS/rate-limit rejection paths.
+- The analytics rate map remains a per-serverless-instance guard. It is not a global or account-wide limiter; no extra database write path was added without abuse evidence.
+
 ## Improvement findings
 
 ### Q1 — Add a formal lint and formatting gate
 **Priority:** Medium  
-**Evidence:** No ESLint or Prettier configuration was found in the reviewed repository search; `package.json` has no quality scripts. Current CI emphasizes syntax validation and tests.
+**Evidence:** A focused, pinned ESLint core-rule check is now in Main Security Hardening for the scanner, Research API, and Challenge Hub handler. A repository-wide lint/format policy and Prettier configuration are still not established.
 
 **Why it matters:** Syntax checks catch parse errors, but do not consistently catch suspicious patterns, unused variables, inconsistent code style, or maintainability problems.
 
-**Recommended action:** Introduce a conservative ESLint flat configuration and a formatting policy in a separate, low-risk change. Start with warnings/report-only if the existing codebase produces many findings; do not bulk-reformat the whole repository in one release.
+**Status:** Partially addressed with targeted static checks. A whole-repository lint/format rollout remains a separate maintainability task; do not bulk-reformat the existing codebase in one release.
 
 ### Q2 — Add measurable test coverage reporting
 **Priority:** Medium  
-**Evidence:** Automated Node tests and integration tests exist, but the reviewed workflows do not publish a coverage report or enforce a coverage threshold.
+**Evidence:** Node 24 now publishes a built-in coverage baseline in CI. No coverage threshold is enforced, intentionally, until critical paths have stronger focused coverage.
 
 **Why it matters:** A green test run proves the included tests passed, not that every important branch and failure path is exercised.
 
-**Recommended action:** Add coverage reporting for critical security helpers and API modules first. Establish a measured baseline before setting thresholds; avoid an arbitrary repository-wide percentage.
+**Status:** Baseline reporting is implemented. Continue raising coverage in critical route branches with behavior-focused tests; do not add arbitrary thresholds.
 
 ### Q3 — Standardize lockfile-based dependency installation
 **Priority:** Low  
-**Evidence:** The Main Security Hardening workflow uses `npm install`, while Security API Checks uses `npm ci`.
+**Evidence:** Main Security Hardening and Security API Checks now both use lockfile-enforced `npm ci`.
 
 **Why it matters:** Using one lockfile-enforced installation approach makes CI behavior more consistent and reduces accidental dependency drift.
 
-**Recommended action:** Standardize CI installation on `npm ci --ignore-scripts --no-audit --no-fund`, leaving dependency auditing as its separate explicit step.
+**Status:** Complete.
 
 ### Q4 — Clarify distributed rate-limit guarantees for analytics
 **Priority:** Low  
@@ -73,7 +80,7 @@ This is a **Production Beta codebase with several strong defensive engineering c
 
 **Why it matters:** Serverless instances do not share that map. It is a useful per-instance guard, but should not be described as a global or account-wide rate limit.
 
-**Recommended action:** Keep the lightweight guard if appropriate, but use a shared database/edge limiter if analytics abuse becomes material. Do not add database write load without evidence that it is needed.
+**Status:** The limitation is explicitly documented; retain the low-cost per-instance guard unless abuse data justifies a shared limiter.
 
 ### Q5 — Type safety is not currently enforced
 **Priority:** Low / strategic  
@@ -91,13 +98,12 @@ This is a **Production Beta codebase with several strong defensive engineering c
 - Run the existing security/API, database isolation, CodeQL, and mobile checks after relevant changes.
 - Do not merge or deploy if any critical security or regression check fails.
 
-## Next recommended sequence
+## Remaining follow-up
 
-1. Add a minimal lint/format baseline without mass edits.
-2. Standardize CI installation to `npm ci`.
-3. Measure coverage for scanner networking and authentication/authorization helpers.
-4. Review high-risk API modules and database/RLS boundaries in focused passes.
-5. Only then consider incremental type checking.
+1. Continue adding behavior-focused tests for uncovered Research, Challenge Hub, and Scanner branches; coverage percentages are not a substitute for meaningful assertions.
+2. Consider a whole-repository lint/format policy only after the targeted gate has remained stable; avoid mass formatting.
+3. Consider incremental JSDoc/TypeScript checks for new complex modules, not a high-risk whole-application migration.
+4. Revisit shared analytics rate limiting only if production abuse evidence justifies the extra state and database load.
 
 ## Limitations
 
