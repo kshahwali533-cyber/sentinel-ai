@@ -23,14 +23,14 @@
   <meta name="sentinel-ai-verification" content="2b4b8bc7d00634bea521b54f52d49669a9bbfc099c22352c">
 
   <script defer src="/sentinel-actions.js?v=20261218-menu-cache-2"></script>
-  <script defer src="/sentinel-dashboard.js?v=20261222-electric-1"></script>
+  <script defer src="/sentinel-dashboard.js?v=20261222-electric-2"></script>
   <script defer src="/sentinel-analytics.js"></script>
   <script defer src="/_vercel/insights/script.js"></script>
   <!-- Supabase -->
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0" integrity="sha384-gnyZit14c5lnGcarmA166QQjjJXpucw25ogZXuwH3HxxY904zHkBqmxVpelsPorb" crossorigin="anonymous"></script>
 
   <link rel="stylesheet" href="/sentinel.css?v=20261220-pwa-csp-1">
-  <link rel="stylesheet" href="/sentinel-dashboard.css?v=20261222-electric-1">
+  <link rel="stylesheet" href="/sentinel-dashboard.css?v=20261222-electric-2">
 
 </head>
 
@@ -67,7 +67,12 @@
         <button type="button" class="nav-signout-button" data-action="sign-out-user">Log Out</button>
       </div>
       <div class="nav-appearance">
-        <span class="nav-appearance-label">Appearance</span>
+        <label class="nav-appearance-label" for="electricThemeSelect">Dashboard Theme</label>
+        <select id="electricThemeSelect" class="nav-electric-theme-select" aria-label="Choose dashboard color theme">
+          <option value="electric-blue">Electric Blue</option>
+          <option value="cyber-violet">Cyber Violet</option>
+          <option value="arctic-cyan">Arctic Cyan</option>
+        </select>
         <button
           id="themeToggle"
           class="nav-theme-toggle"
