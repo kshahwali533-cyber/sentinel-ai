@@ -824,3 +824,39 @@ body[data-electric-theme] .dashboard-actions a:hover .quick-tool-icon,
 body[data-electric-theme] .dashboard-actions a:focus-visible .quick-tool-icon {
   box-shadow: 0 0 16px var(--theme-accent), 0 0 30px var(--icon-glow), inset 0 0 15px var(--icon-glow);
 }
+
+
+/* Higher-visibility electric energy for the primary security tools. */
+body[data-electric-theme] .dashboard-actions a .quick-tool-icon {
+  border-width: 1.5px;
+  background: radial-gradient(circle at 34% 24%, color-mix(in srgb, var(--theme-accent) 48%, transparent), rgba(2,12,30,.94) 74%);
+  filter: drop-shadow(0 0 5px var(--theme-accent)) drop-shadow(0 0 12px var(--icon-glow));
+  box-shadow:
+    0 0 10px var(--theme-accent),
+    0 0 22px var(--icon-glow),
+    0 0 38px color-mix(in srgb, var(--theme-accent) 28%, transparent),
+    inset 0 0 15px var(--icon-glow);
+}
+body[data-electric-theme] .tool-icon,
+body[data-electric-theme] .dashboard-panel-icon {
+  filter: drop-shadow(0 0 5px var(--theme-accent)) drop-shadow(0 0 11px var(--icon-glow));
+  box-shadow: 0 0 12px var(--icon-glow), 0 0 25px color-mix(in srgb, var(--theme-accent) 25%, transparent), inset 0 0 15px var(--icon-glow);
+}
+body[data-electric-theme] #main-navigation > a .nav-tool-icon {
+  filter: drop-shadow(0 0 4px var(--theme-accent)) drop-shadow(0 0 9px var(--icon-glow));
+  box-shadow: 0 0 10px var(--icon-glow), 0 0 20px color-mix(in srgb, var(--theme-accent) 20%, transparent), inset 0 0 12px var(--icon-glow);
+}
+@keyframes sentinelElectricPulse {
+  0%, 100% { filter: drop-shadow(0 0 4px var(--theme-accent)) drop-shadow(0 0 9px var(--icon-glow)); }
+  50% { filter: drop-shadow(0 0 8px var(--theme-accent)) drop-shadow(0 0 17px var(--icon-glow)); }
+}
+body[data-electric-theme] .dashboard-actions a .quick-tool-icon {
+  animation: sentinelElectricPulse 3.2s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  body[data-electric-theme] .dashboard-actions a .quick-tool-icon { animation: none; }
+}
+body[data-theme="light"] .dashboard-actions a .quick-tool-icon {
+  filter: none;
+  box-shadow: 0 0 8px color-mix(in srgb, var(--theme-accent) 24%, transparent), inset 0 0 10px color-mix(in srgb, var(--theme-accent) 16%, transparent);
+}
