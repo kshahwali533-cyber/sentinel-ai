@@ -29,7 +29,8 @@ async function getUser(req, admin = supabaseAdmin) {
   const authorization = req.headers.authorization || "";
   const token = authorization.startsWith("Bearer ") ? authorization.slice(7).trim() : "";
   if (!token || !admin) return null;
-  const { data, error } = await admin.auth.getUser(token);
+  const supabaseAdmin = admin;
+  const { data, error } = await supabaseAdmin.auth.getUser(token);
   if (error || !data?.user?.id) return null;
   return data.user;
 }
