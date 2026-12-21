@@ -4,6 +4,8 @@
    APPEARANCE PREFERENCE
 ========================= */
 const SENTINEL_THEME_KEY = "sentinel-ai-theme";
+const SENTINEL_ELECTRIC_THEME_KEY = "sentinel-ai-electric-theme";
+const SENTINEL_ELECTRIC_THEMES = new Set(["electric-blue", "cyber-violet", "arctic-cyan"]);
 
 function applySentinelTheme(theme) {
   const normalized = theme === "light" ? "light" : "dark";
@@ -18,15 +20,37 @@ function applySentinelTheme(theme) {
   }
 }
 
+function applySentinelElectricTheme(theme) {
+  const normalized = SENTINEL_ELECTRIC_THEMES.has(theme) ? theme : "electric-blue";
+  document.body.dataset.electricTheme = normalized;
+  const picker = document.getElementById("electricThemeSelect");
+  if (picker) picker.value = normalized;
+}
+
 function initializeSentinelTheme() {
   let savedTheme = "dark";
+  let savedElectricTheme = "electric-blue";
   try {
     const stored = window.localStorage.getItem(SENTINEL_THEME_KEY);
     if (stored === "light" || stored === "dark") savedTheme = stored;
+    const storedElectric = window.localStorage.getItem(SENTINEL_ELECTRIC_THEME_KEY);
+    if (SENTINEL_ELECTRIC_THEMES.has(storedElectric)) savedElectricTheme = storedElectric;
   } catch (error) {
     console.warn("Appearance preference storage is unavailable:", error);
   }
   applySentinelTheme(savedTheme);
+  applySentinelElectricTheme(savedElectricTheme);
+  const picker = document.getElementById("electricThemeSelect");
+  if (picker) {
+    picker.addEventListener("change", function () {
+      applySentinelElectricTheme(picker.value);
+      try {
+        window.localStorage.setItem(SENTINEL_ELECTRIC_THEME_KEY, picker.value);
+      } catch (error) {
+        console.warn("Dashboard theme preference could not be saved:", error);
+      }
+    });
+  }
 }
 
 function toggleSentinelTheme() {

@@ -101,3 +101,29 @@ test("Preview meets the critical WCAG accessibility checks", async ({ page }) =>
   ));
   expect(critical).toEqual([]);
 });
+
+
+test("electric S monograms render with motion and workspace search routes sections", async ({ page }) => {
+  await page.addInitScript(() => {
+    if (!window.supabase) window.supabase = { createClient: () => ({ auth: {} }) };
+  });
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto(baseURL, { waitUntil: "domcontentloaded" });
+
+  for (const selector of [".tool-icon", ".dashboard-panel-icon", ".quick-tool-icon"]) {
+    const icon = page.locator(selector).first();
+    await expect(icon).toBeVisible();
+    const style = await icon.evaluate((element) => {
+      const pseudo = getComputedStyle(element, "::before");
+      return { content: pseudo.content, fontSize: parseFloat(pseudo.fontSize), animation: pseudo.animationName };
+    });
+    expect(style.content).toBe('"S"');
+    expect(style.fontSize).toBeLessThanOrEqual(20);
+    expect(style.animation).toBe("sentinelSOrbit");
+  }
+
+  const search = page.locator("#workspaceSearch");
+  await search.fill("monitor");
+  await search.press("Enter");
+  await expect(page).toHaveURL(/#monitoring$/);
+});

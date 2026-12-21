@@ -23,12 +23,14 @@
   <meta name="sentinel-ai-verification" content="2b4b8bc7d00634bea521b54f52d49669a9bbfc099c22352c">
 
   <script defer src="/sentinel-actions.js?v=20261218-menu-cache-2"></script>
+  <script defer src="/sentinel-dashboard.js?v=20261222-electric-2"></script>
   <script defer src="/sentinel-analytics.js"></script>
   <script defer src="/_vercel/insights/script.js"></script>
   <!-- Supabase -->
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0" integrity="sha384-gnyZit14c5lnGcarmA166QQjjJXpucw25ogZXuwH3HxxY904zHkBqmxVpelsPorb" crossorigin="anonymous"></script>
 
   <link rel="stylesheet" href="/sentinel.css?v=20261220-pwa-csp-1">
+  <link rel="stylesheet" href="/sentinel-dashboard.css?v=20261222-electric-8">
 
 </head>
 
@@ -65,7 +67,12 @@
         <button type="button" class="nav-signout-button" data-action="sign-out-user">Log Out</button>
       </div>
       <div class="nav-appearance">
-        <span class="nav-appearance-label">Appearance</span>
+        <label class="nav-appearance-label" for="electricThemeSelect">Dashboard Theme</label>
+        <select id="electricThemeSelect" class="nav-electric-theme-select" aria-label="Choose dashboard color theme">
+          <option value="electric-blue">Electric Blue</option>
+          <option value="cyber-violet">Cyber Violet</option>
+          <option value="arctic-cyan">Arctic Cyan</option>
+        </select>
         <button
           id="themeToggle"
           class="nav-theme-toggle"
@@ -76,19 +83,19 @@
         >☀️ Light Mode</button>
       </div>
     </div>
-    <a href="#home">Home</a>
-    <a href="#features">Platform</a>
-    <a href="#scanner">Scanner</a>
-    <a href="#agent-security">AI Agent Security</a>
-    <a href="#analytics">Analytics</a>
-    <a href="#history">History</a>
-    <a href="#monitoring">Monitoring</a>
-    <a href="#intelligence">Intelligence</a>
-    <a href="#research">Research</a>
-    <a href="#challenge-hub">Challenge Hub</a>
-    <a href="#teams">Teams</a>
-    <a href="#usage">Usage</a>
-    <a href="#mission">Mission</a>
+    <a href="#home"><span class="nav-tool-icon" aria-hidden="true">⌂</span>Home</a>
+    <a href="#features"><span class="nav-tool-icon" aria-hidden="true">▦</span>Platform</a>
+    <a href="#scanner"><span class="nav-tool-icon" aria-hidden="true">⌁</span>Scanner</a>
+    <a href="#agent-security"><span class="nav-tool-icon" aria-hidden="true">◈</span>AI Agent Security</a>
+    <a href="#analytics"><span class="nav-tool-icon" aria-hidden="true">▥</span>Analytics</a>
+    <a href="#history"><span class="nav-tool-icon" aria-hidden="true">↺</span>History</a>
+    <a href="#monitoring"><span class="nav-tool-icon" aria-hidden="true">◉</span>Monitoring</a>
+    <a href="#intelligence"><span class="nav-tool-icon" aria-hidden="true">⌬</span>Intelligence</a>
+    <a href="#research"><span class="nav-tool-icon" aria-hidden="true">⟡</span>Research</a>
+    <a href="#challenge-hub"><span class="nav-tool-icon" aria-hidden="true">⚑</span>Challenge Hub</a>
+    <a href="#teams"><span class="nav-tool-icon" aria-hidden="true">♙</span>Teams</a>
+    <a href="#usage"><span class="nav-tool-icon" aria-hidden="true">▤</span>Usage</a>
+    <a href="#mission"><span class="nav-tool-icon" aria-hidden="true">✧</span>Mission</a>
   </nav>
 </header>
 
@@ -252,7 +259,7 @@
   </div>
   <div class="dashboard-panels">
     <article class="dashboard-panel dashboard-mentor">
-      <div class="dashboard-panel-icon" aria-hidden="true">✦</div>
+      <div class="dashboard-panel-icon" aria-hidden="true">✧</div>
       <div><p class="dashboard-kicker">AI SECURITY MENTOR</p><h3>Turn findings into action</h3><p>Run a security scan, then ask the AI Security Mentor to explain findings and guide defensive fixes.</p><a href="#scanner">Start with a security scan <span aria-hidden="true">→</span></a></div>
     </article>
     <article class="dashboard-panel dashboard-recent">
@@ -262,10 +269,10 @@
     </article>
     <article class="dashboard-panel dashboard-actions">
       <p class="dashboard-kicker">QUICK ACTIONS</p><h3>Security tools</h3>
-      <a href="#scanner"><span>◎</span> Run website scan <b>→</b></a>
-      <a href="#monitoring"><span>◷</span> Manage monitoring <b>→</b></a>
-      <a href="#intelligence"><span>⌕</span> Look up a CVE <b>→</b></a>
-      <a href="#agent-security"><span>◇</span> Assess AI agent <b>→</b></a>
+      <a href="#scanner"><span class="quick-tool-icon" aria-hidden="true">⌕</span> Run website scan <b>→</b></a>
+      <a href="#monitoring"><span class="quick-tool-icon" aria-hidden="true">◎</span> Manage monitoring <b>→</b></a>
+      <a href="#intelligence"><span class="quick-tool-icon" aria-hidden="true">⌬</span> Look up a CVE <b>→</b></a>
+      <a href="#agent-security"><span class="quick-tool-icon" aria-hidden="true">◈</span> Assess AI agent <b>→</b></a>
     </article>
   </div>
 </section>
@@ -320,7 +327,7 @@
   <div class="cards">
 
     <div class="card">
-      <h3>🔍 Security Scanner</h3>
+      <h3><span class="tool-icon" aria-hidden="true">⌕</span>Security Scanner</h3>
       <p>
         Check common website security settings and identify
         potential security concerns.
@@ -328,7 +335,7 @@
     </div>
 
     <div class="card">
-      <h3>🤖 AI Security Mentor</h3>
+      <h3><span class="tool-icon" aria-hidden="true">✧</span>AI Security Mentor</h3>
       <p>
         Turn security findings into prioritized risk explanations
         and practical defensive actions.
@@ -336,7 +343,7 @@
     </div>
 
     <div class="card">
-      <h3>🛠️ Fix Guidance</h3>
+      <h3><span class="tool-icon" aria-hidden="true">⚒</span>Fix Guidance</h3>
       <p>
         Prioritize remediation steps and strengthen your
         website's defensive configuration.
@@ -344,7 +351,7 @@
     </div>
 
     <div class="card">
-      <h3>📄 Professional Reports</h3>
+      <h3><span class="tool-icon" aria-hidden="true">▤</span>Professional Reports</h3>
       <p>
         Generate structured technical reports with findings,
         risk context, and remediation guidance.
@@ -352,32 +359,32 @@
     </div>
 
     <div class="card">
-      <h3>📡 Continuous Monitoring</h3>
+      <h3><span class="tool-icon" aria-hidden="true">◎</span>Continuous Monitoring</h3>
       <p>Track verified websites on a scheduled cycle and review in-app security-change alerts.</p>
     </div>
 
     <div class="card">
-      <h3>🧠 Vulnerability Intelligence</h3>
+      <h3><span class="tool-icon" aria-hidden="true">⌬</span>Vulnerability Intelligence</h3>
       <p>Look up exact CVE identifiers against trusted public vulnerability sources.</p>
     </div>
 
     <div class="card">
-      <h3>🧩 AI Agent Security</h3>
+      <h3><span class="tool-icon" aria-hidden="true">◈</span>AI Agent Security</h3>
       <p>Review declared agent capabilities and safeguards with a deterministic configuration assessment.</p>
     </div>
 
     <div class="card">
-      <h3>🔬 Controlled Research Workspace</h3>
+      <h3><span class="tool-icon" aria-hidden="true">⟡</span>Controlled Research Workspace</h3>
       <p>Organize authorized research cases, findings, evidence, reviews, and remediation notes.</p>
     </div>
 
     <div class="card">
-      <h3>🧭 Ethical Hacking & Challenge Hub</h3>
+      <h3><span class="tool-icon" aria-hidden="true">⚑</span>Ethical Hacking & Challenge Hub</h3>
       <p>Track CTFs, bug-bounty research, authorized assessments, evidence, and verified outcomes in a private analysis-only workflow.</p>
     </div>
 
     <div class="card">
-      <h3>👥 Team Workspaces</h3>
+      <h3><span class="tool-icon" aria-hidden="true">♙</span>Team Workspaces</h3>
       <p>Manage private workspaces, member roles, invitations, and shared verified assets.</p>
     </div>
 
@@ -914,7 +921,7 @@
 
 
 <script defer src="/api/scan?runtime_config=1"></script>
-<script defer src="/sentinel-app.js?v=20261218-menu-cache-2"></script>
+<script defer src="/sentinel-app.js?v=20261222-electric-themes-1"></script>
 <script defer src="/challenge-hub.js"></script>
 
 <script defer src="/pwa.js"></script>
