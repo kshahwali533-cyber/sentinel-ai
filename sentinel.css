@@ -2150,3 +2150,9 @@ body[data-theme="light"] .analytics-card {
     grid-template-columns: 1fr;
   }
 }
+
+
+/* Keep the supported minimum layout canvas without forcing overflow. */
+@media (min-width: 320px) {
+  html { min-width: 320px; }
+}
