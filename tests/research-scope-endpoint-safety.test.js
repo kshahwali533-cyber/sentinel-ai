@@ -19,7 +19,7 @@ test("scope decision is POST-only and explicitly decision-only", () => {
   assert.match(handler, /evaluateResearchScope\(/);
 });
 
-test("authorization records are loaded server-side and owner-filtered", () => {
+test("authorization records are loaded server-side and owner-filtered through the injected admin client", () => {
   assert.match(handler, /admin\.auth\.getUser\(token\)/);
   assert.match(handler, /\.eq\("owner_user_id", user\.id\)/);
   assert.match(handler, /\.from\("research_case_approvals"\)/);
