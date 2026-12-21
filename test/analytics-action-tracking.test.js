@@ -6,6 +6,9 @@ const source = readFileSync(new URL("../sentinel-analytics.js", import.meta.url)
 
 test("feature analytics records explicit safe action labels without user-entered values", () => {
   assert.ok(source.includes("control.dataset?.action?.trim().toLowerCase()"));
+  assert.ok(source.includes("const staticControlId = control.id?.trim().toLowerCase()"));
+  assert.ok(source.includes("const candidateAction = explicitAction || staticControlId"));
+  assert.ok(source.includes("never collect visible text, input"));
   assert.ok(source.includes("/^[a-z0-9][a-z0-9_-]{0,39}$/.test(explicitAction)"));
   assert.ok(source.includes('trackSentinelEvent("feature_action", { feature, action })'));
   const privacyCopy = readFileSync(new URL("../index.html", import.meta.url), "utf8");
