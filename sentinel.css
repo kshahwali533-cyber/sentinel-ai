@@ -2380,7 +2380,7 @@ body[data-theme="light"] .dashboard-panel { background:linear-gradient(145deg,#f
 
 
 /* Desktop command-navigation rail */
-@media(min-width:821px) {
+@media (width >= 821px) {
   body { padding-left:264px; }
   .site-header {
     position:fixed; inset:0 auto 0 0; z-index:1200;
