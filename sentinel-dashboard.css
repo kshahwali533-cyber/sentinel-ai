@@ -1144,3 +1144,119 @@ body[data-theme="light"] .dashboard-actions a .quick-tool-icon::after {
   .dashboard-panel-icon::before,
   .dashboard-actions a .quick-tool-icon::before { animation: none !important; }
 }
+
+
+/* Unified electric frame system: quiet typography, energized surfaces. */
+body[data-electric-theme] .dashboard-kpi,
+body[data-electric-theme] .dashboard-center-grid > section,
+body[data-electric-theme] .dashboard-center-grid > article,
+body[data-electric-theme] .dashboard-bottom-grid > section,
+body[data-electric-theme] .dashboard-bottom-grid > article,
+body[data-electric-theme] .dashboard-mentor,
+body[data-electric-theme] .dashboard-actions,
+body[data-electric-theme] .dashboard-security-status,
+body[data-electric-theme] main > section:not(#dashboard-overview):not(#auth):not(#home):not(.dashboard-center-grid):not(.dashboard-bottom-grid),
+body[data-electric-theme] #features .card {
+  position: relative;
+  border: 1px solid color-mix(in srgb, var(--theme-accent, #13c8ff) 36%, var(--dash-line));
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--theme-accent, #13c8ff) 7%, transparent),
+    0 0 16px color-mix(in srgb, var(--theme-accent, #13c8ff) 10%, transparent),
+    inset 0 1px 0 color-mix(in srgb, var(--theme-accent, #13c8ff) 13%, transparent);
+  transition: border-color .22s ease, box-shadow .22s ease, transform .22s ease;
+}
+body[data-electric-theme] .dashboard-kpi::after,
+body[data-electric-theme] .dashboard-center-grid > section::after,
+body[data-electric-theme] .dashboard-center-grid > article::after,
+body[data-electric-theme] .dashboard-bottom-grid > section::after,
+body[data-electric-theme] .dashboard-bottom-grid > article::after,
+body[data-electric-theme] .dashboard-mentor::after,
+body[data-electric-theme] .dashboard-actions::after,
+body[data-electric-theme] .dashboard-security-status::after,
+body[data-electric-theme] main > section:not(#dashboard-overview):not(#auth):not(#home):not(.dashboard-center-grid):not(.dashboard-bottom-grid)::after,
+body[data-electric-theme] #features .card::after {
+  pointer-events: none;
+}
+body[data-electric-theme] .dashboard-kpi:hover,
+body[data-electric-theme] .dashboard-center-grid > section:hover,
+body[data-electric-theme] .dashboard-center-grid > article:hover,
+body[data-electric-theme] .dashboard-bottom-grid > section:hover,
+body[data-electric-theme] .dashboard-bottom-grid > article:hover,
+body[data-electric-theme] .dashboard-mentor:hover,
+body[data-electric-theme] .dashboard-actions:hover,
+body[data-electric-theme] .dashboard-security-status:hover,
+body[data-electric-theme] #features .card:hover {
+  border-color: color-mix(in srgb, var(--theme-accent, #13c8ff) 76%, white 8%);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--theme-accent, #13c8ff) 18%, transparent),
+    0 0 22px color-mix(in srgb, var(--theme-accent, #13c8ff) 20%, transparent),
+    inset 0 1px 0 color-mix(in srgb, var(--theme-accent, #13c8ff) 22%, transparent);
+}
+body[data-electric-theme] .workspace-topbar,
+body[data-electric-theme] .workspace-search,
+body[data-electric-theme] .nav-account-panel,
+body[data-electric-theme] .nav-appearance,
+body[data-electric-theme] .nav-electric-theme-select,
+body[data-electric-theme] .site-header {
+  border-color: color-mix(in srgb, var(--theme-accent, #13c8ff) 42%, var(--dash-line));
+  box-shadow:
+    0 0 14px color-mix(in srgb, var(--theme-accent, #13c8ff) 11%, transparent),
+    inset 0 1px 0 color-mix(in srgb, var(--theme-accent, #13c8ff) 12%, transparent);
+}
+body[data-electric-theme] button,
+body[data-electric-theme] .btn,
+body[data-electric-theme] a.button,
+body[data-electric-theme] input,
+body[data-electric-theme] select,
+body[data-electric-theme] textarea {
+  accent-color: var(--theme-accent, #13c8ff);
+}
+body[data-electric-theme] button:not(.menu-toggle):not(.nav-theme-toggle):not(.nav-signout-button),
+body[data-electric-theme] .btn,
+body[data-electric-theme] a.button {
+  border-color: color-mix(in srgb, var(--theme-accent, #13c8ff) 44%, var(--dash-line));
+  box-shadow: 0 0 10px color-mix(in srgb, var(--theme-accent, #13c8ff) 9%, transparent);
+}
+body[data-electric-theme] button:focus-visible,
+body[data-electric-theme] a:focus-visible,
+body[data-electric-theme] input:focus-visible,
+body[data-electric-theme] select:focus-visible,
+body[data-electric-theme] textarea:focus-visible {
+  outline: 2px solid var(--theme-accent, #13c8ff);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--theme-accent, #13c8ff) 16%, transparent), 0 0 18px var(--icon-glow);
+}
+body[data-electric-theme] .section-title {
+  text-shadow: 0 0 12px color-mix(in srgb, var(--theme-accent, #13c8ff) 17%, transparent);
+}
+body[data-theme="light"][data-electric-theme] .dashboard-kpi,
+body[data-theme="light"][data-electric-theme] .dashboard-center-grid > section,
+body[data-theme="light"][data-electric-theme] .dashboard-center-grid > article,
+body[data-theme="light"][data-electric-theme] .dashboard-bottom-grid > section,
+body[data-theme="light"][data-electric-theme] .dashboard-bottom-grid > article,
+body[data-theme="light"][data-electric-theme] .dashboard-mentor,
+body[data-theme="light"][data-electric-theme] .dashboard-actions,
+body[data-theme="light"][data-electric-theme] .dashboard-security-status,
+body[data-theme="light"][data-electric-theme] #features .card {
+  border-color: color-mix(in srgb, var(--theme-accent, #087cff) 30%, #cbd9e8);
+  box-shadow: 0 2px 14px color-mix(in srgb, var(--theme-accent, #087cff) 9%, transparent), inset 0 1px 0 rgba(255,255,255,.9);
+}
+body[data-theme="light"][data-electric-theme] button:focus-visible,
+body[data-theme="light"][data-electric-theme] a:focus-visible,
+body[data-theme="light"][data-electric-theme] input:focus-visible,
+body[data-theme="light"][data-electric-theme] select:focus-visible,
+body[data-theme="light"][data-electric-theme] textarea:focus-visible {
+  outline-color: color-mix(in srgb, var(--theme-accent, #087cff) 80%, #17334c);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--theme-accent, #087cff) 13%, transparent);
+}
+@media (prefers-reduced-motion: reduce) {
+  body[data-electric-theme] .dashboard-kpi,
+  body[data-electric-theme] .dashboard-center-grid > section,
+  body[data-electric-theme] .dashboard-center-grid > article,
+  body[data-electric-theme] .dashboard-bottom-grid > section,
+  body[data-electric-theme] .dashboard-bottom-grid > article,
+  body[data-electric-theme] .dashboard-mentor,
+  body[data-electric-theme] .dashboard-actions,
+  body[data-electric-theme] .dashboard-security-status,
+  body[data-electric-theme] #features .card { transition: none; }
+}
