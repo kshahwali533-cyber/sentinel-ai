@@ -1985,7 +1985,7 @@ body[data-theme="light"] .analytics-card {
 }
 
 /* Wide desktop: persistent workspace rail + true full-width content. */
-@media (min-width: 1180px) {
+@media (width >= 1180px) {
   body {
     display: grid;
     grid-template-columns: 264px minmax(0, 1fr);
@@ -2059,7 +2059,7 @@ body[data-theme="light"] .analytics-card {
   footer { grid-area: footer; }
   body[data-theme="light"] .site-header { background: rgba(249,252,255,.98); }
 }
-@media (min-width: 821px) and (max-width: 1179px) {
+@media (width >= 821px) and (width <= 1179px) {
   .site-header {
     position: sticky;
     top: 0;
