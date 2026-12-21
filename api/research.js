@@ -25,11 +25,11 @@ function send(res, status, body) {
   return res.status(status).json(body);
 }
 
-async function getUser(req) {
+async function getUser(req, admin = supabaseAdmin) {
   const authorization = req.headers.authorization || "";
   const token = authorization.startsWith("Bearer ") ? authorization.slice(7).trim() : "";
-  if (!token || !supabaseAdmin) return null;
-  const { data, error } = await supabaseAdmin.auth.getUser(token);
+  if (!token || !admin) return null;
+  const { data, error } = await admin.auth.getUser(token);
   if (error || !data?.user?.id) return null;
   return data.user;
 }
@@ -49,7 +49,7 @@ export function createResearchHandler({ supabaseAdmin = createSupabaseAdmin() } 
     return send(res, 413, { error: "Research request is too large. Reduce the supplied description or evidence." });
   }
   try {
-    const user = await getUser(req);
+    const user = await getUser(req, supabaseAdmin);
     if (!user) return send(res, 401, { error: "Please sign in to use the research workspace." });
 
     if (req.method === "GET" && req.query?.workspace === "challenges") {
