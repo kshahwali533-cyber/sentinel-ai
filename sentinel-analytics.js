@@ -154,10 +154,15 @@
     const feature = linkedFeature || sectionFeature || activeFeature();
     if (!FEATURE_IDS.has(feature)) return;
 
+    // Prefer explicit, code-authored action labels. When a control has no
+    // data-action, use its static DOM id; never collect visible text, input
+    // values, URLs, or other user-provided content as an analytics label.
     const explicitAction = control.dataset?.action?.trim().toLowerCase();
-    if (IGNORED_ACTIONS.has(explicitAction)) return;
-    const action = explicitAction && /^[a-z0-9][a-z0-9_-]{0,39}$/.test(explicitAction)
-      ? explicitAction
+    const staticControlId = control.id?.trim().toLowerCase();
+    const candidateAction = explicitAction || staticControlId;
+    if (IGNORED_ACTIONS.has(candidateAction)) return;
+    const action = candidateAction && /^[a-z0-9][a-z0-9_-]{0,39}$/.test(candidateAction)
+      ? candidateAction
       : linkedFeature ? "navigation" : control.tagName === "A" ? "link" : "button";
     trackSentinelEvent("feature_action", { feature, action });
   }, true);
