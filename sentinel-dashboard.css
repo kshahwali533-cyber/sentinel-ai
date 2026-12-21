@@ -554,3 +554,216 @@ body[data-theme="light"][data-electric-theme="arctic-cyan"] .dashboard-bottom-gr
 body[data-theme="light"][data-electric-theme="arctic-cyan"] .dashboard-bottom-grid > article {
   background: linear-gradient(145deg, #fff, #f4f8fc);
 }
+
+
+/* High-intensity cyber defense finish: luminous tool glyphs, threat accents, and deeper electric surfaces. */
+:root {
+  --threat-red: #ff365f;
+  --threat-amber: #ffb547;
+  --icon-glow: rgba(19, 200, 255, .38);
+}
+body[data-electric-theme="electric-blue"] {
+  --theme-accent: #31d8ff;
+  --icon-glow: rgba(0, 157, 255, .48);
+  --threat-red: #ff3d68;
+}
+body[data-electric-theme="cyber-violet"] {
+  --theme-accent: #d2a6ff;
+  --icon-glow: rgba(163, 104, 255, .48);
+  --threat-red: #ff4f91;
+}
+body[data-electric-theme="arctic-cyan"] {
+  --theme-accent: #91f7ff;
+  --icon-glow: rgba(0, 222, 240, .5);
+  --threat-red: #ff536d;
+}
+body[data-electric-theme] .site-header,
+body[data-electric-theme] .dashboard-kpi,
+body[data-electric-theme] .dashboard-center-grid > section,
+body[data-electric-theme] .dashboard-center-grid > article,
+body[data-electric-theme] .dashboard-bottom-grid > section,
+body[data-electric-theme] .dashboard-bottom-grid > article,
+body[data-electric-theme] .card,
+body[data-electric-theme] .analytics-panel {
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--theme-accent) 10%, transparent),
+              0 12px 30px rgba(0,0,0,.22),
+              inset 0 1px rgba(255,255,255,.045);
+}
+body[data-electric-theme] .dashboard-kpi:hover,
+body[data-electric-theme] .dashboard-center-grid > section:hover,
+body[data-electric-theme] .dashboard-center-grid > article:hover,
+body[data-electric-theme] .dashboard-bottom-grid > section:hover,
+body[data-electric-theme] .dashboard-bottom-grid > article:hover,
+body[data-electric-theme] .card:hover {
+  border-color: var(--theme-accent);
+  box-shadow: 0 0 22px var(--icon-glow), 0 14px 32px rgba(0,0,0,.28),
+              inset 0 0 22px color-mix(in srgb, var(--theme-accent) 7%, transparent);
+  transform: translateY(-2px);
+}
+.dashboard-kpi,
+.dashboard-center-grid > section,
+.dashboard-center-grid > article,
+.dashboard-bottom-grid > section,
+.dashboard-bottom-grid > article,
+.card { transition: border-color .2s ease, box-shadow .2s ease, transform .2s ease; }
+
+.nav-tool-icon {
+  display: inline-grid;
+  flex: 0 0 27px;
+  width: 27px;
+  height: 27px;
+  margin-right: 9px;
+  place-items: center;
+  border: 1px solid color-mix(in srgb, var(--theme-accent, #13c8ff) 45%, transparent);
+  border-radius: 8px;
+  background: linear-gradient(145deg, color-mix(in srgb, var(--theme-accent, #13c8ff) 20%, #071a35), rgba(2,10,24,.82));
+  color: var(--theme-accent, #13c8ff);
+  font-size: 17px;
+  line-height: 1;
+  text-shadow: 0 0 9px var(--icon-glow);
+  box-shadow: inset 0 0 10px var(--icon-glow), 0 0 9px color-mix(in srgb, var(--theme-accent, #13c8ff) 18%, transparent);
+}
+body[data-electric-theme] #main-navigation > a:hover .nav-tool-icon,
+body[data-electric-theme] #main-navigation > a:focus-visible .nav-tool-icon,
+body[data-electric-theme] #main-navigation > a:first-of-type .nav-tool-icon {
+  color: #fff;
+  border-color: rgba(255,255,255,.62);
+  background: rgba(255,255,255,.16);
+  box-shadow: 0 0 15px var(--icon-glow), inset 0 0 12px rgba(255,255,255,.12);
+}
+.tool-icon {
+  display: inline-grid;
+  width: 42px;
+  height: 42px;
+  margin-right: 10px;
+  place-items: center;
+  vertical-align: middle;
+  border: 1px solid color-mix(in srgb, var(--theme-accent, #13c8ff) 62%, transparent);
+  border-radius: 12px;
+  background: radial-gradient(circle at 35% 25%, color-mix(in srgb, var(--theme-accent, #13c8ff) 30%, transparent), rgba(2,12,30,.96) 72%);
+  color: var(--theme-accent, #13c8ff);
+  font-size: 25px;
+  line-height: 1;
+  text-shadow: 0 0 8px var(--theme-accent, #13c8ff), 0 0 19px var(--icon-glow);
+  box-shadow: 0 0 16px var(--icon-glow), inset 0 0 15px var(--icon-glow);
+}
+#features .card {
+  position: relative;
+  overflow: hidden;
+  border-color: var(--dash-line);
+  background: linear-gradient(145deg, rgba(9,31,59,.98), rgba(3,13,30,.98));
+}
+#features .card::after {
+  content: "";
+  position: absolute;
+  width: 110px;
+  height: 110px;
+  right: -58px;
+  top: -58px;
+  border: 1px solid color-mix(in srgb, var(--theme-accent, #13c8ff) 32%, transparent);
+  border-radius: 50%;
+  box-shadow: 0 0 22px var(--icon-glow), inset 0 0 18px var(--icon-glow);
+  pointer-events: none;
+}
+#features .card h3 {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  color: #f4f9ff;
+  font-size: 16px;
+}
+.dashboard-panel-icon,
+.quick-tool-icon {
+  color: var(--theme-accent, #13c8ff);
+  text-shadow: 0 0 8px var(--theme-accent, #13c8ff), 0 0 20px var(--icon-glow);
+  box-shadow: 0 0 17px var(--icon-glow), inset 0 0 13px var(--icon-glow);
+}
+.dashboard-panel-icon {
+  border-color: var(--dash-line);
+  background: radial-gradient(circle, color-mix(in srgb, var(--theme-accent, #13c8ff) 24%, transparent), rgba(4,16,38,.96));
+}
+.dashboard-actions a .quick-tool-icon {
+  display: inline-grid;
+  flex: 0 0 29px;
+  width: 29px;
+  height: 29px;
+  margin-right: 8px;
+  place-items: center;
+  border: 1px solid var(--dash-line);
+  border-radius: 9px;
+  background: rgba(0,120,220,.13);
+  font-size: 18px;
+}
+.dashboard-actions a { justify-content: flex-start; }
+.dashboard-actions a b { margin-left: auto; color: var(--theme-accent, #13c8ff); }
+body[data-electric-theme] .section-title::before {
+  content: "◈";
+  display: inline-grid;
+  width: 30px;
+  height: 30px;
+  margin-right: 10px;
+  place-items: center;
+  border: 1px solid var(--dash-line);
+  border-radius: 9px;
+  color: var(--theme-accent);
+  background: rgba(0,120,220,.12);
+  text-shadow: 0 0 10px var(--icon-glow);
+  box-shadow: 0 0 14px var(--icon-glow);
+}
+body[data-electric-theme] .workspace-scan-action,
+body[data-electric-theme] #scanButton,
+body[data-electric-theme] .btn.primary {
+  border: 1px solid color-mix(in srgb, var(--theme-accent) 70%, transparent);
+  box-shadow: 0 0 18px var(--icon-glow), inset 0 1px rgba(255,255,255,.2);
+}
+body[data-electric-theme] #scanButton:hover,
+body[data-electric-theme] .workspace-scan-action:hover,
+body[data-electric-theme] .btn.primary:hover {
+  filter: brightness(1.16);
+  box-shadow: 0 0 26px var(--icon-glow), 0 0 48px color-mix(in srgb, var(--theme-accent) 22%, transparent);
+}
+body[data-electric-theme] .notice[role="alert"],
+body[data-electric-theme] .notice:has(+ #result .risk-high),
+body[data-electric-theme] .risk-high {
+  border-color: var(--threat-red);
+  box-shadow: 0 0 16px color-mix(in srgb, var(--threat-red) 22%, transparent);
+}
+body[data-electric-theme] .risk-critical,
+body[data-electric-theme] .severity-critical {
+  color: #fff;
+  background: linear-gradient(100deg, #8d1237, #e52e58);
+  box-shadow: 0 0 18px rgba(255,54,95,.36);
+}
+body[data-electric-theme] .risk-high,
+body[data-electric-theme] .severity-high {
+  color: #fff;
+  background: linear-gradient(100deg, #8e3218, #d85a22);
+  box-shadow: 0 0 15px rgba(255,139,65,.3);
+}
+body[data-electric-theme] .status-gauge {
+  box-shadow: 0 0 22px rgba(0,232,154,.24), inset 0 0 16px rgba(0,232,154,.1);
+}
+body[data-theme="light"] .tool-icon {
+  background: radial-gradient(circle at 35% 25%, color-mix(in srgb, var(--theme-accent, #087cff) 16%, white), #f3f8ff 75%);
+  color: color-mix(in srgb, var(--theme-accent, #087cff) 70%, #123b60);
+  text-shadow: none;
+}
+body[data-theme="light"] #features .card {
+  background: linear-gradient(145deg, #fff, #f1f7fc);
+}
+body[data-theme="light"] #features .card h3 { color: #17334c; }
+body[data-theme="light"] .nav-tool-icon {
+  background: #eef7ff;
+  text-shadow: none;
+  box-shadow: inset 0 0 8px var(--icon-glow);
+}
+@media (prefers-reduced-motion: reduce) {
+  .dashboard-kpi, .dashboard-center-grid > section, .dashboard-center-grid > article,
+  .dashboard-bottom-grid > section, .dashboard-bottom-grid > article, .card {
+    transition: none;
+  }
+  .dashboard-kpi:hover, .dashboard-center-grid > section:hover, .dashboard-center-grid > article:hover,
+  .dashboard-bottom-grid > section:hover, .dashboard-bottom-grid > article:hover, .card:hover {
+    transform: none;
+  }
+}
