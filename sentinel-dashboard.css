@@ -529,3 +529,28 @@ body[data-electric-theme="arctic-cyan"] .dashboard-bottom-grid > article {
   letter-spacing: .08em;
 }
 .nav-appearance .nav-theme-toggle { width: 100% !important; }
+
+
+/* Keep all electric colorways readable when the separate Light Mode is active. */
+body[data-theme="light"][data-electric-theme="cyber-violet"] #home.hero {
+  background:
+    radial-gradient(ellipse at 77% 55%, rgba(151, 91, 255, .12), transparent 34%),
+    linear-gradient(100deg, #f2edff 0%, #e9e2ff 52%, #faf8ff 100%);
+}
+body[data-theme="light"][data-electric-theme="arctic-cyan"] #home.hero {
+  background:
+    radial-gradient(ellipse at 77% 55%, rgba(0, 183, 205, .12), transparent 34%),
+    linear-gradient(100deg, #e9fbff 0%, #dff7fb 52%, #f7fdff 100%);
+}
+body[data-theme="light"][data-electric-theme="cyber-violet"] .dashboard-kpi,
+body[data-theme="light"][data-electric-theme="cyber-violet"] .dashboard-center-grid > section,
+body[data-theme="light"][data-electric-theme="cyber-violet"] .dashboard-center-grid > article,
+body[data-theme="light"][data-electric-theme="cyber-violet"] .dashboard-bottom-grid > section,
+body[data-theme="light"][data-electric-theme="cyber-violet"] .dashboard-bottom-grid > article,
+body[data-theme="light"][data-electric-theme="arctic-cyan"] .dashboard-kpi,
+body[data-theme="light"][data-electric-theme="arctic-cyan"] .dashboard-center-grid > section,
+body[data-theme="light"][data-electric-theme="arctic-cyan"] .dashboard-center-grid > article,
+body[data-theme="light"][data-electric-theme="arctic-cyan"] .dashboard-bottom-grid > section,
+body[data-theme="light"][data-electric-theme="arctic-cyan"] .dashboard-bottom-grid > article {
+  background: linear-gradient(145deg, #fff, #f4f8fc);
+}
