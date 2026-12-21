@@ -1260,3 +1260,69 @@ body[data-theme="light"][data-electric-theme] textarea:focus-visible {
   body[data-electric-theme] .dashboard-security-status,
   body[data-electric-theme] #features .card { transition: none; }
 }
+
+
+/* Electric button scan: a restrained laser sweep inside every primary/blue action. */
+body[data-electric-theme] button:not(.secondary-button):not(.nav-theme-toggle):not(.nav-signout-button):not(.menu-toggle),
+body[data-electric-theme] .btn:not(.secondary-button),
+body[data-electric-theme] a.button,
+body[data-electric-theme] .secondary-button {
+  position: relative;
+  isolation: isolate;
+}
+body[data-electric-theme] button:not(.secondary-button):not(.nav-theme-toggle):not(.nav-signout-button):not(.menu-toggle)::after,
+body[data-electric-theme] .btn:not(.secondary-button)::after,
+body[data-electric-theme] a.button::after,
+body[data-electric-theme] .secondary-button::after {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  inset: 1px;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(
+    112deg,
+    transparent 0%,
+    transparent 37%,
+    color-mix(in srgb, var(--theme-accent, #13c8ff) 18%, transparent) 44%,
+    rgba(255,255,255,.72) 49%,
+    color-mix(in srgb, var(--theme-accent, #13c8ff) 76%, white 8%) 52%,
+    transparent 61%,
+    transparent 100%
+  );
+  background-size: 230% 100%;
+  background-position: 145% 0;
+  opacity: .62;
+  mix-blend-mode: screen;
+  animation: sentinelButtonLaserSweep 5.2s cubic-bezier(.45,0,.3,1) infinite;
+}
+body[data-electric-theme] button:not(.secondary-button):not(.nav-theme-toggle):not(.nav-signout-button):not(.menu-toggle) > *,
+body[data-electric-theme] .btn:not(.secondary-button) > *,
+body[data-electric-theme] a.button > *,
+body[data-electric-theme] .secondary-button > * {
+  position: relative;
+  z-index: 1;
+}
+@keyframes sentinelButtonLaserSweep {
+  0%, 16% { background-position: 145% 0; opacity: 0; }
+  27% { opacity: .62; }
+  55% { opacity: .48; }
+  82%, 100% { background-position: -145% 0; opacity: 0; }
+}
+body[data-theme="light"][data-electric-theme] button:not(.secondary-button):not(.nav-theme-toggle):not(.nav-signout-button):not(.menu-toggle)::after,
+body[data-theme="light"][data-electric-theme] .btn:not(.secondary-button)::after,
+body[data-theme="light"][data-electric-theme] a.button::after,
+body[data-theme="light"][data-electric-theme] .secondary-button::after {
+  opacity: .38;
+  mix-blend-mode: multiply;
+}
+@media (prefers-reduced-motion: reduce) {
+  body[data-electric-theme] button::after,
+  body[data-electric-theme] .btn::after,
+  body[data-electric-theme] a.button::after,
+  body[data-electric-theme] .secondary-button::after {
+    animation: none !important;
+    opacity: .16;
+    background-position: 50% 0;
+  }
+}
