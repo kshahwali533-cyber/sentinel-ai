@@ -209,6 +209,43 @@
     }
   });
 
+
+  // Workspace search: route users to the closest matching existing section.
+  function initializeWorkspaceSearch() {
+    const input = document.getElementById("workspaceSearch");
+    if (!input || input.dataset.searchInitialized === "true") return;
+    input.dataset.searchInitialized = "true";
+    function goToMatch() {
+      const query = input.value.trim().toLowerCase();
+      if (!query) return;
+      const links = Array.from(document.querySelectorAll("#main-navigation a[href^='#']"));
+      const match = links.find((link) => link.textContent.trim().toLowerCase() === query) ||
+        links.find((link) => link.textContent.trim().toLowerCase().includes(query)) ||
+        links.find((link) => {
+          const target = document.querySelector(link.getAttribute("href"));
+          return target && target.textContent.toLowerCase().includes(query);
+        });
+      if (match) {
+        window.location.hash = match.getAttribute("href");
+        input.value = "";
+        input.blur();
+      } else {
+        input.setCustomValidity("No matching workspace section found.");
+        input.reportValidity();
+      }
+    }
+    input.addEventListener("input", () => input.setCustomValidity(""));
+    input.addEventListener("keydown", (event) => {
+      if (event.key === "Enter") { event.preventDefault(); goToMatch(); }
+      if (event.key === "Escape") { input.value = ""; input.setCustomValidity(""); input.blur(); }
+    });
+  }
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initializeWorkspaceSearch, { once: true });
+  } else {
+    initializeWorkspaceSearch();
+  }
+
   document.addEventListener("change", function (event) {
     const target = closestAction(event, "update-research-finding-status");
     if (target) window.updateResearchFindingStatus(target.dataset.findingId, target.value);
