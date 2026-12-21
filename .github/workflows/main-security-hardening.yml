@@ -33,8 +33,10 @@ jobs:
           node --check api/_lib/challenge-validation.js
           node --check api/_lib/challenge-api.js
           node --check challenge-hub.js
-      - name: Run security tests
-        run: node --test test/*.test.js tests/*.test.js
+      - name: Run security tests with coverage baseline
+        # Node 24's built-in coverage is informational at first: establish a
+        # measured baseline before introducing thresholds or extra dependencies.
+        run: node --experimental-test-coverage --test test/*.test.js tests/*.test.js
       - name: Live scanner smoke test for PR 80 only
         if: github.event_name == 'pull_request' && github.event.pull_request.number == 80
         run: |
