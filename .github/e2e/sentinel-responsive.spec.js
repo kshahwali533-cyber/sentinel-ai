@@ -50,9 +50,11 @@ test("PR source build renders and remains usable at mobile, tablet, and desktop 
 
   // Cover both sides of the 1100px touch-first breakpoint, including the\n  // awkward tablet/WebView widths that were missing from the earlier audit.\n  for (const width of [360, 390, 768, 820, 821, 980, 1024, 1100, 1101, 1280, 1920]) {\n    await page.setViewportSize({ width, height: 900 });\n    const layout = await page.evaluate(() => ({\n      viewport: document.documentElement.clientWidth,\n      document: document.documentElement.scrollWidth,\n      bodyPaddingLeft: getComputedStyle(document.body).paddingLeft,\n      menuDisplay: getComputedStyle(document.querySelector(".menu-toggle")).display,\n      navigationDisplay: getComputedStyle(document.querySelector("#main-navigation")).display,\n      centerColumns: getComputedStyle(document.querySelector(".dashboard-center-grid")).gridTemplateColumns\n    }));\n    expect(layout.document, "Unexpected horizontal overflow at viewport width " + width)\n      .toBeLessThanOrEqual(layout.viewport + 1);\n    if (width <= 1100) {\n      expect(layout.bodyPaddingLeft, "Mobile/tablet layout must not reserve desktop sidebar space at " + width).toBe("0px");\n      expect(layout.menuDisplay, "Touch navigation button must be available at " + width).not.toBe("none");\n      expect(layout.navigationDisplay, "Navigation must stay collapsed until opened at " + width).toBe("none");\n      expect(layout.centerColumns.trim().split(/\\s+/), "Dashboard panels must stack at " + width).toHaveLength(1);\n    } else {\n      expect(layout.bodyPaddingLeft, "Desktop layout must reserve the sidebar at " + width).toBe("246px");\n      expect(layout.menuDisplay, "Desktop must use the persistent navigation rail at " + width).toBe("none");\n      expect(layout.navigationDisplay, "Desktop navigation rail must be visible at " + width).not.toBe("none");\n      expect(layout.centerColumns.trim().split(/\\s+/), "Desktop dashboard must use its three-column workspace at " + width).toHaveLength(3);\n    }\n  }
 
-  const scannerLink = page.locator('a[href="#scanner"]').first();
+  const scannerLink = page.locator('#main-navigation a[href="#scanner"]');
+  await expect(scannerLink).toBeVisible();
   await scannerLink.focus();
-  await page.keyboard.press("Enter");
+  await expect(scannerLink).toBeFocused();
+  await scannerLink.press("Enter");
   await expect(page).toHaveURL(/#scanner$/);
 
   expect(pageErrors).toEqual([]);
