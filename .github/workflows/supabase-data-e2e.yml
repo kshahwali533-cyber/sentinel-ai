@@ -71,7 +71,32 @@ jobs:
           set -euo pipefail
           startup_log=/tmp/sentinel-supabase-start.log
           if ! $GITHUB_WORKSPACE/node_modules/.bin/supabase start -x studio -x imgproxy -x edge-runtime -x logflare -x vector -x realtime -x storage-api -x postgres-meta -x supavisor >"$startup_log" 2>&1; then
-            echo "::error::Supabase startup failed; diagnostic output is suppressed to protect generated local credentials."
+            echo "::error::Supabase startup failed. Printing only filtered diagnostics; generated credentials are redacted."
+            python3 - "$startup_log" <<'PY'
+          import re
+          import sys
+          from pathlib import Path
+
+          patterns = re.compile(
+              r"error|failed|failure|denied|429|rate.?limit|pull|timeout|unavailable|"
+              r"manifest|connection refused|no space|unauthorized|forbidden",
+              re.IGNORECASE,
+          )
+          jwt = re.compile(r"eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}")
+          credential = re.compile(
+              r"(?i)(password|secret|token|service.?role.?key|anon.?key)([=: ]+)([^\s,;]+)"
+          )
+          url_password = re.compile(r"(://[^:/\s]+:)[^@/\s]+(@)")
+          lines = Path(sys.argv[1]).read_text(errors="replace").splitlines()
+          selected = [line for line in lines if patterns.search(line)]
+          for line in selected[-80:]:
+              line = jwt.sub("[REDACTED_JWT]", line)
+              line = credential.sub(r"\1\2[REDACTED]", line)
+              line = url_password.sub(r"\1[REDACTED]\2", line)
+              print(line[:1200])
+          if not selected:
+              print("No recognized error lines found; inspect Docker daemon availability and Supabase image pulls.")
+          PY
             exit 1
           fi
 
