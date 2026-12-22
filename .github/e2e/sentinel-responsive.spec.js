@@ -2,9 +2,9 @@ import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
 const baseURL = process.env.BASE_URL;
-if (!baseURL) throw new Error("BASE_URL is required for the Preview browser audit.");
+if (!baseURL) throw new Error("BASE_URL is required for the isolated PR browser audit.");
 
-test("Preview renders and remains usable at mobile, tablet, and desktop widths", async ({ page }) => {
+test("PR source build renders and remains usable at mobile, tablet, and desktop widths", async ({ page }) => {
   const pageErrors = [];
   page.on("pageerror", (error) => pageErrors.push(error.message));
   await page.addInitScript(() => {
@@ -58,7 +58,7 @@ test("Preview renders and remains usable at mobile, tablet, and desktop widths",
   expect(pageErrors).toEqual([]);
 });
 
-test("Preview serves canonical metadata from the configured Production origin", async ({ request }) => {
+test("PR source build serves canonical metadata from the configured Production origin", async ({ request }) => {
   const expectedOrigin = "https://project-3jyda.vercel.app";
   const robots = await request.get(baseURL + "/robots.txt");
   const sitemap = await request.get(baseURL + "/sitemap.xml");
@@ -73,7 +73,7 @@ test("Preview serves canonical metadata from the configured Production origin", 
   expect(security.headers()["x-robots-tag"]).toContain("noindex");
 });
 
-test("Preview meets the critical WCAG accessibility checks", async ({ page }) => {
+test("PR source build meets the critical WCAG accessibility checks", async ({ page }) => {
   await page.addInitScript(() => {
     if (!window.supabase) {
       window.supabase = { createClient: () => ({ auth: {} }) };
