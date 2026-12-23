@@ -365,6 +365,9 @@ if (error) {
       });
 
     } else {
+      if (typeof window.renderDashboardSecurityStatus === "function") {
+        window.renderDashboardSecurityStatus(null);
+      }
       authStatus.className = "notice";
       authStatus.textContent =
         "🔐 Log in or create an account to securely save scan history in the cloud.";
@@ -746,6 +749,9 @@ async function signOutUser() {
 
     if (error) {
       throw error;
+    }
+    if (typeof window.renderDashboardSecurityStatus === "function") {
+      window.renderDashboardSecurityStatus(null);
     }
     trackSentinelEvent("logout_success");
     scheduleAuthUIRefresh();
