@@ -34,7 +34,26 @@ jobs:
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
 
+      - name: Check whether the current protected Preview is browser-accessible
+        id: preview
+        env:
+          PREVIEW_URL: https://project-3jyda-git-feat-global-cyber-comman-c64ef0-sentinel-ai14.vercel.app
+        run: |
+          set -euo pipefail
+          status="$(curl --connect-timeout 5 --max-time 10 --silent --show-error --output /tmp/sentinel-preview.html --write-out '%{http_code}' "$PREVIEW_URL/" || true)"
+          if [[ "$status" == "200" ]] && grep -q "Sentinel AI | Cybersecurity Scanner" /tmp/sentinel-preview.html; then
+            echo "base_url=$PREVIEW_URL" >> "$GITHUB_OUTPUT"
+            echo "The current Vercel Preview is reachable; browser tests will target that deployment." >> "$GITHUB_STEP_SUMMARY"
+          elif [[ "$status" == "401" || "$status" == "403" || "$status" == "302" || "$status" == "303" || "$status" == "307" || "$status" == "308" ]]; then
+            echo "base_url=http://127.0.0.1:4174" >> "$GITHUB_OUTPUT"
+            echo "The current Vercel Preview is protected (HTTP $status). Browser tests will run against the isolated PR source build only; no live Preview browser test is claimed." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "Unexpected Preview response (HTTP $status); refusing to treat an unavailable deployment as browser-tested." >&2
+            exit 1
+          fi
+
       - name: Start isolated Preview-safe app server
+        if: steps.preview.outputs.base_url == 'http://127.0.0.1:4174'
         run: |
           set -euo pipefail
           node test/fixtures/preview-browser-server.js > /tmp/sentinel-preview-browser-server.log 2>&1 &
@@ -48,8 +67,8 @@ jobs:
           cat /tmp/sentinel-preview-browser-server.log
           exit 1
 
-      - name: Run desktop, tablet, mobile, keyboard, and accessibility checks against PR source
+      - name: Run desktop, tablet, mobile, keyboard, and accessibility checks
         env:
-          BASE_URL: http://127.0.0.1:4174
+          BASE_URL: ${{ steps.preview.outputs.base_url }}
         run: npx playwright test .github/e2e/sentinel-responsive.spec.js --reporter=line
 
