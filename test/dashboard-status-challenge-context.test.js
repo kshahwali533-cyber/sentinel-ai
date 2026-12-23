@@ -21,3 +21,8 @@ test("Challenge Hub cards distinguish same-title records by type and source", ()
   assert.match(challenge, /item\.source_name \|\| "Not specified"/);
   assert.match(challenge, /data-challenge-card=/);
 });
+
+test("dashboard account-specific status is cleared on sign-out and guest state", () => {
+  assert.match(app, /window\.renderDashboardSecurityStatus\(null\);[\s\S]{0,180}trackSentinelEvent\("logout_success"\)/);
+  assert.match(app, /} else \{[\s\S]{0,180}window\.renderDashboardSecurityStatus\(null\);[\s\S]{0,180}authStatus\.className = "notice"/);
+});
