@@ -1,0 +1,23 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+
+const dashboard = fs.readFileSync("sentinel-dashboard.js", "utf8");
+const app = fs.readFileSync("sentinel-app.js", "utf8");
+const challenge = fs.readFileSync("challenge-hub.js", "utf8");
+
+test("dashboard security status renders only a validated saved or live scan score", () => {
+  assert.match(dashboard, /window\.renderDashboardSecurityStatus = renderDashboardSecurityStatus/);
+  assert.match(dashboard, /score >= 0 && score <= 100/);
+  assert.match(dashboard, /Latest scan/);
+  assert.match(app, /window\.renderDashboardSecurityStatus\(data\[0\]\)/);
+  assert.match(app, /window\.renderDashboardSecurityStatus\(latestScan\)/);
+  assert.match(app, /window\.renderDashboardSecurityStatus\(null\)/);
+});
+
+test("Challenge Hub cards distinguish same-title records by type and source", () => {
+  assert.match(challenge, /<strong>Record type:<\/strong>/);
+  assert.match(challenge, /<strong>Program \/ source:<\/strong>/);
+  assert.match(challenge, /item\.source_name \|\| "Not specified"/);
+  assert.match(challenge, /data-challenge-card=/);
+});
