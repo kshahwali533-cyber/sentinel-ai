@@ -1,6 +1,41 @@
 /* Recompose the existing dashboard sections to match the approved electric-blue reference. */
 (function () {
   "use strict";
+  function renderDashboardSecurityStatus(scan) {
+    const panel = document.querySelector(".dashboard-security-status");
+    if (!panel) return;
+    const gauge = panel.querySelector(".status-gauge");
+    const heading = panel.querySelector("strong");
+    const detail = panel.querySelector("p:last-child");
+    if (!gauge || !heading || !detail) return;
+
+    const rawScore = scan && (scan.security_score ?? scan.score ?? scan.securityScore);
+    const score = Number(rawScore);
+    const hasScore = Number.isFinite(score) && score >= 0 && score <= 100;
+    if (!scan || !hasScore) {
+      gauge.textContent = "—";
+      gauge.setAttribute("aria-label", "No saved scan available");
+      heading.textContent = "Awaiting verified scan";
+      detail.textContent = "Run a security scan while signed in to save a result and populate your security posture.";
+      panel.removeAttribute("data-risk-level");
+      return;
+    }
+
+    const risk = String(scan.risk_level || scan.riskLevel || "Unknown");
+    const website = String(scan.website || scan.finalUrl || "your monitored website");
+    const createdAt = scan.created_at || scan.createdAt;
+    const timestamp = createdAt && Number.isFinite(Date.parse(createdAt))
+      ? new Date(createdAt).toLocaleString()
+      : "Just completed";
+    gauge.textContent = Math.round(score) + "/100";
+    gauge.setAttribute("aria-label", "Security score " + Math.round(score) + " out of 100");
+    heading.textContent = risk + " risk · Latest scan";
+    detail.textContent = website + " · " + timestamp;
+    panel.dataset.riskLevel = risk.toLowerCase();
+  }
+
+  window.renderDashboardSecurityStatus = renderDashboardSecurityStatus;
+
   function composeDashboard() {
     const main = document.getElementById("main-content");
     const topbar = document.querySelector(".workspace-topbar");

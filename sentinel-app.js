@@ -365,6 +365,9 @@ if (error) {
       });
 
     } else {
+      if (typeof window.renderDashboardSecurityStatus === "function") {
+        window.renderDashboardSecurityStatus(null);
+      }
       authStatus.className = "notice";
       authStatus.textContent =
         "🔐 Log in or create an account to securely save scan history in the cloud.";
@@ -747,6 +750,9 @@ async function signOutUser() {
     if (error) {
       throw error;
     }
+    if (typeof window.renderDashboardSecurityStatus === "function") {
+      window.renderDashboardSecurityStatus(null);
+    }
     trackSentinelEvent("logout_success");
     scheduleAuthUIRefresh();
     
@@ -953,6 +959,9 @@ async function loadSupabaseHistory() {
 
 
     if (!user) {
+      if (typeof window.renderDashboardSecurityStatus === "function") {
+        window.renderDashboardSecurityStatus(null);
+      }
       return;
     }
 
@@ -986,6 +995,9 @@ async function loadSupabaseHistory() {
 
     if (!data || !data.length) {
 
+      if (typeof window.renderDashboardSecurityStatus === "function") {
+        window.renderDashboardSecurityStatus(null);
+      }
       renderScanHistory();
 
 
@@ -1001,6 +1013,10 @@ async function loadSupabaseHistory() {
 
     }
 
+
+    if (typeof window.renderDashboardSecurityStatus === "function") {
+      window.renderDashboardSecurityStatus(data[0]);
+    }
 
     list.innerHTML =
       data
@@ -1363,6 +1379,10 @@ trackEvent(
         website
 
     };
+
+    if (typeof window.renderDashboardSecurityStatus === "function") {
+      window.renderDashboardSecurityStatus(latestScan);
+    }
 
    await saveScanHistory(
       latestScan
