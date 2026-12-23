@@ -16,7 +16,7 @@ test("dashboard security status renders only a validated saved or live scan scor
 });
 
 test("Challenge Hub cards distinguish same-title records by type and source", () => {
-  assert.match(challenge, /<strong>Record type:<\/strong>/);
+  assert.match(challenge, /class="challenge-type"[\s\S]*humanize\(item\.challenge_type\)/);
   assert.match(challenge, /<strong>Program \/ source:<\/strong>/);
   assert.match(challenge, /item\.source_name \|\| "Not specified"/);
   assert.match(challenge, /data-challenge-card=/);
