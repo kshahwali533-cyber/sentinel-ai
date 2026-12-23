@@ -4,6 +4,7 @@
   function composeDashboard() {
     const main = document.getElementById("main-content");
     const topbar = document.querySelector(".workspace-topbar");
+    const commandCenter = document.getElementById("command-center");
     const hero = document.getElementById("home");
     const overview = document.getElementById("dashboard-overview");
     const scanner = document.getElementById("scanner");
@@ -12,11 +13,12 @@
     const mentor = document.querySelector(".dashboard-mentor");
     const recent = document.querySelector(".dashboard-recent");
     const actions = document.querySelector(".dashboard-actions");
-    if (!main || !topbar || !hero || !overview || !scanner || !analytics || !history || !mentor || !recent || !actions) return;
+    if (!main || !topbar || !commandCenter || !hero || !overview || !scanner || !analytics || !history || !mentor || !recent || !actions) return;
     if (main.dataset.electricDashboardReady === "true") return;
     main.dataset.electricDashboardReady = "true";
 
-    topbar.after(hero);
+    topbar.after(commandCenter);
+    commandCenter.after(hero);
     const center = document.createElement("div");
     center.className = "dashboard-center-grid";
     center.setAttribute("aria-label", "Primary security tools");
