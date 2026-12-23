@@ -65,17 +65,18 @@ test("PR source build renders and remains usable at mobile, tablet, and desktop 
       expect(layout.bodyPaddingLeft, "Mobile layout must not reserve desktop sidebar space at " + width).toBe("0px");
       expect(layout.menuDisplay, "Mobile navigation button must be available at " + width).not.toBe("none");
       expect(layout.navigationDisplay, "Navigation must stay collapsed until opened at " + width).toBe("none");
-      expect(layout.centerColumns.trim().split(/\\s+/), "Mobile dashboard panels must stack at " + width).toHaveLength(1);
+      expect(layout.centerColumns.trim().split(/\s+/), "Mobile dashboard panels must stack at " + width).toHaveLength(1);
     } else if (width <= 1100) {
       expect(layout.bodyPaddingLeft, "Tablet layout must not reserve desktop sidebar space at " + width).toBe("0px");
       expect(layout.menuDisplay, "Tablet touch navigation button must be available at " + width).not.toBe("none");
       expect(layout.navigationDisplay, "Tablet navigation must stay collapsed until opened at " + width).toBe("none");
-      expect(layout.centerColumns.trim().split(/\\s+/), "Tablet dashboard must use two balanced columns at " + width).toHaveLength(2);
+      expect(layout.centerColumns.trim().split(/\s+/), "Tablet dashboard must use two balanced columns at " + width).toHaveLength(2);
     } else {
       expect(layout.bodyPaddingLeft, "Desktop layout must reserve the sidebar at " + width).toBe("246px");
       expect(layout.menuDisplay, "Desktop must use the persistent navigation rail at " + width).toBe("none");
       expect(layout.navigationDisplay, "Desktop navigation rail must be visible at " + width).not.toBe("none");
-      expect(layout.centerColumns.trim().split(/\\s+/), "Desktop dashboard must use its three-column workspace at " + width).toHaveLength(3);
+      expect(layout.centerColumns.trim().split(/\s+/), "Desktop dashboard must use its three-column workspace at " + width).toHaveLength(3);
+    }
   }
 
   const scannerLink = page.locator('#home a.btn.primary[href="#scanner"]');
