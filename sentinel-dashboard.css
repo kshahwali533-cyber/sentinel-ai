@@ -2101,8 +2101,10 @@ body[data-theme="light"] .zero-multiplier-principle{border-color:#b5d7eb;backgro
     margin: 0 9px 0 0 !important;
     font-size: 25px !important;
   }
-  .menu-toggle {
+  .site-header .menu-toggle {
     display: flex !important;
+    visibility: visible !important;
+    opacity: 1 !important;
     width: 44px !important;
     min-width: 44px !important;
     height: 44px !important;
