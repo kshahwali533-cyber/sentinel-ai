@@ -4,7 +4,8 @@ import {
   normalizeCveId,
   normalizeNvdCve,
   normalizeKevCatalog,
-  buildIntelligenceResult
+  buildIntelligenceResult,
+  buildCommandCenterFeed
 } from "./_lib/vulnerability-intelligence.js";
 
 const NVD_API = "https://services.nvd.nist.gov/rest/json/cves/2.0";
@@ -191,7 +192,12 @@ export default async function handler(req, res) {
   try {
     const user = await getUser(req);
     if (!user) return send(res, 401, { error: "Please sign in to use vulnerability intelligence." });
-
+    const view = Array.isArray(req.query?.view) ? req.query.view[0] : req.query?.view;
+    if (view === "dashboard") {
+      if (!(await allowRate("command-center:" + user.id, 12, 60 * 1000))) return send(res, 429, { error: "Command Center refresh limit reached. Please retry shortly." });
+      const kev = await loadKevCatalog();
+      return send(res, 200, { success: true, result: buildCommandCenterFeed(kev.catalog, kev.fetchedAt, kev.stale) });
+    }
     const rawId = Array.isArray(req.query?.cve)
       ? req.query.cve[0]
       : req.query?.cve || new URL(req.url, "https://sentinel.invalid").searchParams.get("cve");

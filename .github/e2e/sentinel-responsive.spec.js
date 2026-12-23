@@ -2,9 +2,9 @@ import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
 const baseURL = process.env.BASE_URL;
-if (!baseURL) throw new Error("BASE_URL is required for the Preview browser audit.");
+if (!baseURL) throw new Error("BASE_URL is required for the isolated PR browser audit.");
 
-test("Preview renders and remains usable at mobile, tablet, and desktop widths", async ({ page }) => {
+test("PR source build renders and remains usable at mobile, tablet, and desktop widths", async ({ page }) => {
   const pageErrors = [];
   page.on("pageerror", (error) => pageErrors.push(error.message));
   await page.addInitScript(() => {
@@ -19,8 +19,17 @@ test("Preview renders and remains usable at mobile, tablet, and desktop widths",
   await expect(page.locator("main")).toBeVisible();
   await expect(page.locator("#scanner")).toBeAttached();
   await expect(page.locator("#monitoring")).toBeAttached();
+  await expect(page.locator('link[href*="sentinel-dashboard.css"]')).toHaveAttribute("href", /20261223-global-command-center-12/);
+  await expect(page.locator("#command-center")).toBeVisible();
+  await expect(page.locator("#commandCenterTitle")).toContainText("Cyber Defense Command Center");
+  await expect(page.locator(".command-globe-wrap")).toHaveAttribute("aria-label", /not a live attack map/i);
+  await expect(page.locator("#zeroMultiplierTitle")).toBeVisible();
+  await expect(page.locator(".zero-multiplier-state")).toContainText("DESIGN PREVIEW");
+  await expect(page.locator("#commandCenterStatus")).toContainText("Preview Safe Mode");
+  await expect(page.locator("#commandKevFeed")).toContainText("Protected Preview uses safe mode");
+  await expect(page.locator("#commandHistorySummary")).toContainText("Scan history is unavailable in protected Preview");
 
-  // Exercise the real mobile hamburger and the visible Appearance control.
+  // Exercise the real mobile hamburger, keyboard dismissal, and Appearance control.
   await page.setViewportSize({ width: 390, height: 844 });
   const menuButton = page.locator(".menu-toggle");
   const navigation = page.locator("#main-navigation");
@@ -28,6 +37,11 @@ test("Preview renders and remains usable at mobile, tablet, and desktop widths",
   await expect(menuButton).toHaveAttribute("aria-expanded", "false");
   await menuButton.click();
   await expect(menuButton).toHaveAttribute("aria-expanded", "true");
+  await expect(navigation).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(menuButton).toHaveAttribute("aria-expanded", "false");
+  await expect(menuButton).toBeFocused();
+  await menuButton.click();
   await expect(navigation).toBeVisible();
   await expect(navigation.locator(".nav-account-panel")).toBeVisible();
   await expect(navigation.locator("#themeToggle")).toBeVisible();
@@ -42,28 +56,48 @@ test("Preview renders and remains usable at mobile, tablet, and desktop widths",
   await expect(page.locator("#authForm")).toBeHidden();
   await expect(page.locator("#monitoring")).toBeAttached();
 
-  for (const width of [360, 390, 768, 1280]) {
+  // Cover both sides of the 1100px touch-first breakpoint, including awkward tablet/WebView widths.
+  for (const width of [360, 390, 768, 820, 821, 980, 1024, 1100, 1101, 1280, 1920]) {
     await page.setViewportSize({ width, height: 900 });
-    await page.waitForTimeout(100);
-    const dimensions = await page.evaluate(() => ({
+    const layout = await page.evaluate(() => ({
       viewport: document.documentElement.clientWidth,
-      document: document.documentElement.scrollWidth
+      document: document.documentElement.scrollWidth,
+      bodyPaddingLeft: getComputedStyle(document.body).paddingLeft,
+      menuDisplay: getComputedStyle(document.querySelector(".menu-toggle")).display,
+      navigationDisplay: getComputedStyle(document.querySelector("#main-navigation")).display,
+      centerColumns: getComputedStyle(document.querySelector(".dashboard-center-grid")).gridTemplateColumns
     }));
-    expect(
-      dimensions.document,
-      "Unexpected horizontal overflow at viewport width " + width
-    ).toBeLessThanOrEqual(dimensions.viewport + 1);
+    expect(layout.document, "Unexpected horizontal overflow at viewport width " + width)
+      .toBeLessThanOrEqual(layout.viewport + 1);
+    if (width <= 820) {
+      expect(layout.bodyPaddingLeft, "Mobile layout must not reserve desktop sidebar space at " + width).toBe("0px");
+      expect(layout.menuDisplay, "Mobile navigation button must be available at " + width).not.toBe("none");
+      expect(layout.navigationDisplay, "Navigation must stay collapsed until opened at " + width).toBe("none");
+      expect(layout.centerColumns.trim().split(/\s+/), "Mobile dashboard panels must stack at " + width).toHaveLength(1);
+    } else if (width <= 1100) {
+      expect(layout.bodyPaddingLeft, "Tablet layout must not reserve desktop sidebar space at " + width).toBe("0px");
+      expect(layout.menuDisplay, "Tablet touch navigation button must be available at " + width).not.toBe("none");
+      expect(layout.navigationDisplay, "Tablet navigation must stay collapsed until opened at " + width).toBe("none");
+      expect(layout.centerColumns.trim().split(/\s+/), "Tablet dashboard must use two balanced columns at " + width).toHaveLength(2);
+    } else {
+      expect(layout.bodyPaddingLeft, "Desktop layout must reserve the sidebar at " + width).toBe("246px");
+      expect(layout.menuDisplay, "Desktop must use the persistent navigation rail at " + width).toBe("none");
+      expect(layout.navigationDisplay, "Desktop navigation rail must be visible at " + width).not.toBe("none");
+      expect(layout.centerColumns.trim().split(/\s+/), "Desktop dashboard must use its three-column workspace at " + width).toHaveLength(3);
+    }
   }
 
-  const scannerLink = page.locator('a[href="#scanner"]').first();
+  const scannerLink = page.locator('#home a.btn.primary[href="#scanner"]');
+  await expect(scannerLink).toBeVisible();
   await scannerLink.focus();
-  await page.keyboard.press("Enter");
+  await expect(scannerLink).toBeFocused();
+  await scannerLink.press("Enter");
   await expect(page).toHaveURL(/#scanner$/);
 
   expect(pageErrors).toEqual([]);
 });
 
-test("Preview serves canonical metadata from the configured Production origin", async ({ request }) => {
+test("PR source build serves canonical metadata from the configured Production origin", async ({ request }) => {
   const expectedOrigin = "https://project-3jyda.vercel.app";
   const robots = await request.get(baseURL + "/robots.txt");
   const sitemap = await request.get(baseURL + "/sitemap.xml");
@@ -78,7 +112,7 @@ test("Preview serves canonical metadata from the configured Production origin", 
   expect(security.headers()["x-robots-tag"]).toContain("noindex");
 });
 
-test("Preview meets the critical WCAG accessibility checks", async ({ page }) => {
+test("PR source build meets the critical WCAG accessibility checks", async ({ page }) => {
   await page.addInitScript(() => {
     if (!window.supabase) {
       window.supabase = { createClient: () => ({ auth: {} }) };

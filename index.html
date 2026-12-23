@@ -30,7 +30,7 @@
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0" integrity="sha384-gnyZit14c5lnGcarmA166QQjjJXpucw25ogZXuwH3HxxY904zHkBqmxVpelsPorb" crossorigin="anonymous"></script>
 
   <link rel="stylesheet" href="/sentinel.css?v=20261220-pwa-csp-1">
-  <link rel="stylesheet" href="/sentinel-dashboard.css?v=20261222-electric-8">
+  <link rel="stylesheet" href="/sentinel-dashboard.css?v=20261223-global-command-center-12">
 
 </head>
 
@@ -84,6 +84,7 @@
       </div>
     </div>
     <a href="#home"><span class="nav-tool-icon" aria-hidden="true">⌂</span>Home</a>
+    <a href="#command-center"><span class="nav-tool-icon" aria-hidden="true">◉</span>Command Center</a>
     <a href="#features"><span class="nav-tool-icon" aria-hidden="true">▦</span>Platform</a>
     <a href="#scanner"><span class="nav-tool-icon" aria-hidden="true">⌁</span>Scanner</a>
     <a href="#agent-security"><span class="nav-tool-icon" aria-hidden="true">◈</span>AI Agent Security</a>
@@ -246,6 +247,34 @@
     <a class="workspace-scan-action" href="#scanner">＋ New Security Scan</a>
   </div>
 </div>
+<section id="command-center" class="command-center" aria-labelledby="commandCenterTitle">
+<header class="command-heading"><div><p class="command-eyebrow">SENTINEL AI · GLOBAL DEFENSE OPERATIONS</p><h1 id="commandCenterTitle">Cyber Defense <span>Command Center</span></h1><p>A unified view of trusted vulnerability intelligence and your monitored security workspace.</p></div><div id="commandCenterStatus" class="command-status" role="status" aria-live="polite"><i></i><span>Connecting to intelligence sources…</span></div></header>
+<div class="command-top-grid">
+<article class="command-panel command-map"><div class="command-panel-head"><div><small>GLOBAL THREAT LANDSCAPE</small><h2>Worldwide vulnerability intelligence</h2></div><b>CISA · KEV</b></div><div class="command-globe-wrap" role="img" aria-label="Illustrative global intelligence globe, not a live attack map"><div class="command-orbit"></div><svg viewBox="0 0 520 300" aria-hidden="true"><defs><radialGradient id="ccGlobe"><stop stop-color="#1b568c"/><stop offset="1" stop-color="#041326"/></radialGradient><clipPath id="ccClip"><circle cx="260" cy="150" r="112"/></clipPath></defs><circle cx="260" cy="150" r="116" fill="url(#ccGlobe)" stroke="#39bfff" stroke-width="1.5"/><g clip-path="url(#ccClip)" fill="none" stroke="#47baff" stroke-opacity=".4"><ellipse cx="260" cy="150" rx="48" ry="112"/><ellipse cx="260" cy="150" rx="86" ry="112"/><ellipse cx="260" cy="150" rx="112" ry="34"/><ellipse cx="260" cy="150" rx="112" ry="72"/><path d="M145 150h230M151 104h218M151 196h218M175 77l28 10 10 23-15 15 7 20-18 16-7 27 21 22M234 41l-12 26 13 18-7 20 17 18-8 23 15 21-7 24 20 19M290 40l-10 22 16 20-6 23 20 15-8 23 18 22-11 27"/></g><g fill="#67e2ff" stroke="#082344" stroke-width="3"><circle cx="218" cy="103" r="5"/><circle cx="296" cy="118" r="5"/><circle cx="272" cy="173" r="5"/><circle cx="331" cy="163" r="4"/></g></svg><div class="command-map-label"><i></i> GLOBAL INTELLIGENCE COVERAGE <small>Not live attack locations</small></div></div><footer>● Public vulnerability intelligence <span>Worldwide source coverage</span></footer></article>
+<article class="command-panel command-workspace"><div class="command-panel-head"><div><small>YOUR DEFENSIVE WORKSPACE</small><h2>Security operations</h2></div><b>WORKSPACE</b></div><div class="command-server"><div class="command-rack"><i></i><i></i><i></i><i></i></div><div><strong>Sentinel AI</strong><small>Cyber defense workspace</small><em>Interface available</em></div></div><div class="command-workspace-stats"><div><small>Cloud scans</small><strong id="commandScanCount">—</strong></div><div><small>Average score</small><strong id="commandAverageScore">—</strong></div><div><small>High / critical</small><strong id="commandHighRisk">—</strong></div><div><small>Monitored assets</small><strong id="commandMonitoredAssets">—</strong></div></div><a class="command-link" href="#monitoring">Open monitoring workspace →</a></article></div>
+<div class="command-metrics"><article><small>CISA KEV catalog</small><strong id="commandKevTotal">—</strong><span>Known exploited vulnerabilities</span></article><article><small>Recently added</small><strong id="commandKevRecent">—</strong><span>Last 30 days</span></article><article><small>Catalog release</small><strong id="commandKevRelease">—</strong><span>Official CISA date</span></article><article><small>Data refreshed</small><strong id="commandKevFreshness">—</strong><span id="commandKevFreshnessNote">Waiting for source response</span></article></div>
+<div class="command-bottom-grid"><article class="command-panel"><div class="command-panel-head"><div><small>CISA VULNERABILITY INTELLIGENCE</small><h2>Latest known exploited vulnerabilities</h2></div><a href="https://www.cisa.gov/known-exploited-vulnerabilities-catalog" target="_blank" rel="noopener noreferrer">CISA source ↗</a></div><p class="command-desc">Recent additions to the official CISA KEV catalog. These entries indicate known exploitation, not attacks against this platform.</p><div id="commandKevFeed" class="command-feed" aria-live="polite"><p>Waiting for trusted intelligence data…</p></div><footer>Source: CISA KEV · <span id="commandKevSourceTime">Timestamp pending</span></footer></article>
+<article class="command-panel"><div class="command-panel-head"><div><small>SECURITY POSTURE</small><h2>Monitoring & recent activity</h2></div><b>ACCOUNT DATA</b></div><div class="command-posture"><div><strong>Continuous monitoring</strong><small id="commandMonitoringSummary">Sign in to load monitored assets and alerts.</small><a href="#monitoring">→</a></div><div><strong>Security analytics</strong><small id="commandAnalyticsSummary">Private scan analytics appear here after account data loads.</small><a href="#analytics">→</a></div><div><strong>Recent scan activity</strong><small id="commandHistorySummary">Open scan history to review results.</small><a href="#history">→</a></div><div><strong>Security alerts</strong><small id="commandAlertsSummary">No security-change alerts currently loaded.</small><a href="#monitoring">→</a></div><div><strong>Monitoring activity</strong><small id="commandRunsSummary">No monitoring runs currently loaded.</small><a href="#monitoring">→</a></div></div><nav class="command-actions"><a href="#scanner">＋ Run security scan</a><a href="#intelligence">⌬ Look up a CVE</a><a href="#agent-security">◈ Assess AI agent</a></nav></article></div>
+<div class="command-integrity"><strong>DATA INTEGRITY</strong> Public intelligence is attributed to its source. Account metrics come from your Sentinel AI workspace. Unavailable data is shown as unavailable—not estimated.</div>
+<section class="zero-multiplier-preview" aria-labelledby="zeroMultiplierTitle">
+  <div class="zero-multiplier-heading">
+    <div>
+      <p class="zero-multiplier-eyebrow">INTERNAL OPTIMIZATION LAYER</p>
+      <h2 id="zeroMultiplierTitle">Zero <span>Multiplier</span></h2>
+      <p>One coordination principle that helps Sentinel AI’s existing workspaces operate more effectively — without rebuilding their capabilities.</p>
+    </div>
+    <span class="zero-multiplier-state">DESIGN PREVIEW · NOT ACTIVE</span>
+  </div>
+  <div class="zero-multiplier-grid">
+    <article><span class="zero-index">01</span><div><h3>Security Intelligence</h3><p>Use existing Scanner findings and Vulnerability Intelligence together.</p><small>EXISTING: SCANNER · INTELLIGENCE</small></div></article>
+    <article><span class="zero-index">02</span><div><h3>Performance Optimization</h3><p>Measure a real performance gap before recommending any improvement.</p><small>ASSESS FIRST · NO ASSUMPTIONS</small></div></article>
+    <article><span class="zero-index">03</span><div><h3>User Experience</h3><p>Use current UX feedback and Analytics to identify friction in existing journeys.</p><small>EXISTING: UX · ANALYTICS</small></div></article>
+    <article><span class="zero-index">04</span><div><h3>Business Intelligence</h3><p>Use Product Analytics to understand feature engagement and product activity.</p><small>EXISTING: PRODUCT ANALYTICS</small></div></article>
+    <article><span class="zero-index">05</span><div><h3>Continuous Improvement</h3><p>Find only genuine gaps between modules; improve the existing owner module first.</p><small>GAP-LED · NO DUPLICATION</small></div></article>
+  </div>
+  <div class="zero-multiplier-principle"><strong>CORE RULE</strong><span>Reuse what exists. Improve what is weak. Build something new only when a real gap is proven.</span></div>
+  <p class="zero-multiplier-safety">The engine remains internal. This preview does not activate automation, change account data, or modify Production. Any future change requires review, testing, and approval.</p>
+</section>
 <section id="dashboard-overview" aria-labelledby="dashboardOverviewTitle">
   <div class="dashboard-heading">
     <div><p class="dashboard-kicker">COMMAND CENTER</p><h2 id="dashboardOverviewTitle">Security Overview</h2><p>Monitor your defensive posture and move directly to the work that matters.</p></div>
@@ -922,6 +951,7 @@
 
 <script defer src="/api/scan?runtime_config=1"></script>
 <script defer src="/sentinel-app.js?v=20261222-electric-themes-1"></script>
+<script defer src="/sentinel-command-center.js?v=20261223-global-command-center-1"></script>
 <script defer src="/challenge-hub.js"></script>
 
 <script defer src="/pwa.js"></script>

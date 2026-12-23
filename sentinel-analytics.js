@@ -38,7 +38,7 @@
   window.va("beforeSend", (event) => isInternalTraffic() ? null : event);
 
   const FEATURE_IDS = new Set([
-    "home", "features", "agent-security", "scanner", "analytics", "history",
+    "home", "command-center", "features", "agent-security", "scanner", "analytics", "history",
     "monitoring", "intelligence", "research", "challenge-hub", "teams", "usage"
   ]);
   const IGNORED_ACTIONS = new Set([
