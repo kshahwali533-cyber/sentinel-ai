@@ -78,6 +78,7 @@ test("PR source build renders and remains usable at mobile, tablet, and desktop 
       expect(layout.centerColumns.trim().split(/\s+/), "Desktop dashboard must use its three-column workspace at " + width).toHaveLength(3);
     }
   }
+  }
 
   const scannerLink = page.locator('#home a.btn.primary[href="#scanner"]');
   await expect(scannerLink).toBeVisible();
