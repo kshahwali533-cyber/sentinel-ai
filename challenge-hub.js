@@ -191,8 +191,10 @@
         '<div class="challenge-card-head"><div><span class="challenge-type">' + escapeHTML(humanize(item.challenge_type)) + '</span>' +
         '<h3>' + escapeHTML(item.title) + '</h3></div><span class="challenge-result">' + escapeHTML(humanize(item.result_state)) + '</span></div>' +
         '<p>' + escapeHTML(item.description || "No description supplied.") + '</p>' +
-        '<div class="challenge-meta">Workflow: ' + escapeHTML(humanize(item.workflow_status)) +
-        ' · Source: ' + escapeHTML(humanize(item.source_status)) +
+        '<div class="challenge-meta"><strong>Record type:</strong> ' + escapeHTML(humanize(item.challenge_type)) +
+        ' · <strong>Program / source:</strong> ' + escapeHTML(item.source_name || "Not specified") +
+        ' · <strong>Workflow:</strong> ' + escapeHTML(humanize(item.workflow_status)) +
+        ' · <strong>Source status:</strong> ' + escapeHTML(humanize(item.source_status)) +
         ' · Last reviewed: ' + escapeHTML(item.source_checked_at ? new Date(item.source_checked_at).toLocaleString() : "Not reviewed") + '</div>' +
         (item.limitations ? '<p><strong>Limitations:</strong> ' + escapeHTML(item.limitations) + '</p>' : "") +
         (item.acceptance_criteria ? '<p><strong>Acceptance criteria:</strong> ' + escapeHTML(item.acceptance_criteria) + '</p>' : "") +
