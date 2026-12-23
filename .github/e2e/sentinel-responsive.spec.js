@@ -19,7 +19,7 @@ test("PR source build renders and remains usable at mobile, tablet, and desktop 
   await expect(page.locator("main")).toBeVisible();
   await expect(page.locator("#scanner")).toBeAttached();
   await expect(page.locator("#monitoring")).toBeAttached();
-  await expect(page.locator('link[href*="sentinel-dashboard.css"]')).toHaveAttribute("href", /command-center-9/);
+  await expect(page.locator('link[href*="sentinel-dashboard.css"]')).toHaveAttribute("href", /20261223-global-command-center-12/);
 
   // Exercise the real mobile hamburger, keyboard dismissal, and Appearance control.
   await page.setViewportSize({ width: 390, height: 844 });
