@@ -103,7 +103,7 @@
     }
 
     try {
-      const sessionResult = await window.supabaseClient?.auth?.getSession();
+      const sessionResult = await supabaseClient.auth.getSession();
       const token = sessionResult?.data?.session?.access_token;
       if (!token) {
         setStatus("Sign in to load the intelligence feed");
