@@ -26,3 +26,15 @@ test("dashboard account-specific status is cleared on sign-out and guest state",
   assert.match(app, /window\.renderDashboardSecurityStatus\(null\);[\s\S]{0,180}trackSentinelEvent\("logout_success"\)/);
   assert.match(app, /} else \{[\s\S]{0,180}window\.renderDashboardSecurityStatus\(null\);[\s\S]{0,180}authStatus\.className = "notice"/);
 });
+
+
+test("PWA cache is invalidated when dashboard status scripts change", () => {
+  const html = fs.readFileSync("index.html", "utf8");
+  const worker = fs.readFileSync("sw.js", "utf8");
+  const appScript = html.match(/<script defer src="(\\/sentinel-app\\.js\\?v=[^"]+)"/)?.[1];
+  const cachedAppScript = worker.match(/"([^"]*\\/sentinel-app\\.js\\?v=[^"]+)"/)?.[1];
+  assert.ok(appScript, "index.html must version the app script");
+  assert.equal(cachedAppScript, appScript, "service worker must cache the exact version served by index.html");
+  assert.match(worker, /sentinel-ai-shell-v8-status-fix/);
+  assert.match(html, /sentinel-dashboard\\.js\\?v=20261224-status-fix-1/);
+});
