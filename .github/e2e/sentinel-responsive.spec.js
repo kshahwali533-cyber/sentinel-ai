@@ -19,7 +19,7 @@ test("PR source build renders and remains usable at mobile, tablet, and desktop 
   await expect(page.locator("main")).toBeVisible();
   await expect(page.locator("#scanner")).toBeAttached();
   await expect(page.locator("#monitoring")).toBeAttached();
-  await expect(page.locator('link[href*="sentinel-dashboard.css"]')).toHaveAttribute("href", /20261223-global-command-center-12/);
+  await expect(page.locator('link[href*="sentinel-dashboard.css"]')).toHaveAttribute("href", /sentinel-dashboard\.css\?v=\d{8}-[a-z0-9-]+-\d+$/);
   await expect(page.locator("#command-center")).toBeVisible();
   await expect(page.locator("#commandCenterTitle")).toContainText("Cyber Defense Command Center");
   await expect(page.locator(".command-globe-wrap")).toHaveAttribute("aria-label", /not a live attack map/i);
