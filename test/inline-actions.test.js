@@ -76,7 +76,7 @@ test("all application scripts and styles are external", () => {
   assert.equal([...html.matchAll(/<style\b/gi)].length, 0);
   assert.equal([...html.matchAll(/\sstyle\s*=/gi)].length, 0);
   assert.match(html, /href="\/sentinel\.css(?:\?[^"]*)?"/);
-  assert.ok(html.includes('src="/sentinel-app.js?v=20261222-electric-themes-1"'));
+  assert.ok(html.includes('src="/sentinel-app.js?v=20261224-status-fix-1"'));
   assert.match(html, /src="\/sentinel-analytics\.js"/);
   assert.doesNotMatch(cspPolicy(), /'unsafe-inline'/);
   assert.doesNotMatch(app, /\.style\.display\s*=/);
@@ -111,8 +111,8 @@ test("mobile navigation is independent from the main app and Supabase startup", 
   assert.match(actions, /Navigation must not depend on sentinel-app\.js or the Supabase SDK/);
   assert.doesNotMatch(app.slice(app.indexOf("PAGE LOAD")), /window\.toggleNavigation/);
   assert.ok(html.includes('/sentinel-actions.js?v=20261218-menu-cache-2'));
-  assert.ok(html.includes('/sentinel-app.js?v=20261222-electric-themes-1'));
-  assert.match(fs.readFileSync("sw.js", "utf8"), /sentinel-ai-shell-v7-electric-dashboard/);
+  assert.ok(html.includes('/sentinel-app.js?v=20261224-status-fix-1'));
+  assert.match(fs.readFileSync("sw.js", "utf8"), /sentinel-ai-shell-v8-status-fix/);
 });
 
 
@@ -128,5 +128,5 @@ test("light theme covers Challenge Hub and every workspace after it", () => {
       "Missing light-theme coverage for " + selector);
   }
   assert.match(html, /sentinel\.css\?v=20261220-pwa-csp-1/);
-  assert.match(fs.readFileSync("sw.js", "utf8"), /sentinel-ai-shell-v7-electric-dashboard/);
+  assert.match(fs.readFileSync("sw.js", "utf8"), /sentinel-ai-shell-v8-status-fix/);
 });
