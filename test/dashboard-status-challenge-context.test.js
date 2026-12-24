@@ -43,3 +43,13 @@ test("PWA cache is invalidated when dashboard status scripts change", () => {
 test("Challenge Hub preserves the CTF acronym in visible type labels", () => {
   assert.match(challenge, /label\.toLowerCase\(\) === "ctf" \? "CTF" : label/);
 });
+
+
+test("public entry point declares a canonical URL and share metadata", () => {
+  const html = fs.readFileSync("index.html", "utf8");
+  assert.match(html, /rel="canonical" href="https:\/\/project-3jyda\.vercel\.app\//);
+  assert.match(html, /property="og:url" content="https:\/\/project-3jyda\.vercel\.app\//);
+  assert.match(html, /name="twitter:card" content="summary"/);
+  const sitemap = fs.readFileSync("sitemap.xml", "utf8");
+  assert.match(sitemap, /<lastmod>2026-12-25<\/lastmod>/);
+});
