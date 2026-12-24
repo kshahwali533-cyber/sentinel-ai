@@ -38,3 +38,8 @@ test("PWA cache is invalidated when dashboard status scripts change", () => {
   assert.ok(html.includes('src="' + dashboardScript + '"'), "index.html must bust the dashboard script URL");
   assert.ok(worker.includes("sentinel-ai-shell-v8-status-fix"));
 });
+
+
+test("Challenge Hub preserves the CTF acronym in visible type labels", () => {
+  assert.match(challenge, /label\.toLowerCase\(\) === "ctf" \? "CTF" : label/);
+});
