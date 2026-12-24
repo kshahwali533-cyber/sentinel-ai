@@ -57,7 +57,7 @@ test("PR source build renders and remains usable at mobile, tablet, and desktop 
   await expect(page.locator("#monitoring")).toBeAttached();
 
   // Cover both sides of the 1100px touch-first breakpoint, including awkward tablet/WebView widths.
-  for (const width of [360, 390, 768, 820, 821, 980, 1024, 1100, 1101, 1280, 1920]) {
+  for (const width of [360, 390, 520, 760, 761, 768, 820, 821, 980, 1024, 1100, 1101, 1280, 1920]) {
     await page.setViewportSize({ width, height: 900 });
     const layout = await page.evaluate(() => ({
       viewport: document.documentElement.clientWidth,
@@ -65,11 +65,11 @@ test("PR source build renders and remains usable at mobile, tablet, and desktop 
       bodyPaddingLeft: getComputedStyle(document.body).paddingLeft,
       menuDisplay: getComputedStyle(document.querySelector(".menu-toggle")).display,
       navigationDisplay: getComputedStyle(document.querySelector("#main-navigation")).display,
-      centerColumns: getComputedStyle(document.querySelector(".dashboard-center-grid")).gridTemplateColumns
+      centerColumns: getComputedStyle(document.querySelector(".dashboard-panels")).gridTemplateColumns
     }));
     expect(layout.document, "Unexpected horizontal overflow at viewport width " + width)
       .toBeLessThanOrEqual(layout.viewport + 1);
-    if (width <= 820) {
+    if (width <= 760) {
       expect(layout.bodyPaddingLeft, "Mobile layout must not reserve desktop sidebar space at " + width).toBe("0px");
       expect(layout.menuDisplay, "Mobile navigation button must be available at " + width).not.toBe("none");
       expect(layout.navigationDisplay, "Navigation must stay collapsed until opened at " + width).toBe("none");
