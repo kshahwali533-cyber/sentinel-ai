@@ -52,8 +52,9 @@
     if (main.dataset.electricDashboardReady === "true") return;
     main.dataset.electricDashboardReady = "true";
 
-    topbar.after(commandCenter);
-    commandCenter.after(hero);
+    // Keep the public-facing hero first; runtime composition must not push it below the command center.
+    topbar.after(hero);
+    hero.after(commandCenter);
     const center = document.createElement("div");
     center.className = "dashboard-center-grid";
     center.setAttribute("aria-label", "Primary security tools");
