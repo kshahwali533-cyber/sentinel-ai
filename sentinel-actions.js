@@ -28,10 +28,23 @@
     const mainNavigation = document.getElementById("main-navigation");
     if (!menuButton || !mainNavigation || mainNavigation.dataset.navigationInitialized === "true") return;
     mainNavigation.dataset.navigationInitialized = "true";
+    function syncActiveNavigationLink() {
+      const currentHash = window.location.hash || "#home";
+      mainNavigation.querySelectorAll('a[href^="#"]').forEach((link) => {
+        if (link.getAttribute("href") === currentHash) {
+          link.setAttribute("aria-current", "page");
+        } else {
+          link.removeAttribute("aria-current");
+        }
+      });
+    }
+    syncActiveNavigationLink();
+    window.addEventListener("hashchange", syncActiveNavigationLink);
     mainNavigation.addEventListener("click", (event) => {
       const link = event.target instanceof Element ? event.target.closest("a") : null;
       if (!link) return;
       setNavigationOpen(false);
+      window.setTimeout(syncActiveNavigationLink, 0);
       if (link.dataset.authIntent === "login" || link.dataset.authIntent === "signup") {
         const action = link.dataset.authIntent === "signup" ? "sign-up-user" : "sign-in-user";
         window.setTimeout(() => document.querySelector(`[data-action="${action}"]`)?.focus(), 0);

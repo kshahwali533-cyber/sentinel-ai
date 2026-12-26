@@ -36,7 +36,7 @@ test("PWA cache is invalidated when dashboard status scripts change", () => {
   assert.ok(html.includes('src="' + appScript + '"'), "index.html must version the app script");
   assert.ok(worker.includes('"' + appScript + '"'), "service worker must cache the exact app script URL served by index.html");
   assert.ok(html.includes('src="' + dashboardScript + '"'), "index.html must bust the dashboard script URL");
-  assert.ok(worker.includes("sentinel-ai-shell-v10-workspace-clarity"));
+  assert.ok(worker.includes("sentinel-ai-shell-v12-active-navigation"));
   assert.ok(worker.includes("\"" + dashboardScript + "\""), "service worker must precache the exact dashboard script URL");
 });
 
@@ -59,6 +59,7 @@ test("public entry point declares a canonical URL and share metadata", () => {
 test("Zero Multiplier remains an internal principle and is not rendered on the public homepage", () => {
   const html = fs.readFileSync("index.html", "utf8");
   assert.doesNotMatch(html, /zero-multiplier-preview|zeroMultiplierTitle|INTERNAL OPTIMIZATION LAYER/);
+  assert.doesNotMatch(fs.readFileSync("sentinel-dashboard.css", "utf8"), /zero-multiplier-preview|zero-multiplier-grid/);
   assert.match(fs.readFileSync("docs/ZERO-MULTIPLIER-INTERNAL.md", "utf8"), /Reuse what exists\. Improve what is weak/);
 });
 
