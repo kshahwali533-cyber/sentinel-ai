@@ -135,3 +135,11 @@ test("owner activity dashboard renders escaped feature action summaries", () => 
   assert.ok(app.includes("escapeHTML(item.action)"));
   assert.ok(app.includes("escapeHTML(item.feature)"));
 });
+
+
+test("platform activity labels distinguish scan events from saved cloud scan records", () => {
+  const app = readFileSync(new URL("../sentinel-app.js", import.meta.url), "utf8");
+  assert.match(app, /Scan completion events · all time/);
+  assert.match(app, /Scan completion events count recorded scan activity/);
+  assert.match(app, /Saved cloud scan records count scan results retained in account history/);
+});
