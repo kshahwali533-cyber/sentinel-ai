@@ -70,8 +70,8 @@ export default async function handler(req, res) {
     if (!["owner", "admin"].includes(membership.role)) {
       return reply(res, 403, { error: "Only workspace owners and admins can manage shared assets." });
     }
-    if (!assetSharingEnabled) return reply(res, 403, { error: "Asset sharing is disabled by the workspace owner." });
     if (body.action === "share") {
+      if (!assetSharingEnabled) return reply(res, 403, { error: "Asset sharing is disabled by the workspace owner." });
       const siteId = typeof body.monitoringSiteId === "string" ? body.monitoringSiteId : "";
       if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(siteId)) {
         return reply(res, 400, { error: "A valid verified monitoring site is required." });
@@ -84,16 +84,22 @@ export default async function handler(req, res) {
       if (!isVerifiedMemberAsset(site, [user.id])) {
         return reply(res, 403, { error: "You can only share your own verified monitoring assets. Ask the asset owner to share it from their account." });
       }
-      const { data, error } = await admin.from("organization_assets")
-        .insert({ organization_id: orgId, monitoring_site_id: site.id, added_by: user.id })
-        .select("id,monitoring_site_id,created_at").single();
-      if (error?.code === "23505") return reply(res, 409, { error: "This asset is already shared with the workspace." });
-      if (error) throw error;
-      const { error: auditError } = await admin.from("organization_audit_events").insert({
-        organization_id: orgId, actor_user_id: user.id, target_user_id: site.user_id,
-        event_type: "asset.shared", details: { hostname: site.hostname }
+      // The database function writes the asset and its audit event in one transaction.
+      // If audit persistence fails, PostgreSQL rolls back the asset share as well.
+      const { data, error } = await admin.rpc("share_organization_asset", {
+        p_organization_id: orgId,
+        p_monitoring_site_id: site.id,
+        p_actor_user_id: user.id
       });
-      if (auditError) console.error("Team asset audit event failed:", auditError);
+      if (error?.code === "23505") return reply(res, 409, { error: "This asset is already shared with the workspace." });
+      if (error?.code === "42501") return reply(res, 403, { error: "Only workspace owners and admins can manage shared assets." });
+      if (error?.message?.includes("WORKSPACE_ASSET_SHARING_DISABLED")) {
+        return reply(res, 403, { error: "Asset sharing is disabled by the workspace owner." });
+      }
+      if (error?.message?.includes("VERIFIED_MEMBER_ASSET_REQUIRED")) {
+        return reply(res, 403, { error: "Only your own verified monitoring assets can be shared." });
+      }
+      if (error) throw error;
       return reply(res, 201, { asset: data });
     }
 
@@ -102,13 +108,18 @@ export default async function handler(req, res) {
       if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(assetId)) {
         return reply(res, 400, { error: "A valid shared asset ID is required." });
       }
-      const { data, error } = await admin.from("organization_assets").delete()
-        .eq("id", assetId).eq("organization_id", orgId).select("id").maybeSingle();
-      if (error) throw error;
-      if (!data) return reply(res, 404, { error: "Shared asset not found." });
-      await admin.from("organization_audit_events").insert({
-        organization_id: orgId, actor_user_id: user.id, event_type: "asset.removed"
+      // Deletion and its audit event are atomic; an audit failure rolls back deletion.
+      const { data: removed, error } = await admin.rpc("remove_organization_asset", {
+        p_organization_id: orgId,
+        p_asset_id: assetId,
+        p_actor_user_id: user.id
       });
+      if (error?.code === "42501") return reply(res, 403, { error: "Only workspace owners and admins can manage shared assets." });
+      if (error?.message?.includes("WORKSPACE_ASSET_SHARING_DISABLED")) {
+        return reply(res, 403, { error: "Asset sharing is disabled by the workspace owner." });
+      }
+      if (error) throw error;
+      if (removed !== true) return reply(res, 404, { error: "Shared asset not found." });
       return reply(res, 200, { removed: true });
     }
     return reply(res, 400, { error: "Unsupported asset action." });
