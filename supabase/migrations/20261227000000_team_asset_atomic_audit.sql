@@ -7,7 +7,7 @@ create or replace function public.share_organization_asset(
   p_monitoring_site_id uuid,
   p_actor_user_id uuid
 )
-returns public.organization_assets
+returns jsonb
 language plpgsql
 security definer
 set search_path = pg_catalog
@@ -62,7 +62,11 @@ begin
     'asset.shared', pg_catalog.jsonb_build_object('hostname', v_site.hostname)
   );
 
-  return v_asset;
+  return pg_catalog.jsonb_build_object(
+    'id', v_asset.id,
+    'monitoring_site_id', v_asset.monitoring_site_id,
+    'created_at', v_asset.created_at
+  );
 end;
 $function$;
 
