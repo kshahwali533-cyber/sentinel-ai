@@ -59,9 +59,13 @@ test("PR source build renders and remains usable at mobile, tablet, and desktop 
   await expect(page).toHaveURL(/#analytics$/);
   await expect(navigation.locator('a[href="#analytics"]')).toHaveAttribute("aria-current", "page");
   await expect(navigation.locator('a[href="#home"]')).not.toHaveAttribute("aria-current");
-  // The Preview Safe Mode banner can cover the fixed hamburger after anchor scrolling;
-  // reopen through the same navigation controller so the geometry checks remain deterministic.
-  await page.evaluate(() => window.toggleNavigation());
+  // Return to the top-level Home section before continuing fixed-header interaction checks.
+  await page.evaluate(() => {
+    window.location.hash = "#home";
+    window.scrollTo(0, 0);
+  });
+  await expect(navigation.locator('a[href="#home"]')).toHaveAttribute("aria-current", "page");
+  await menuButton.click();
   await expect(navigation).toBeVisible();
   const menuBounds = await navigation.boundingBox();
   expect(menuBounds, "Mobile navigation must occupy the full viewport").not.toBeNull();
@@ -85,7 +89,7 @@ test("PR source build renders and remains usable at mobile, tablet, and desktop 
   // Crossing the tablet breakpoint may intentionally close the mobile drawer;
   // reopen it at the new width before measuring the tablet overlay.
   if ((await menuButton.getAttribute("aria-expanded")) !== "true") {
-    await page.evaluate(() => window.toggleNavigation());
+    await menuButton.click();
   }
   await expect(menuButton).toHaveAttribute("aria-expanded", "true");
   await expect(navigation).toBeVisible();
