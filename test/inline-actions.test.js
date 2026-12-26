@@ -138,4 +138,5 @@ test("sidebar highlights the current section instead of permanently highlighting
   assert.match(actions, /setAttribute\("aria-current", "page"\)/);
   assert.doesNotMatch(dashboardStyles, /#main-navigation > a:first-of-type/);
   assert.match(dashboardStyles, /#main-navigation > a\[aria-current="page"\]/);
+  assert.doesNotMatch(dashboardStyles, /a\[aria-current="page"\],\s*#main-navigation > a\[aria-current="page"\]/);
 });
