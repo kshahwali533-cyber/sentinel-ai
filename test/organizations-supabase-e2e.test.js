@@ -51,6 +51,7 @@ test("isolated Supabase enforces workspace membership, invitations, roles, polic
   const invited = await createTestUser("invited");
   const outsider = await createTestUser("outsider");
   let organizationId = null;
+  let monitoringSiteId = null;
 
   try {
     const { default: organizationsHandler } = await import("../api/organizations.js");
@@ -147,6 +148,46 @@ test("isolated Supabase enforces workspace membership, invitations, roles, polic
     assert.ok(adminDashboardAfterPromotion.payload.organizations[0].audit_events.length > 0,
       "admins must retain audit access through the server-authorized workspace API");
 
+    // Exercise shared-asset writes through the transactional API/database path.
+    const hostname = "sentinel-team-e2e-" + randomUUID() + ".example.test";
+    const monitoredSite = await admin.from("monitoring_sites").insert({
+      user_id: owner.user.id,
+      url: "https://" + hostname,
+      hostname,
+      verification_token: randomUUID().replace(/-/g, "") + randomUUID().replace(/-/g, ""),
+      verified_at: new Date().toISOString(),
+      status: "active",
+      next_scan_at: new Date(Date.now() + 60 * 60 * 1000).toISOString()
+    }).select("id").single();
+    assert.ifError(monitoredSite.error);
+    monitoringSiteId = monitoredSite.data.id;
+
+    const shared = await invoke(assetsHandler, "POST", owner.token, {
+      action: "share", organizationId, monitoringSiteId
+    });
+    assert.equal(shared.statusCode, 201);
+    assert.equal(shared.payload.asset.monitoring_site_id, monitoringSiteId);
+    assert.ok(shared.payload.asset.id);
+
+    const visibleSharedAssets = await invoke(assetsHandler, "GET", invited.token, {}, { organizationId });
+    assert.equal(visibleSharedAssets.statusCode, 200);
+    assert.equal(visibleSharedAssets.payload.assets.length, 1);
+    assert.equal(visibleSharedAssets.payload.assets[0].monitoring_site.id, monitoringSiteId);
+
+    const removedSharedAsset = await invoke(assetsHandler, "POST", owner.token, {
+      action: "remove", organizationId, assetId: shared.payload.asset.id
+    });
+    assert.equal(removedSharedAsset.statusCode, 200);
+    assert.equal(removedSharedAsset.payload.removed, true);
+
+    const assetAudit = await admin.from("organization_audit_events")
+      .select("event_type,details").eq("organization_id", organizationId)
+      .in("event_type", ["asset.shared", "asset.removed"]);
+    assert.ifError(assetAudit.error);
+    assert.deepEqual(new Set(assetAudit.data.map((event) => event.event_type)),
+      new Set(["asset.shared", "asset.removed"]));
+    assert.equal(assetAudit.data.find((event) => event.event_type === "asset.shared").details.hostname, hostname);
+
     const ownerPolicyChange = await invoke(adminHandler, "POST", owner.token, {
       action: "update_policy", organizationId,
       allow_member_invites: false, allow_asset_sharing: false, audit_export_enabled: false
@@ -196,6 +237,7 @@ test("isolated Supabase enforces workspace membership, invitations, roles, polic
     assert.equal(removedMemberDashboard.payload.organizations.length, 0);
   } finally {
     if (organizationId) await admin.from("organizations").delete().eq("id", organizationId);
+    if (monitoringSiteId) await admin.from("monitoring_sites").delete().eq("id", monitoringSiteId);
     await admin.auth.admin.deleteUser(owner.user.id);
     await admin.auth.admin.deleteUser(invited.user.id);
     await admin.auth.admin.deleteUser(outsider.user.id);
