@@ -36,7 +36,7 @@ test("PWA cache is invalidated when dashboard status scripts change", () => {
   assert.ok(html.includes('src="' + appScript + '"'), "index.html must version the app script");
   assert.ok(worker.includes('"' + appScript + '"'), "service worker must cache the exact app script URL served by index.html");
   assert.ok(html.includes('src="' + dashboardScript + '"'), "index.html must bust the dashboard script URL");
-  assert.ok(worker.includes("sentinel-ai-shell-v9-hero-order"));
+  assert.ok(worker.includes("sentinel-ai-shell-v10-workspace-clarity"));
   assert.ok(worker.includes("\"" + dashboardScript + "\""), "service worker must precache the exact dashboard script URL");
 });
 
