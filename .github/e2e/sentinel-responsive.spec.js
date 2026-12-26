@@ -34,6 +34,21 @@ test("PR source build renders and remains usable at mobile, tablet, and desktop 
   const menuButton = page.locator(".menu-toggle");
   const navigation = page.locator("#main-navigation");
   await expect(menuButton).toBeVisible();
+  const hamburgerStrokes = await menuButton.locator("> span").evaluateAll((nodes) =>
+    nodes.map((node) => {
+      const style = getComputedStyle(node);
+      return { display: style.display, visibility: style.visibility, opacity: Number(style.opacity), height: parseFloat(style.height), width: parseFloat(style.width), background: style.backgroundColor };
+    })
+  );
+  expect(hamburgerStrokes, "Mobile menu must render three visible hamburger strokes").toHaveLength(3);
+  for (const stroke of hamburgerStrokes) {
+    expect(stroke.display).not.toBe("none");
+    expect(stroke.visibility).toBe("visible");
+    expect(stroke.opacity).toBeGreaterThan(0);
+    expect(stroke.height).toBeGreaterThanOrEqual(2);
+    expect(stroke.width).toBeGreaterThanOrEqual(18);
+    expect(stroke.background).not.toBe("rgba(0, 0, 0, 0)");
+  }
   await expect(menuButton).toHaveAttribute("aria-expanded", "false");
   await menuButton.click();
   await expect(menuButton).toHaveAttribute("aria-expanded", "true");
