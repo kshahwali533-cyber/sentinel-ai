@@ -39,7 +39,7 @@ test("install promotion appears automatically when the browser signals eligibili
   assert.match(css, /prefers-reduced-motion/);
   assert.match(html, /sentinel\.css\?v=20261220-pwa-csp-1/);
   assert.match(worker, /sentinel\.css\?v=20261220-pwa-csp-1/);
-  assert.match(worker, /sentinel-ai-shell-v9-hero-order/);
+  assert.match(worker, /sentinel-ai-shell-v10-workspace-clarity/);
   assert.match(worker, /\/public\/pwa-icon\.svg/);
   assert.match(worker, /\/public\/pwa-icon-maskable\.svg/);
   assert.match(install, /Install Sentinel AI/);
