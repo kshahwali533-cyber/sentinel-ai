@@ -218,10 +218,11 @@ test("the real dashboard renderer displays saved alerts and safely escapes untru
     rendererSource + "\nreturn renderMonitoringDashboard;"
   )(document, escapeHTML, monitoringDate);
   renderMonitoringDashboard({
-    sites: [],
-    runs: [],
+    sites: [{ id: "site-1", hostname: "owned.example", status: "active", verified_at: "2026-11-20T00:00:00.000Z" }],
+    runs: [{ id: "run-later", site_id: "site-1", status: "succeeded", score: 100, risk_level: "Low", started_at: "2026-11-26T12:15:00.000Z" }],
     alerts: [{
       id: "alert-1",
+      site_id: "site-1",
       title: "Website security posture changed",
       severity: "medium",
       message: "<script>alert(1)</script> risk increased",
@@ -232,6 +233,8 @@ test("the real dashboard renderer displays saved alerts and safely escapes untru
 
   assert.match(nodes.monitorAlerts.innerHTML, /Website security posture changed/);
   assert.match(nodes.monitorAlerts.innerHTML, /medium/);
+  assert.match(nodes.monitorAlerts.innerHTML, /Historical alert/);
+  assert.match(nodes.monitorAlerts.innerHTML, /100\/100 · Low/);
   assert.match(nodes.monitorAlerts.innerHTML, /data-action="mark-monitoring-alert-read"/);
   assert.match(nodes.monitorAlerts.innerHTML, /&lt;script&gt;/);
   assert.doesNotMatch(nodes.monitorAlerts.innerHTML, /<script>/i);

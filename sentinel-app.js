@@ -3808,14 +3808,29 @@ function renderMonitoringDashboard(data) {
 
   if (alertsNode) {
     const alerts = Array.isArray(data.alerts) ? data.alerts : [];
-    alertsNode.innerHTML = alerts.length ? alerts.map(alert => `
+    const runs = Array.isArray(data.runs) ? data.runs : [];
+    const laterSuccessfulRun = (alert) => runs
+      .filter(run => run.site_id === alert.site_id && run.status === "succeeded")
+      .filter(run => {
+        const runAt = Date.parse(run.started_at || run.finished_at || "");
+        const alertAt = Date.parse(alert.created_at || "");
+        return Number.isFinite(runAt) && Number.isFinite(alertAt) && runAt > alertAt;
+      })
+      .sort((a, b) => Date.parse(b.started_at || b.finished_at) - Date.parse(a.started_at || a.finished_at))[0];
+    alertsNode.innerHTML = alerts.length ? alerts.map(alert => {
+      const laterRun = laterSuccessfulRun(alert);
+      const laterRunNote = laterRun
+        ? `<div class="monitoring-meta">Historical alert · a later successful scan reports ${laterRun.score == null ? "no score" : escapeHTML(laterRun.score + "/100 · " + (laterRun.risk_level || "Unknown"))} on ${escapeHTML(monitoringDate(laterRun.started_at || laterRun.finished_at))}. The alert remains in your audit history.</div>`
+        : '<div class="monitoring-meta">Historical event · no later successful scan is available to confirm a newer status.</div>';
+      return `
       <div class="monitoring-alert">
         <h4>${escapeHTML(alert.title)}</h4>
         <div class="monitoring-meta">${escapeHTML(alert.severity)} · ${escapeHTML(monitoringDate(alert.created_at))} · ${alert.is_read ? "Read" : "Unread"}</div>
         <p>${escapeHTML(alert.message)}</p>
+        ${laterRunNote}
         ${alert.is_read ? "" : `<button class="secondary-button" type="button" data-action="mark-monitoring-alert-read" data-alert-id="${escapeHTML(alert.id)}">Mark as read</button>`}
-      </div>
-    `).join("") : '<div class="empty-history">No security-change alerts yet. A first scan creates the baseline.</div>';
+      </div>`;
+    }).join("") : '<div class="empty-history">No security-change alerts yet. A first scan creates the baseline.</div>';
   }
 
   if (runsNode) {
@@ -3847,7 +3862,7 @@ async function loadMonitoringDashboard() {
       status.textContent = "No monitored websites yet. Add and verify a domain; scheduled security checks run every 15 minutes.";
     } else if (!verifiedSites.length) {
       status.className = "notice";
-      status.textContent = "Complete DNS ownership verification. Scheduled security checks begin after verification.";
+      status.textContent = "Complete one of the available ownership verification methods. Scheduled security checks begin after verification.";
     } else {
       status.className = "notice";
       status.textContent = verifiedSites.length + " verified website(s) are scheduled for automatic checks every 15 minutes; completed runs will appear below.";
@@ -4050,7 +4065,7 @@ async function loadPlatformActivity() {
       ["Active accounts · 30 days", activity.active_accounts_last_30_days],
       ["New accounts · 30 days", activity.signups_last_30_days],
       ["Accounts with recorded use", activity.accounts_with_recorded_usage],
-      ["Security scans · all time", totals.scans],
+      ["Scan completion events · all time", totals.scans],
       ["AI Mentor sessions · all time", totals.mentor_sessions],
       ["Reports · all time", totals.reports],
       ["Saved cloud scan records", activity.saved_scan_records],
@@ -4095,7 +4110,7 @@ async function loadPlatformActivity() {
     summary.innerHTML = '<div class="analytics-grid">' + cards.map(([label, value]) =>
       '<div class="analytics-card"><span>' + escapeHTML(label) +
       '</span><strong>' + escapeHTML(value ?? 0) + '</strong></div>'
-    ).join("") + '</div>' +
+    ).join("") + '</div><p class="research-meta">Scan completion events count recorded scan activity. Saved cloud scan records count scan results retained in account history; these are different measures and are not expected to match.</p>' +
       '<div class="analytics-panel"><h3>Last 30 days</h3><p>Scans: ' +
       escapeHTML(recent.scans ?? 0) + ' · AI Mentor: ' +
       escapeHTML(recent.mentor_sessions ?? 0) + ' · Reports: ' +
