@@ -59,6 +59,17 @@ test("PR source build renders and remains usable at mobile, tablet, and desktop 
   expect(menuBounds.y).toBe(0);
   expect(Math.abs(menuBounds.width - 390)).toBeLessThanOrEqual(1);
   expect(Math.abs(menuBounds.height - 844)).toBeLessThanOrEqual(1);
+
+  // Also verify a short landscape mobile viewport; the menu must not collapse
+  // into the legacy header dropdown at narrow heights.
+  await page.setViewportSize({ width: 800, height: 360 });
+  const landscapeBounds = await navigation.boundingBox();
+  expect(landscapeBounds, "Mobile navigation must fill a short landscape viewport").not.toBeNull();
+  expect(landscapeBounds.x).toBe(0);
+  expect(landscapeBounds.y).toBe(0);
+  expect(Math.abs(landscapeBounds.width - 800)).toBeLessThanOrEqual(1);
+  expect(Math.abs(landscapeBounds.height - 360)).toBeLessThanOrEqual(1);
+  await page.setViewportSize({ width: 390, height: 844 });
   const navStyles = await navigation.evaluate((element) => ({
     fontSize: getComputedStyle(element.querySelector(":scope > a")).fontSize,
     fontWeight: getComputedStyle(element.querySelector(":scope > a")).fontWeight,

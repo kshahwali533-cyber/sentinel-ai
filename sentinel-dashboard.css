@@ -1822,6 +1822,8 @@ body[data-theme="light"][data-electric-theme] .secondary-button::after {
   .site-header .logo-word { display: inline !important; }
   .site-header .logo-word strong { color: #35c8ff !important; }
   .menu-toggle {
+    position: relative !important;
+    z-index: 1002 !important;
     display: flex !important;
     flex: 0 0 44px !important;
     width: 44px !important;
@@ -1840,21 +1842,26 @@ body[data-theme="light"][data-electric-theme] .secondary-button::after {
   .menu-toggle span { width: 100% !important; height: 2px !important; border-radius: 3px; background: #fff !important; }
   #main-navigation {
     position: fixed !important;
-    inset: 68px 10px auto 10px !important;
-    z-index: 999 !important;
+    inset: 0 !important;
+    z-index: 1001 !important;
     display: none !important;
-    width: auto !important;
-    max-height: calc(100dvh - 82px) !important;
+    width: 100vw !important;
+    height: 100vh !important;
+    height: 100dvh !important;
+    min-height: 100vh !important;
+    min-height: 100dvh !important;
+    max-height: none !important;
+    box-sizing: border-box !important;
     overflow-y: auto !important;
     overscroll-behavior: contain;
-    padding: 12px !important;
+    padding: max(76px, calc(env(safe-area-inset-top) + 68px)) 18px max(24px, env(safe-area-inset-bottom)) !important;
     flex-direction: column !important;
     align-items: stretch !important;
     gap: 5px !important;
     border: 1px solid rgba(54, 151, 255, .34) !important;
-    border-radius: 16px !important;
+    border-radius: 0 !important;
     background: rgba(4, 18, 39, .985) !important;
-    box-shadow: 0 22px 55px rgba(0, 0, 0, .55) !important;
+    box-shadow: none !important;
     backdrop-filter: blur(18px);
   }
   #main-navigation.is-open { display: flex !important; }
