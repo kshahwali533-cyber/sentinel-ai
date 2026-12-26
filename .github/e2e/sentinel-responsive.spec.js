@@ -59,6 +59,14 @@ test("PR source build renders and remains usable at mobile, tablet, and desktop 
   expect(menuBounds.y).toBe(0);
   expect(Math.abs(menuBounds.width - 390)).toBeLessThanOrEqual(1);
   expect(Math.abs(menuBounds.height - 844)).toBeLessThanOrEqual(1);
+  const navStyles = await navigation.evaluate((element) => ({
+    fontSize: getComputedStyle(element.querySelector("a")).fontSize,
+    fontWeight: getComputedStyle(element.querySelector("a")).fontWeight,
+    headerBackdrop: getComputedStyle(element.parentElement).backdropFilter,
+  }));
+  expect(navStyles.fontSize).toBe("16px");
+  expect(Number(navStyles.fontWeight)).toBeGreaterThanOrEqual(700);
+  expect(navStyles.headerBackdrop).toBe("none");
   await page.keyboard.press("Escape");
   await expect(menuButton).toHaveAttribute("aria-expanded", "false");
   await expect(menuButton).toBeFocused();
