@@ -174,10 +174,26 @@ test("isolated Supabase enforces workspace membership, invitations, roles, polic
     assert.equal(visibleSharedAssets.payload.assets.length, 1);
     assert.equal(visibleSharedAssets.payload.assets[0].monitoring_site.id, monitoringSiteId);
 
+    const ownerPolicyChange = await invoke(adminHandler, "POST", owner.token, {
+      action: "update_policy", organizationId,
+      allow_member_invites: false, allow_asset_sharing: false, audit_export_enabled: false
+    });
+    assert.equal(ownerPolicyChange.statusCode, 200);
+    assert.equal(ownerPolicyChange.payload.policy.allow_member_invites, false);
+    assert.equal(ownerPolicyChange.payload.policy.allow_asset_sharing, false);
+    assert.equal(ownerPolicyChange.payload.policy.audit_export_enabled, false);
+
+    const blockedShare = await invoke(assetsHandler, "POST", owner.token, {
+      action: "share", organizationId, monitoringSiteId
+    });
+    assert.equal(blockedShare.statusCode, 403,
+      "disabling sharing must prevent new shares");
+
     const removedSharedAsset = await invoke(assetsHandler, "POST", owner.token, {
       action: "remove", organizationId, assetId: shared.payload.asset.id
     });
-    assert.equal(removedSharedAsset.statusCode, 200);
+    assert.equal(removedSharedAsset.statusCode, 200,
+      "disabling new shares must not prevent owners from revoking existing shares");
     assert.equal(removedSharedAsset.payload.removed, true);
 
     const assetAudit = await admin.from("organization_audit_events")
@@ -187,15 +203,6 @@ test("isolated Supabase enforces workspace membership, invitations, roles, polic
     assert.deepEqual(new Set(assetAudit.data.map((event) => event.event_type)),
       new Set(["asset.shared", "asset.removed"]));
     assert.equal(assetAudit.data.find((event) => event.event_type === "asset.shared").details.hostname, hostname);
-
-    const ownerPolicyChange = await invoke(adminHandler, "POST", owner.token, {
-      action: "update_policy", organizationId,
-      allow_member_invites: false, allow_asset_sharing: false, audit_export_enabled: false
-    });
-    assert.equal(ownerPolicyChange.statusCode, 200);
-    assert.equal(ownerPolicyChange.payload.policy.allow_member_invites, false);
-    assert.equal(ownerPolicyChange.payload.policy.allow_asset_sharing, false);
-    assert.equal(ownerPolicyChange.payload.policy.audit_export_enabled, false);
 
     const blockedInvite = await invoke(organizationsHandler, "POST", owner.token, {
       action: "invite", organizationId, email: "blocked@example.test", role: "member"
