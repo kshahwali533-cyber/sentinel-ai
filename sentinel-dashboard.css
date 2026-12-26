@@ -2152,3 +2152,27 @@ body[data-theme="light"] .zero-multiplier-principle{border-color:#b5d7eb;backgro
     align-items: center;
   }
 }
+
+
+/* Keep the mobile navigation hamburger unmistakable above electric button effects.
+   The icon is functional UI, so its three strokes must remain high-contrast. */
+@media (max-width: 1100px) {
+  .site-header button.menu-toggle > span {
+    position: relative !important;
+    z-index: 2 !important;
+    display: block !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    width: 22px !important;
+    min-width: 22px !important;
+    max-width: 22px !important;
+    height: 3px !important;
+    min-height: 3px !important;
+    flex: 0 0 3px !important;
+    margin: 0 !important;
+    border: 0 !important;
+    border-radius: 3px !important;
+    background: #f4fcff !important;
+    box-shadow: 0 0 4px rgba(19, 200, 255, .95), 0 0 9px rgba(19, 200, 255, .72) !important;
+  }
+}
