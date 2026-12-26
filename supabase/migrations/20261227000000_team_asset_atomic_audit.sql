@@ -9,7 +9,7 @@ create or replace function public.share_organization_asset(
 )
 returns jsonb
 language plpgsql
-security definer
+security invoker
 set search_path = pg_catalog
 as $function$
 declare
@@ -77,7 +77,7 @@ create or replace function public.remove_organization_asset(
 )
 returns boolean
 language plpgsql
-security definer
+security invoker
 set search_path = pg_catalog
 as $function$
 declare
