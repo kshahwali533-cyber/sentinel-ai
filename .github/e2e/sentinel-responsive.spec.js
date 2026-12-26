@@ -16,6 +16,7 @@ test("PR source build renders and remains usable at mobile, tablet, and desktop 
   await page.setViewportSize({ width: 360, height: 800 });
   await page.goto(baseURL, { waitUntil: "domcontentloaded" });
   await expect(page).toHaveTitle(/Sentinel AI/);
+  await expect(page.locator(".site-header .logo-mark img")).toHaveAttribute("src", "/public/favicon.svg");
   await expect(page.locator("main")).toBeVisible();
   await expect(page.locator("#scanner")).toBeAttached();
   await expect(page.locator("#monitoring")).toBeAttached();
