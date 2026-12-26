@@ -1370,6 +1370,8 @@ body[data-theme="light"][data-electric-theme] .secondary-button::after {
     font-size: 25px;
   }
   .menu-toggle {
+    position: relative !important;
+    z-index: 1002 !important;
     display: flex !important;
     width: 42px !important;
     height: 42px;
