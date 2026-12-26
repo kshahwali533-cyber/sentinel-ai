@@ -2184,3 +2184,35 @@ body[data-theme="light"] .zero-multiplier-principle{border-color:#b5d7eb;backgro
     box-shadow: 0 0 4px rgba(19, 200, 255, .95), 0 0 9px rgba(19, 200, 255, .72) !important;
   }
 }
+
+
+/* Mobile navigation: remove the header's fixed-position containing block. */
+@media (max-width: 820px) {
+  .site-header {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+  #main-navigation {
+    position: fixed !important;
+    inset: 0 !important;
+    width: 100vw !important;
+    min-height: 100vh !important;
+    min-height: 100dvh !important;
+    height: 100vh !important;
+    height: 100dvh !important;
+    max-height: none !important;
+    box-sizing: border-box !important;
+  }
+  #main-navigation > a {
+    min-height: 50px !important;
+    padding: 13px 15px !important;
+    font-size: 16px !important;
+    line-height: 1.35 !important;
+    font-weight: 700 !important;
+    letter-spacing: .01em;
+  }
+  #main-navigation .nav-tool-icon {
+    font-size: 19px !important;
+    margin-right: 10px;
+  }
+}
