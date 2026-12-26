@@ -162,6 +162,8 @@ test("isolated Supabase enforces workspace membership, invitations, roles, polic
     assert.ifError(monitoredSite.error);
     monitoringSiteId = monitoredSite.data.id;
 
+    // The server-only RPC runs as service_role with SECURITY INVOKER semantics;
+    // its role and policy checks must still pass against real local Supabase.
     const shared = await invoke(assetsHandler, "POST", owner.token, {
       action: "share", organizationId, monitoringSiteId
     });
