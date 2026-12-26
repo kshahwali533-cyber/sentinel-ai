@@ -60,8 +60,8 @@ test("PR source build renders and remains usable at mobile, tablet, and desktop 
   expect(Math.abs(menuBounds.width - 390)).toBeLessThanOrEqual(1);
   expect(Math.abs(menuBounds.height - 844)).toBeLessThanOrEqual(1);
   const navStyles = await navigation.evaluate((element) => ({
-    fontSize: getComputedStyle(element.querySelector("a")).fontSize,
-    fontWeight: getComputedStyle(element.querySelector("a")).fontWeight,
+    fontSize: getComputedStyle(element.querySelector(":scope > a")).fontSize,
+    fontWeight: getComputedStyle(element.querySelector(":scope > a")).fontWeight,
     headerBackdrop: getComputedStyle(element.parentElement).backdropFilter,
   }));
   expect(navStyles.fontSize).toBe("16px");
