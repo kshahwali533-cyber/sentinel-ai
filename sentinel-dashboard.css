@@ -2240,6 +2240,14 @@ body[data-theme="light"][data-electric-theme] .secondary-button::after {
   }
 }
 
+/* Use the same deterministic shield mark across browsers and operating systems. */
+.site-header .logo-mark img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
 /* Compact account controls: align with the navigation's restrained, single-row rhythm. */
 @media (max-width: 1100px) {
   #main-navigation .nav-account-panel {
