@@ -94,14 +94,6 @@ begin
     raise exception 'WORKSPACE_ASSET_ROLE_REQUIRED' using errcode = '42501';
   end if;
 
-  if not coalesce((
-    select p.allow_asset_sharing
-    from public.organization_policies as p
-    where p.organization_id = p_organization_id
-  ), true) then
-    raise exception 'WORKSPACE_ASSET_SHARING_DISABLED';
-  end if;
-
   select s.user_id, s.hostname
     into v_target_user_id, v_hostname
   from public.organization_assets as a
