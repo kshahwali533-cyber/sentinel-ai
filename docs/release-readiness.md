@@ -1,20 +1,13 @@
 # Sentinel AI Release Readiness
 
-> This document contains a historical release-gate record. The dated sections below preserve earlier evidence; they are not a substitute for checking the current Production commit and deployment listed here.
+Status: **Production baseline is healthy; global release is NOT yet approved.**
 
-**Last reconciled:** 2026-12-27
-
-## Current Production snapshot
-
-- **Production branch:** `main`
-- **Production commit:** `b3e83a81ee3e222bd7498d5c2987cc349333a7ad` — compact Account navigation rows (PR #197).
-- **Production deployment:** `dpl_EAdLzqvWs8XVYQkqjRqf4wNfk3Gd` — **READY**, aliased to `https://project-3jyda.vercel.app/`.
-- **Latest Production CI for this commit:** Main Security Hardening, Sentinel AI security API checks, Production Scanner Smoke Test, CodeQL Security Analysis, Mobile Lighthouse Audit, and Production Passive Security Baseline all completed successfully.
-- **Mobile Lighthouse snapshot:** Performance 92/100, Accessibility 100/100, SEO 100/100. These are point-in-time mobile audit scores, not uptime or cross-device guarantees.
-- **Supabase read-only review:** exposed application tables have RLS enabled. The Auth leaked-password protection warning remains open because Supabase documents this feature as Pro Plan and above; no paid upgrade or Auth setting change was attempted.
-- **Known operational limitations:** Production SMTP delivery, external monitoring webhook delivery, and a complete export/checksum/off-site backup/restore drill are not verified. Research and Challenge Hub remain analysis-only; active target testing and a comprehensive global challenge catalog are not implemented.
-
-No Production code, live database schema, customer data, or Auth settings were changed during this audit. Any later merge or deployment must update this snapshot.
+Current Production main: `f49de80cd954714b1c77986a39914d85c57f2245` (PR #115 merge).
+Current known-good Production deployment: `dpl_7WYckCrUaDSKhnpQcn5T3oeeA7TM` (READY; aliased to `https://project-3jyda.vercel.app/`).
+Current isolated account-data/monitoring E2E work: PR #116, branch `test/port-account-monitoring-e2e-main-20261207`, head `63874c8313cc1af9d17aa9d0d73e47c1c9d7624a`; remains Draft and unmerged. Preview deployment `dpl_3gf9jtUXkMBx1HbuG2UJRr3tQcs2` is READY.
+All seven CI workflows on PR #116 head `63874c8313cc1af9d17aa9d0d73e47c1c9d7624a` passed: Main Security Hardening, Security API checks, Research Scope Gate, CodeQL, Preview browser/mobile audit, isolated Supabase Auth E2E, and isolated Supabase account-data/alert E2E. The Vercel Preview is READY and returned HTTP 200 with the Cyber Defense Platform title, all seven agent capability fields, all eight safeguard fields, and the assessment action.
+The account-data E2E passed against a disposable local Supabase stack and verified scan-history persistence/isolation, monitoring dashboard ownership, alert creation/isolation, mark-read persistence, report generation and `report.generated` usage recording, AI Mentor built-in fallback and `mentor.used` usage recording, and cross-account usage-event isolation. The AI Mentor test deliberately disables external provider credentials; it does not prove a live OpenAI upstream call. This is isolated test evidence, not a live Production write or external notification-delivery test.
+PR #116 is not merged; Production and live Supabase remain unchanged by this test work.
 
 ## Included development work
 
