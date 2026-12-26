@@ -10,7 +10,7 @@
 - **Production deployment:** `dpl_3JX3iF3dHAHiEUiRVmuhLDxDM8Ms` — **READY**, aliased to `https://project-3jyda.vercel.app/`.
 - **Production CI:** Main Security Hardening, Security API checks, CodeQL, JavaScript analysis, Production Scanner Smoke Test, Production Passive Security Baseline, and Mobile Lighthouse Audit all completed successfully.
 - **Owned Production homepage scan:** **100/100**; no unconfirmed Sensitive Surface findings.
-- **Passive ZAP baseline:** 60 PASS, 0 FAIL, 8 WARN, 2 INFO. No high/critical finding was reported. Warnings are concentrated on public static resources/Vercel Insights, public-resource CORS behavior, cache revalidation, and the deliberate COOP/COEP configuration; review the artifact before treating every warning as an application defect.
+- **Passive ZAP baseline:** 60 PASS, 0 FAIL, 8 WARN, 0 INFO (ZAP baseline summary). No high/critical finding was reported. Warnings are concentrated on public static resources/Vercel Insights, public-resource CORS behavior, cache revalidation, and the current COOP/COEP configuration; review the artifact before treating every warning as an application defect.
 - **Mobile Lighthouse:** Performance **99/100**, Accessibility **100/100**, SEO **100/100**. Best-practices score was not available in this run.
 - **Supabase Production:** Application tables have RLS enabled. Challenge Hub tables are present and RLS-protected. The 15-minute monitoring scheduler is active and its latest recorded run succeeded.
 - **Authentication limitation:** Supabase leaked-password protection remains disabled. Supabase documents this control as available on Pro Plan and above; it is not enabled on the current Free tier. No plan upgrade or Auth configuration change was made.
