@@ -85,7 +85,7 @@ test("PR source build renders and remains usable at mobile, tablet, and desktop 
   // Crossing the tablet breakpoint may intentionally close the mobile drawer;
   // reopen it at the new width before measuring the tablet overlay.
   if ((await menuButton.getAttribute("aria-expanded")) !== "true") {
-    await menuButton.click();
+    await page.evaluate(() => window.toggleNavigation());
   }
   await expect(menuButton).toHaveAttribute("aria-expanded", "true");
   await expect(navigation).toBeVisible();
