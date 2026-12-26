@@ -633,7 +633,7 @@ body[data-electric-theme] .card:hover {
 }
 body[data-electric-theme] #main-navigation > a:hover .nav-tool-icon,
 body[data-electric-theme] #main-navigation > a:focus-visible .nav-tool-icon,
-body[data-electric-theme] #main-navigation > a:first-of-type .nav-tool-icon {
+body[data-electric-theme] #main-navigation > a[aria-current="page"] .nav-tool-icon {
   color: #fff;
   border-color: rgba(255,255,255,.62);
   background: rgba(255,255,255,.16);
@@ -1878,7 +1878,7 @@ body[data-theme="light"][data-electric-theme] .secondary-button::after {
     font-weight: 650;
     text-decoration: none;
   }
-  #main-navigation > a:first-of-type { background: rgba(10, 105, 220, .22); border-color: rgba(54, 151, 255, .24); }
+  #main-navigation > a[aria-current="page"] { background: rgba(10, 105, 220, .22); border-color: rgba(54, 151, 255, .24); }
   #main-navigation > a .nav-tool-icon {
     display: inline-grid;
     flex: 0 0 25px;
