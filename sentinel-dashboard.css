@@ -1476,7 +1476,6 @@ body[data-theme="light"][data-electric-theme] .secondary-button::after {
     background: rgba(9, 85, 151, .25);
     font-size: 14px;
   }
-  #main-navigation > a[aria-current="page"],
   #main-navigation > a[aria-current="page"] {
     color: #fff;
     border-color: rgba(48, 148, 255, .42);
