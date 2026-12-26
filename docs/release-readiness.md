@@ -1,15 +1,31 @@
 # Sentinel AI Release Readiness
 
-Status: **Production baseline is healthy; global release is NOT yet approved.**
+> This document preserves historical release-gate evidence below. Use the dated Production snapshot here as the current baseline; older commit hashes and test states in the historical sections are not current.
 
-Current Production main: `f49de80cd954714b1c77986a39914d85c57f2245` (PR #115 merge).
-Current known-good Production deployment: `dpl_7WYckCrUaDSKhnpQcn5T3oeeA7TM` (READY; aliased to `https://project-3jyda.vercel.app/`).
-Current isolated account-data/monitoring E2E work: PR #116, branch `test/port-account-monitoring-e2e-main-20261207`, head `63874c8313cc1af9d17aa9d0d73e47c1c9d7624a`; remains Draft and unmerged. Preview deployment `dpl_3gf9jtUXkMBx1HbuG2UJRr3tQcs2` is READY.
-All seven CI workflows on PR #116 head `63874c8313cc1af9d17aa9d0d73e47c1c9d7624a` passed: Main Security Hardening, Security API checks, Research Scope Gate, CodeQL, Preview browser/mobile audit, isolated Supabase Auth E2E, and isolated Supabase account-data/alert E2E. The Vercel Preview is READY and returned HTTP 200 with the Cyber Defense Platform title, all seven agent capability fields, all eight safeguard fields, and the assessment action.
-The account-data E2E passed against a disposable local Supabase stack and verified scan-history persistence/isolation, monitoring dashboard ownership, alert creation/isolation, mark-read persistence, report generation and `report.generated` usage recording, AI Mentor built-in fallback and `mentor.used` usage recording, and cross-account usage-event isolation. The AI Mentor test deliberately disables external provider credentials; it does not prove a live OpenAI upstream call. This is isolated test evidence, not a live Production write or external notification-delivery test.
-PR #116 is not merged; Production and live Supabase remain unchanged by this test work.
+**Last reconciled:** December 27, 2026
 
-## Included development work
+## Current Production snapshot
+
+- **Production main:** `b7d320b702eae2eb7e41a93630137a9759c91d2f` — dashboard navigation, branding, and PWA cache polish.
+- **Production deployment:** `dpl_3JX3iF3dHAHiEUiRVmuhLDxDM8Ms` — **READY**, aliased to `https://project-3jyda.vercel.app/`.
+- **Production CI:** Main Security Hardening, Security API checks, CodeQL, JavaScript analysis, Production Scanner Smoke Test, Production Passive Security Baseline, and Mobile Lighthouse Audit all completed successfully.
+- **Owned Production homepage scan:** **100/100**; no unconfirmed Sensitive Surface findings.
+- **Passive ZAP baseline:** 60 PASS, 0 FAIL, 8 WARN, 2 INFO. No high/critical finding was reported. Warnings are concentrated on public static resources/Vercel Insights, public-resource CORS behavior, cache revalidation, and the deliberate COOP/COEP configuration; review the artifact before treating every warning as an application defect.
+- **Mobile Lighthouse:** Performance **99/100**, Accessibility **100/100**, SEO **100/100**. Best-practices score was not available in this run.
+- **Supabase Production:** Application tables have RLS enabled. Challenge Hub tables are present and RLS-protected. The 15-minute monitoring scheduler is active and its latest recorded run succeeded.
+- **Authentication limitation:** Supabase leaked-password protection remains disabled. Supabase documents this control as available on Pro Plan and above; it is not enabled on the current Free tier. No plan upgrade or Auth configuration change was made.
+- **Release scope:** PR #198 changed navigation state, brand asset rendering, unused dashboard CSS, and static asset/PWA cache versions. No API behavior, database schema, customer data, or Supabase Auth settings were changed.
+
+## Remaining operational and product limitations
+
+- A complete off-site backup and restore drill is not verified.
+- Production SMTP delivery and external monitoring webhook delivery are not verified; team invitations remain manually shared.
+- Research and Challenge Hub remain analysis-only. Active target testing is intentionally not implemented.
+- A trusted, automatically refreshed global challenge/program discovery catalog is not implemented.
+- Monitoring Beta remains limited to five verified sites per account.
+- The Supabase Free-tier leaked-password protection limitation remains open unless the project plan changes.
+
+## Historical included development work
 
 - Consolidated the PR #83/#84/#85 workstream and PR #90 additions into one release candidate based on current `main`.
 - Website ownership verification: DNS TXT, HTTPS verification file, homepage meta tag, and Smart Auto Verify.
