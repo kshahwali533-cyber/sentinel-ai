@@ -53,6 +53,13 @@ test("PR source build renders and remains usable at mobile, tablet, and desktop 
   await menuButton.click();
   await expect(menuButton).toHaveAttribute("aria-expanded", "true");
   await expect(navigation).toBeVisible();
+  await expect(navigation.locator('a[href="#home"]')).toHaveAttribute("aria-current", "page");
+  await navigation.locator('a[href="#analytics"]').click();
+  await expect(page).toHaveURL(/#analytics$/);
+  await expect(navigation.locator('a[href="#analytics"]')).toHaveAttribute("aria-current", "page");
+  await expect(navigation.locator('a[href="#home"]')).not.toHaveAttribute("aria-current");
+  await menuButton.click();
+  await expect(navigation).toBeVisible();
   const menuBounds = await navigation.boundingBox();
   expect(menuBounds, "Mobile navigation must occupy the full viewport").not.toBeNull();
   expect(menuBounds.x).toBe(0);
