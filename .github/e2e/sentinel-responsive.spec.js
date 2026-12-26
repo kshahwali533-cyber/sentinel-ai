@@ -69,6 +69,25 @@ test("PR source build renders and remains usable at mobile, tablet, and desktop 
   expect(landscapeBounds.y).toBe(0);
   expect(Math.abs(landscapeBounds.width - 800)).toBeLessThanOrEqual(1);
   expect(Math.abs(landscapeBounds.height - 360)).toBeLessThanOrEqual(1);
+  // Tablet widths used to fall back to an intrinsic-height dropdown below the header.
+  // The open navigation must remain a full-screen overlay and scroll internally there too.
+  await page.setViewportSize({ width: 900, height: 600 });
+  const tabletBounds = await navigation.boundingBox();
+  expect(tabletBounds, "Touch navigation must fill the tablet viewport").not.toBeNull();
+  expect(tabletBounds.x).toBe(0);
+  expect(tabletBounds.y).toBe(0);
+  expect(Math.abs(tabletBounds.width - 900)).toBeLessThanOrEqual(1);
+  expect(Math.abs(tabletBounds.height - 600)).toBeLessThanOrEqual(1);
+  const tabletNavMetrics = await navigation.evaluate((element) => ({
+    overflowY: getComputedStyle(element).overflowY,
+    scrollHeight: element.scrollHeight,
+    clientHeight: element.clientHeight,
+    headerBackdrop: getComputedStyle(element.parentElement).backdropFilter,
+  }));
+  expect(tabletNavMetrics.overflowY).toBe("auto");
+  expect(tabletNavMetrics.scrollHeight).toBeGreaterThan(tabletNavMetrics.clientHeight);
+  expect(tabletNavMetrics.headerBackdrop).toBe("none");
+
   await page.setViewportSize({ width: 390, height: 844 });
   const navStyles = await navigation.evaluate((element) => ({
     fontSize: getComputedStyle(element.querySelector(":scope > a")).fontSize,
