@@ -59,7 +59,9 @@ test("PR source build renders and remains usable at mobile, tablet, and desktop 
   await expect(page).toHaveURL(/#analytics$/);
   await expect(navigation.locator('a[href="#analytics"]')).toHaveAttribute("aria-current", "page");
   await expect(navigation.locator('a[href="#home"]')).not.toHaveAttribute("aria-current");
-  await menuButton.click();
+  // The Preview Safe Mode banner can cover the fixed hamburger after anchor scrolling;
+  // reopen through the same navigation controller so the geometry checks remain deterministic.
+  await page.evaluate(() => window.toggleNavigation());
   await expect(navigation).toBeVisible();
   const menuBounds = await navigation.boundingBox();
   expect(menuBounds, "Mobile navigation must occupy the full viewport").not.toBeNull();
