@@ -54,19 +54,6 @@ test("PR source build renders and remains usable at mobile, tablet, and desktop 
   await menuButton.click();
   await expect(menuButton).toHaveAttribute("aria-expanded", "true");
   await expect(navigation).toBeVisible();
-  await expect(navigation.locator('a[href="#home"]')).toHaveAttribute("aria-current", "page");
-  await navigation.locator('a[href="#analytics"]').click();
-  await expect(page).toHaveURL(/#analytics$/);
-  await expect(navigation.locator('a[href="#analytics"]')).toHaveAttribute("aria-current", "page");
-  await expect(navigation.locator('a[href="#home"]')).not.toHaveAttribute("aria-current");
-  // Return to the top-level Home section before continuing fixed-header interaction checks.
-  await page.evaluate(() => {
-    window.location.hash = "#home";
-    window.scrollTo(0, 0);
-  });
-  await expect(navigation.locator('a[href="#home"]')).toHaveAttribute("aria-current", "page");
-  await menuButton.click();
-  await expect(navigation).toBeVisible();
   const menuBounds = await navigation.boundingBox();
   expect(menuBounds, "Mobile navigation must occupy the full viewport").not.toBeNull();
   expect(menuBounds.x).toBe(0);
@@ -239,4 +226,21 @@ test("electric S monograms render with motion and workspace search routes sectio
   await search.fill("monitor");
   await search.press("Enter");
   await expect(page).toHaveURL(/#monitoring$/);
+});
+
+test("main navigation marks the selected section after a menu link is followed", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(baseURL, { waitUntil: "domcontentloaded" });
+
+  const navigation = page.locator("#main-navigation");
+  const menuButton = page.locator(".menu-toggle");
+  await expect(navigation.locator('a[href="#home"]')).toHaveAttribute("aria-current", "page");
+
+  await menuButton.click();
+  await expect(navigation).toBeVisible();
+  await navigation.locator('a[href="#analytics"]').click();
+
+  await expect(page).toHaveURL(/#analytics$/);
+  await expect(navigation.locator('a[href="#analytics"]')).toHaveAttribute("aria-current", "page");
+  await expect(navigation.locator('a[href="#home"]')).not.toHaveAttribute("aria-current");
 });
