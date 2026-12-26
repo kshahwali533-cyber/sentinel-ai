@@ -7,6 +7,7 @@ const html = fs.readFileSync("index.html", "utf8");
 const actions = fs.readFileSync("sentinel-actions.js", "utf8");
 const app = fs.readFileSync("sentinel-app.js", "utf8");
 const styles = fs.readFileSync("sentinel.css", "utf8");
+const dashboardStyles = fs.readFileSync("sentinel-dashboard.css", "utf8");
 const reportStyles = fs.readFileSync("sentinel-report.css", "utf8");
 const reportPage = fs.readFileSync("report.html", "utf8");
 const supabaseVersion = JSON.parse(fs.readFileSync("package.json", "utf8")).dependencies["@supabase/supabase-js"];
@@ -129,4 +130,12 @@ test("light theme covers Challenge Hub and every workspace after it", () => {
   }
   assert.match(html, /sentinel\.css\?v=20261220-pwa-csp-1/);
   assert.match(fs.readFileSync("sw.js", "utf8"), /sentinel-ai-shell-v10-workspace-clarity/);
+});
+
+test("sidebar highlights the current section instead of permanently highlighting Home", () => {
+  assert.match(actions, /function syncActiveNavigationLink\(\)/);
+  assert.match(actions, /window\.addEventListener\("hashchange", syncActiveNavigationLink\)/);
+  assert.match(actions, /setAttribute\("aria-current", "page"\)/);
+  assert.doesNotMatch(dashboardStyles, /#main-navigation > a:first-of-type/);
+  assert.match(dashboardStyles, /#main-navigation > a\[aria-current="page"\]/);
 });
