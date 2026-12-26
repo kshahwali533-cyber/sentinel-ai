@@ -53,6 +53,12 @@ test("PR source build renders and remains usable at mobile, tablet, and desktop 
   await menuButton.click();
   await expect(menuButton).toHaveAttribute("aria-expanded", "true");
   await expect(navigation).toBeVisible();
+  const menuBounds = await navigation.boundingBox();
+  expect(menuBounds, "Mobile navigation must occupy the full viewport").not.toBeNull();
+  expect(menuBounds.x).toBe(0);
+  expect(menuBounds.y).toBe(0);
+  expect(Math.abs(menuBounds.width - 390)).toBeLessThanOrEqual(1);
+  expect(Math.abs(menuBounds.height - 844)).toBeLessThanOrEqual(1);
   await page.keyboard.press("Escape");
   await expect(menuButton).toHaveAttribute("aria-expanded", "false");
   await expect(menuButton).toBeFocused();
