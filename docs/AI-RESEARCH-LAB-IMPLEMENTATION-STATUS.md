@@ -1,8 +1,28 @@
 # AI Research Lab and Challenge Hub — Verified Implementation Status
 
-Last reconciled: December 21, 2026.
-Status: **Research Workspace foundation and analysis-only Challenge Hub workflow are integrated in main. Active external testing and global program discovery are not implemented.**
-Source of truth: current `main` code, including `api/research.js`, `api/_lib/challenge-api.js`, related validation/scope helpers, current database migrations, and passing CI workflows.
+Last reconciled: December 27, 2026.
+
+Status: **Research Workspace and the analysis-only Challenge Hub workflow are integrated in main and their Production database migrations are applied. Active external testing and global program discovery are not implemented.**
+
+Source of truth: current `main` code, live Supabase migration ledger, Production table/RLS metadata, `api/research.js`, `api/_lib/challenge-api.js`, and isolated account-data/Auth E2E workflows.
+
+## Production migration and RLS verification
+
+The live Production migration ledger includes:
+
+- `20261114115929_sentinel_research_workspace_20261114`
+- `20261120115348_sentinel_research_authorization_foundation`
+- `20261214183908_challenge_hub`
+- `20261219231856_challenge_hub_fk_indexes`
+
+The following Challenge Hub tables are present in Production, have RLS enabled, and each has an explicit policy:
+
+- `research_challenges`
+- `research_challenge_notes`
+- `research_challenge_evidence`
+- `research_challenge_events`
+
+This verifies database activation and tenant-policy presence; it does not certify the legal validity of user-provided authorization evidence or enable active target testing. Only schema/policy metadata and aggregate table counts were inspected during this reconciliation; private record contents were not read.
 
 ## Research Workspace — implemented
 
@@ -36,6 +56,7 @@ Source of truth: current `main` code, including `api/research.js`, `api/_lib/cha
 - Private evidence file uploads and associated storage/malware/retention controls.
 - A live active-testing engine. Current authorization scope checks are decision-only and do not connect to targets.
 - Responsible-disclosure submission or external program handoff.
+
 
 ## Security and release boundary
 
