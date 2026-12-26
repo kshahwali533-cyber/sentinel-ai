@@ -70,8 +70,8 @@ export default async function handler(req, res) {
     if (!["owner", "admin"].includes(membership.role)) {
       return reply(res, 403, { error: "Only workspace owners and admins can manage shared assets." });
     }
-    if (!assetSharingEnabled) return reply(res, 403, { error: "Asset sharing is disabled by the workspace owner." });
     if (body.action === "share") {
+      if (!assetSharingEnabled) return reply(res, 403, { error: "Asset sharing is disabled by the workspace owner." });
       const siteId = typeof body.monitoringSiteId === "string" ? body.monitoringSiteId : "";
       if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(siteId)) {
         return reply(res, 400, { error: "A valid verified monitoring site is required." });
