@@ -113,7 +113,7 @@ test("mobile navigation is independent from the main app and Supabase startup", 
   assert.doesNotMatch(app.slice(app.indexOf("PAGE LOAD")), /window\.toggleNavigation/);
   assert.ok(html.includes('/sentinel-actions.js?v=20261227-active-nav-1'));
   assert.ok(html.includes('/sentinel-app.js?v=20261224-status-fix-1'));
-  assert.match(fs.readFileSync("sw.js", "utf8"), /sentinel-ai-shell-v11-active-navigation/);
+  assert.match(fs.readFileSync("sw.js", "utf8"), /sentinel-ai-shell-v12-active-navigation/);
 });
 
 
@@ -129,7 +129,7 @@ test("light theme covers Challenge Hub and every workspace after it", () => {
       "Missing light-theme coverage for " + selector);
   }
   assert.match(html, /sentinel\.css\?v=20261220-pwa-csp-1/);
-  assert.match(fs.readFileSync("sw.js", "utf8"), /sentinel-ai-shell-v11-active-navigation/);
+  assert.match(fs.readFileSync("sw.js", "utf8"), /sentinel-ai-shell-v12-active-navigation/);
 });
 
 test("sidebar highlights the current section instead of permanently highlighting Home", () => {
