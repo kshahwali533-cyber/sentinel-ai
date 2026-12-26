@@ -59,6 +59,7 @@ test("public entry point declares a canonical URL and share metadata", () => {
 test("Zero Multiplier remains an internal principle and is not rendered on the public homepage", () => {
   const html = fs.readFileSync("index.html", "utf8");
   assert.doesNotMatch(html, /zero-multiplier-preview|zeroMultiplierTitle|INTERNAL OPTIMIZATION LAYER/);
+  assert.doesNotMatch(fs.readFileSync("sentinel-dashboard.css", "utf8"), /zero-multiplier-preview|zero-multiplier-grid/);
   assert.match(fs.readFileSync("docs/ZERO-MULTIPLIER-INTERNAL.md", "utf8"), /Reuse what exists\. Improve what is weak/);
 });
 
