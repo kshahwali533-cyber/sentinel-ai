@@ -1,41 +1,28 @@
 # AI Research Lab and Challenge Hub — Verified Implementation Status
 
-Last reconciled: December 21, 2026.
-Status: **Research Workspace foundation and analysis-only Challenge Hub workflow are integrated in main. Active external testing and global program discovery are not implemented.**
-Source of truth: current `main` code, including `api/research.js`, `api/_lib/challenge-api.js`, related validation/scope helpers, current database migrations, and passing CI workflows.
+Last reconciled: December 27, 2026.
 
-## Research Workspace — implemented
+Status: **Research Workspace and the analysis-only Challenge Hub workflow are integrated in main and their Production database migrations are applied. Active external testing and global program discovery are not implemented.**
 
-- Authenticated Research Workspace in `index.html` with project, verified-asset, finding, evidence, notes, export, and status controls.
-- Private research projects and findings handled by `api/research.js`.
-- Written-authorization case creation with HTTPS asset/path scope, allowed safe methods/categories, and bounded authorization window.
-- Authorization revocation and invalidation of pending/approved per-plan approvals.
-- Independent reviewer assignment; case owners cannot approve their own authorization.
-- Case submission/review, reviewer revocation, and short-lived per-plan approval request/decision/revocation.
-- Read-only scope decision action that loads authorization and approval records server-side and returns a decision; it does not send traffic to a target.
-- Research workspace loader that returns owner-scoped cases and reviewer-assigned cases, with related approvals and case events.
-- Evidence normalization, export redaction, and research safety tests.
+Source of truth: current `main` code, live Supabase migration ledger, Production table/RLS metadata, `api/research.js`, `api/_lib/challenge-api.js`, and isolated account-data/Auth E2E workflows.
 
-## Challenge Hub — implemented analysis-only foundation
+## Production migration and RLS verification
 
-- Dedicated challenge records with structured types for CTF, bug bounty, authorized assessment, and code review.
-- Owner-scoped challenge creation, reading, updating, and archiving through the existing Research API route; no additional Vercel function.
-- Challenge notes and evidence records with input validation and secret-like reference rejection.
-- Evidence-linked result states, including VERIFIED, REFUTED, INCONCLUSIVE, and SOLVED, with ownership checks on evidence references.
-- Human-reviewed source status and bounded source/scope snapshots. Recording a source review does not fetch the source URL or send target traffic.
-- Scope-text analysis returns an unpersisted draft and performs no target traffic.
-- Challenge report export excludes private notes, raw evidence, and audit events.
-- Challenge actions write audit events; audit write failure is surfaced rather than silently ignored.
-- Missing required private tables fail closed with a feature-not-activated response.
+The live Production migration ledger includes:
 
-## Not yet implemented
+- `20261114115929_sentinel_research_workspace_20261114`
+- `20261120115348_sentinel_research_authorization_foundation`
+- `20261214183908_challenge_hub`
+- `20261219231856_challenge_hub_fk_indexes`
 
-- Trusted global program/challenge discovery catalog. No claim of complete worldwide coverage is justified.
-- Automated source refresh, deduplication, and stale-program detection.
-- Automated extraction/verification of current program scope, exclusions, disclosure terms, deadlines, or authorization evidence.
-- Private evidence file uploads and associated storage/malware/retention controls.
-- A live active-testing engine. Current authorization scope checks are decision-only and do not connect to targets.
-- Responsible-disclosure submission or external program handoff.
+The following Challenge Hub tables are present in Production, have RLS enabled, and each has an explicit policy:
+
+- `research_challenges`
+- `research_challenge_notes`
+- `research_challenge_evidence`
+- `research_challenge_events`
+
+This verifies database activation and tenant-policy presence; it does not certify the legal validity of user-provided authorization evidence or enable active target testing. Only schema/policy metadata and aggregate table counts were inspected during this reconciliation; private record contents were not read.
 
 ## Security and release boundary
 
