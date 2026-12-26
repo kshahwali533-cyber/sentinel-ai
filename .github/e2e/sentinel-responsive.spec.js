@@ -72,6 +72,13 @@ test("PR source build renders and remains usable at mobile, tablet, and desktop 
   // Tablet widths used to fall back to an intrinsic-height dropdown below the header.
   // The open navigation must remain a full-screen overlay and scroll internally there too.
   await page.setViewportSize({ width: 900, height: 600 });
+  // Crossing the tablet breakpoint may intentionally close the mobile drawer;
+  // reopen it at the new width before measuring the tablet overlay.
+  if ((await menuButton.getAttribute("aria-expanded")) !== "true") {
+    await menuButton.click();
+  }
+  await expect(menuButton).toHaveAttribute("aria-expanded", "true");
+  await expect(navigation).toBeVisible();
   const tabletBounds = await navigation.boundingBox();
   expect(tabletBounds, "Touch navigation must fill the tablet viewport").not.toBeNull();
   expect(tabletBounds.x).toBe(0);
