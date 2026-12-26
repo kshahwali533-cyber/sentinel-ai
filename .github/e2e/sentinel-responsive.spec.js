@@ -23,8 +23,8 @@ test("PR source build renders and remains usable at mobile, tablet, and desktop 
   await expect(page.locator("#command-center")).toBeVisible();
   await expect(page.locator("#commandCenterTitle")).toContainText("Cyber Defense Command Center");
   await expect(page.locator(".command-globe-wrap")).toHaveAttribute("aria-label", /not a live attack map/i);
-  await expect(page.locator("#zeroMultiplierTitle")).toBeVisible();
-  await expect(page.locator(".zero-multiplier-state")).toContainText("DESIGN PREVIEW");
+  await expect(page.locator("#zeroMultiplierTitle")).toHaveCount(0);
+  await expect(page.locator(".zero-multiplier-preview")).toHaveCount(0);
   await expect(page.locator("#commandCenterStatus")).toContainText("Preview Safe Mode");
   await expect(page.locator("#commandKevFeed")).toContainText("Protected Preview uses safe mode");
   await expect(page.locator("#commandHistorySummary")).toContainText("Scan history is unavailable in protected Preview");
