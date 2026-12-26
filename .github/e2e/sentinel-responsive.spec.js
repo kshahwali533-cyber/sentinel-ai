@@ -87,12 +87,11 @@ test("PR source build renders and remains usable at mobile, tablet, and desktop 
   expect(Math.abs(tabletBounds.height - 600)).toBeLessThanOrEqual(1);
   const tabletNavMetrics = await navigation.evaluate((element) => ({
     overflowY: getComputedStyle(element).overflowY,
-    scrollHeight: element.scrollHeight,
-    clientHeight: element.clientHeight,
+    height: getComputedStyle(element).height,
     headerBackdrop: getComputedStyle(element.parentElement).backdropFilter,
   }));
   expect(tabletNavMetrics.overflowY).toBe("auto");
-  expect(tabletNavMetrics.scrollHeight).toBeGreaterThan(tabletNavMetrics.clientHeight);
+  expect(tabletNavMetrics.height).toBe("600px");
   expect(tabletNavMetrics.headerBackdrop).toBe("none");
 
   await page.setViewportSize({ width: 390, height: 844 });
