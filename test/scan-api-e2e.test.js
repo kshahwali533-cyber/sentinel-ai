@@ -199,3 +199,89 @@ test("scanner API fails closed when DNS resolution throws", async () => {
   assert.match(res.body.error, /resolved/i);
   assert.equal(requests.length, 0);
 });
+
+
+test("scanner API rejects non-object request bodies before rate-limit or network work", async () => {
+  const { handler, supabaseAdmin, requests } = createHandler();
+  const res = responseRecorder();
+  await handler({
+    method: "POST",
+    headers: { host: "localhost" },
+    socket: { remoteAddress: "203.0.113.10" },
+    body: ["https://scanner-test.example"],
+    query: {}
+  }, res);
+
+  assert.equal(res.statusCode, 400);
+  assert.equal(supabaseAdmin.calls.length, 0);
+  assert.equal(requests.length, 0);
+});
+
+test("scanner API rejects missing and overlong website URLs before DNS or HTTP work", async () => {
+  for (const body of [{}, { url: "a".repeat(2049) }]) {
+    const { handler, requests } = createHandler();
+    const res = responseRecorder();
+    await handler({
+      method: "POST",
+      headers: { host: "localhost" },
+      socket: { remoteAddress: "203.0.113.10" },
+      body,
+      query: {}
+    }, res);
+
+    assert.equal(res.statusCode, 400);
+    assert.equal(requests.length, 0);
+  }
+});
+
+test("scanner API rejects credential-bearing URLs and blocked service ports before DNS", async () => {
+  for (const url of [
+    "https://user:secret@scanner-test.example/",
+    "https://scanner-test.example:5432/"
+  ]) {
+    const { handler, requests } = createHandler();
+    const res = responseRecorder();
+    await handler({
+      method: "POST",
+      headers: { host: "localhost" },
+      socket: { remoteAddress: "203.0.113.10" },
+      body: { url },
+      query: {}
+    }, res);
+
+    assert.equal(res.statusCode, 400);
+    assert.equal(requests.length, 0);
+  }
+});
+
+test("scanner API blocks localhost targets before DNS or HTTP work", async () => {
+  const { handler, requests } = createHandler();
+  const res = responseRecorder();
+  await handler({
+    method: "POST",
+    headers: { host: "localhost" },
+    socket: { remoteAddress: "203.0.113.10" },
+    body: { url: "http://localhost/" },
+    query: {}
+  }, res);
+
+  assert.equal(res.statusCode, 400);
+  assert.match(res.body.error, /private|local/i);
+  assert.equal(requests.length, 0);
+});
+
+test("scanner API rejects request bodies exceeding the configured size limit", async () => {
+  const { handler, supabaseAdmin, requests } = createHandler();
+  const res = responseRecorder();
+  await handler({
+    method: "POST",
+    headers: { host: "localhost" },
+    socket: { remoteAddress: "203.0.113.10" },
+    body: { url: "https://scanner-test.example", extra: "x".repeat(33 * 1024) },
+    query: {}
+  }, res);
+
+  assert.equal(res.statusCode, 413);
+  assert.equal(supabaseAdmin.calls.length, 0);
+  assert.equal(requests.length, 0);
+});
