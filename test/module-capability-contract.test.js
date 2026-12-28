@@ -31,7 +31,7 @@ test("all 14 primary navigation sections have exactly one working in-page target
     );
     assert.match(
       page,
-      new RegExp('\\bid="' + target.replace(/[.*+?^${}()|[\\]\\\\]/g, "\\$&") + '"'),
+      new RegExp('\\bid="' + target + '"'),
       "navigation target must resolve to an element: #" + target
     );
   }
