@@ -307,3 +307,29 @@ jobs:
             console.log(`PASS: ${description}`);
           }
           NODE
+
+      - name: Verify legacy profile records are read-only for clients
+        env:
+          POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
+        run: |
+          set -euo pipefail
+
+          docker exec "$POSTGRES_CONTAINER" psql -U postgres -v ON_ERROR_STOP=1 -c "
+            CREATE TABLE public.profiles (
+              id uuid PRIMARY KEY REFERENCES auth.users(id),
+              full_name text,
+              plan text NOT NULL DEFAULT 'free',
+              scans_used integer NOT NULL DEFAULT 0,
+              created_at timestamptz NOT NULL DEFAULT now()
+            );
+            ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
+            CREATE POLICY \"Users can view own profile\"
+              ON public.profiles FOR SELECT TO authenticated USING (true);
+            CREATE POLICY \"Users can update own profile\"
+              ON public.profiles FOR UPDATE TO authenticated USING (true) WITH CHECK (true);
+            GRANT SELECT, UPDATE ON public.profiles TO authenticated;
+            GRANT SELECT, UPDATE ON public.profiles TO anon;
+          "
+
+          docker exec -i "$POSTGRES_CONTAINER" psql -U postgres -v ON_ERROR_STOP=1 < supabase/migrations/20261229010000_sentinel_legacy_profile_readonly.sql
+          docker exec -i "$POSTGRES_CONTAINER" psql -U postgres -v ON_ERROR_STOP=1 < tests/profile-update-permissions.sql
