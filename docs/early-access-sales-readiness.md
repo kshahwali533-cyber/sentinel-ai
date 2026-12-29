@@ -162,3 +162,33 @@ What the official pages currently say:
 - Stripe's global availability list does not list Pakistan as a supported account country at the time checked.
 
 Decision: **Do not integrate Paddle or Stripe yet.** The owner must complete genuine identity/business verification and confirm that the seller's own Pakistan payout destination is accepted, including currency, fees, minimum threshold and settlement timing. Do not use another person's identity, country, or bank details. No provider account was connected and no payment credentials were requested or changed.
+
+## 12. Privacy accuracy issue found and corrected in the working branch
+
+A deeper source review found that the previous footer statement, "We do not store IP addresses", was inaccurate:
+- `api/scan.js` calls `getTrustedClientIp` and passes the client IP to `check_scan_rate_limit`.
+- The database function stores the IP address as the primary key in `scan_rate_limits`, with a request counter and rate-window timestamp.
+- The reviewed schema/function does not define an automatic expiry/deletion schedule for these rows.
+- The product analytics event stream is separate: it records a random browser-session identifier, path, coarse country, broad device category, referring domain, feature and static action labels. It does not intentionally collect typed form values, passwords, or scan evidence as analytics labels.
+- Authenticated scan history stores website URL, score, risk level, scan ID and structured checks. Monitoring tables store verified-domain metadata, monitoring results and alerts. Research/team features store user-entered workspace records.
+
+**Working-branch correction:** the public footer copy in `index.html` was changed to disclose IP-based scan rate limiting separately from product analytics. This is a code change on the unmerged PR branch only; Production is unchanged. It must pass CI and receive owner approval before any Production release.
+
+## 13. Customer legal and support document drafts created
+
+The following internal drafts were added to this same PR branch:
+- `docs/customer-privacy-notice-draft.md` — source-based inventory of account, scan, monitoring, research, team, analytics, browser-storage, provider, and IP-rate-limit data.
+- `docs/customer-terms-of-service-draft.md` — beta service scope, authorization duties, acceptable-use boundaries, limitations, and legal-review placeholders.
+- `docs/acceptable-use-authorization-policy-draft.md` — written authorization requirements and prohibited security activity.
+- `docs/early-access-support-runbook.md` — support intake, incident triage, privacy request handling, and onboarding operations.
+
+These are explicitly marked **draft / not approved for publication**. The owner has not supplied a legal operator identity, business address, monitored support/privacy/security email, governing-law choice, or approved data-retention schedule. Those fields are intentionally left as blockers, not invented. The current application has a scan-history clearing action but no complete self-service account deletion flow was verified. The IP rate-limit retention gap also remains open; the footer now discloses the collection but no retention promise is made.
+
+No legal page was published or linked from the app, no customer contract was activated, no support mailbox was created, and no Production setting or database was changed.
+
+## 14. Current status after these additions
+
+- Working branch includes internal sales-readiness report, four customer/legal/support drafts, and a corrected privacy footer disclosure.
+- Vercel Preview must be rebuilt and CI rerun for the latest code commit before review.
+- PR remains draft/unmerged; Production remains on the previously verified main commit.
+- Remaining release gates: external customer access (SSO/deployment protection decision), owner legal identity and monitored contact details, privacy retention/deletion controls, legal review, live customer acceptance, payment-provider seller/payout verification, and separate owner approval for paid checkout and Production release.
