@@ -109,3 +109,31 @@ test("Research API rejects unknown actions without querying private tables", asy
   assert.match(res.body.error, /unsupported/i);
   assert.deepEqual(admin.calls, [{ authToken: "valid-test-token" }]);
 });
+
+
+const invalidActionCases = [
+  ["create_case", { action: "create_case" }],
+  ["revoke_case_authorization", { action: "revoke_case_authorization", caseId: "invalid" }],
+  ["assign_reviewer", { action: "assign_reviewer", caseId: "invalid", reviewerUserId: "invalid" }],
+  ["revoke_reviewer", { action: "revoke_reviewer", caseId: "invalid", reviewerUserId: USER.id }],
+  ["submit_case_for_review", { action: "submit_case_for_review", caseId: "invalid" }],
+  ["review_case", { action: "review_case", caseId: "invalid", decision: "approve" }],
+  ["revoke_plan_approval", { action: "revoke_plan_approval", approvalId: "invalid" }],
+  ["create_project", { action: "create_project" }],
+  ["set_project_status", { action: "set_project_status", projectId: "invalid", status: "deleted" }],
+  ["delete_project", { action: "delete_project", projectId: "invalid" }],
+  ["create_finding", { action: "create_finding", projectId: "invalid", assetId: "invalid" }],
+  ["update_finding", { action: "update_finding", findingId: "invalid" }],
+  ["delete_finding", { action: "delete_finding", findingId: "invalid" }],
+  ["add_note", { action: "add_note", findingId: "invalid", content: "test note" }]
+];
+
+for (const [action, body] of invalidActionCases) {
+  test(`Research API rejects invalid ${action} input before private database access`, async () => {
+    const admin = createAdmin();
+    const res = responseRecorder();
+    await createResearchHandler({ supabaseAdmin: admin })(request({ body }), res);
+    assert.equal(res.statusCode, 400);
+    assert.deepEqual(admin.calls, [{ authToken: "valid-test-token" }]);
+  });
+}
