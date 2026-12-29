@@ -13,7 +13,7 @@
 - Vercel Production deployment: `dpl_EtPMBf1pPLsvrzQHcKsJLz26LbAo`, state `READY`, linked to the same `main` commit.
 - Six GitHub Actions runs on that exact Production commit completed successfully: Production Scanner Smoke Test, Main Security Hardening, CodeQL, Security API Checks, Mobile Lighthouse Audit, and Production Passive Security Baseline.
 - The existing Early Access sales-readiness PR (#201) has seven successful PR workflow runs on its current head, including isolated Supabase Auth and account-data E2E, browser/mobile audit, Research Scope, CodeQL, Security API, and Main Security Hardening.
-- Vercel project metadata reports SSO protection enabled for all deployments except custom domains. The only attached domain returned by Vercel is the default `project-3jyda.vercel.app`; no custom domain is attached. Public access for an ordinary external customer is therefore **not verified and must be treated as blocked** until tested and explicitly authorized for any setting change.
+- Vercel SSO protection was changed with the owner's explicit authorization to `preview` only; Production is configured without Vercel SSO protection. The default `project-3jyda.vercel.app` hostname is attached. The setting was re-read and verified, but a clean anonymous external-customer browser acceptance test is still outstanding.
 - The application’s Usage section states that no payment provider is connected and no subscription or charge is active. No checkout, paid subscription, invoice automation, or payment collection is available in the current product.
 - Current Vercel project uses Node.js `24.x`; the repository package manifest pins `@supabase/supabase-js` `2.119.0` and `parse5` `8.1.1`.
 
@@ -59,7 +59,7 @@ Understand your website's security posture and keep your defensive work organize
 
 **Do not accept paid customers or collect money through the app yet.**
 
-1. **Public access:** Vercel reports SSO protection enabled and no custom domain attached. Confirm ordinary external access first. Any change to Vercel SSO/deployment protection requires the owner's explicit approval.
+1. **Public access:** Production Vercel SSO protection is now configured as `preview` only, following the owner's explicit authorization. Verify anonymous access to the Production URL from a clean external browser before inviting customers; Preview remains SSO-protected.
 2. **Payments:** No payment provider, checkout, subscription, invoice automation, or billing lifecycle is implemented. Research provider eligibility for a Pakistan-based seller, including receiving and withdrawal capability, before selecting an integration. Do not assume a provider is available based on marketing pages alone.
 3. **Legal and trust:** Review and publish accurate Terms of Service, Privacy Policy, acceptable-use and scan-authorization rules, support contact, retention/deletion disclosures, refund/cancellation terms, and the seller's legal/tax details before paid onboarding.
 4. **Support and operations:** Define a real support mailbox, response expectations, account recovery route, incident contact, backup/restore approach, and a process for handling customer data requests.
@@ -111,9 +111,7 @@ Do not claim:
 
 ## 9. Owner decisions / actions required
 
-The next customer-visible release is blocked until the owner explicitly authorizes the public-access decision. The exact Vercel project setting currently reports SSO protection enabled, and no custom domain is attached.
-
-**Single next owner action:** confirm whether you authorize disabling Vercel SSO/deployment protection for the Production `project-3jyda.vercel.app` hostname so ordinary customers can access the public product. No setting will be changed until that explicit approval is received.
+The public-access configuration change has already been explicitly authorized and applied: Vercel SSO is now limited to Preview deployments. The setting has been re-read and verified. The remaining check is an anonymous external-browser test of `https://project-3jyda.vercel.app`; no further SSO approval is needed for the already-authorized change.
 
 Separate owner approvals will still be required for:
 - Payment provider and legal seller/receiving-account verification.
@@ -191,4 +189,4 @@ No legal page was published or linked from the app, no customer contract was act
 - Working branch includes internal sales-readiness report, four customer/legal/support drafts, and a corrected privacy footer disclosure.
 - Vercel Preview must be rebuilt and CI rerun for the latest code commit before review.
 - PR remains draft/unmerged; Production remains on the previously verified main commit.
-- Remaining release gates: external customer access (SSO/deployment protection decision), owner legal identity and monitored contact details, privacy retention/deletion controls, legal review, live customer acceptance, payment-provider seller/payout verification, and separate owner approval for paid checkout and Production release.
+- Remaining release gates: anonymous external-browser access verification, owner legal identity and monitored contact details, privacy retention/deletion controls, legal review, live customer acceptance, payment-provider seller/payout verification, and separate owner approval for paid checkout and Production release.
