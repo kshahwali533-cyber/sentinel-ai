@@ -123,3 +123,42 @@ Separate owner approvals will still be required for:
 
 ---
 This is an internal sales-readiness baseline. It does not activate billing, change Production behavior, change Vercel settings, or create a customer contract.
+
+## 10. Additional source-code review — 2026-12-29
+
+Reviewed the current `main` source for `index.html`, `api/scan.js`, `api/usage.js`, `api/monitoring-run.js`, `api/_lib/safe-fetch.js`, `api/_lib/pinned-request.js`, `api/_lib/public-ip.js`, `api/_lib/supabase-admin.js`, and the dashboard/action/analytics browser scripts.
+
+Verified positive controls:
+- Authenticated scans reserve monthly allowance through the server-side `reserve_scan_allowance` RPC and complete/cancel that reservation through server-side RPCs; the client cannot directly set its own quota.
+- Scanner target validation checks HTTP(S), rejects credential-bearing URLs and private/local destinations, resolves hostnames, validates resolved addresses, pins the outbound connection to a validated IP, and manually validates redirect destinations.
+- Scan responses are limited in size, discovery is bounded, and the scanner describes path/parameter findings as indicators rather than proof of a vulnerability.
+- Preview deployments fail closed for the production Supabase service-role client.
+- Usage API reads the account entitlement and metered events server-side; it explicitly reports that billing is not connected.
+- The public HTML footer contains a privacy/analytics explanation, but the reviewed footer has no visible Terms of Service, Privacy Policy, Acceptable Use / scan authorization links, or support contact. These are launch blockers, not reasons to invent legal text or contact details.
+
+Review boundary:
+- This was a source review, not a full repository audit, live exploit test, independent penetration test, or legal review.
+- No code, database, environment variable, Vercel setting, or Production behavior was changed by this review.
+
+## 11. Payment-provider research refresh — official Paddle sources checked 2026-12-29
+
+Paddle remains the first provider worth an owner-led eligibility check, but approval and a usable Pakistan payout route are not yet verified for this seller.
+
+Official references:
+- Paddle supplier-country policy: https://www.paddle.com/help/start/intro-to-paddle/which-countries-are-supported-by-paddle
+- Paddle Pakistan business page: https://www.paddle.com/billing/pakistan
+- Paddle payout schedule and methods: https://www.paddle.com/help/manage/get-paid/when-and-how-do-i-get-paid
+- Paddle payout currencies: https://www.paddle.com/help/manage/get-paid/can-i-be-paid-in-my-local-currency
+- Paddle public pricing: https://www.paddle.com/pricing
+- Paddle identity verification: https://www.paddle.com/help/start/account-verification/what-is-identity-verification
+- Stripe country availability: https://stripe.com/global
+
+What the official pages currently say:
+- Pakistan does not appear in Paddle's published unsupported-supplier-country list, and Paddle has a Pakistan-focused business page. This makes an application reasonable to investigate, but neither page guarantees acceptance of this specific seller or business.
+- Paddle's published standard pay-as-you-go price is 5% + USD 0.50 per checkout transaction; confirm applicable terms and any exceptions in the approved account.
+- Payouts follow a monthly schedule, normally sent between the 2nd and 15th after the balance reaches the minimum USD 100 threshold (or equivalent GBP/EUR threshold).
+- Published bank/wire payout currencies include USD, GBP, EUR and others, but not PKR. The receiving bank or payout partner may apply conversion and fees. The actual Pakistan bank/Payoneer route must be confirmed in the seller's own approved payout settings.
+- Paddle describes identity verification and may request government-issued ID and proof of address depending on the seller's details.
+- Stripe's global availability list does not list Pakistan as a supported account country at the time checked.
+
+Decision: **Do not integrate Paddle or Stripe yet.** The owner must complete genuine identity/business verification and confirm that the seller's own Pakistan payout destination is accepted, including currency, fees, minimum threshold and settlement timing. Do not use another person's identity, country, or bank details. No provider account was connected and no payment credentials were requested or changed.
