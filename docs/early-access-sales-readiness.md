@@ -1,32 +1,38 @@
 # Sentinel AI — Early Access Sales Readiness
 
-**Status:** Internal working document  
+**Status:** Internal working document — owner review required  
 **Positioning:** Limited Early Access / Public Beta  
 **Product:** Sentinel AI — Understand Risk. Strengthen Defense.  
-**Production URL:** https://project-3jyda.vercel.app/
+**Production URL:** https://project-3jyda.vercel.app/  
+**Last source review:** 2026-12-29
 
-## 1. What we can honestly offer today
+## 1. Current verified release baseline
+
+- GitHub repository: `kshahwali533-cyber/sentinel-ai` (public; default branch `main`).
+- Current Production source commit: `772840b92dc9a085ba7f697b5cef43b3e8290978`.
+- Vercel Production deployment: `dpl_EtPMBf1pPLsvrzQHcKsJLz26LbAo`, state `READY`, linked to the same `main` commit.
+- Six GitHub Actions runs on that exact Production commit completed successfully: Production Scanner Smoke Test, Main Security Hardening, CodeQL, Security API Checks, Mobile Lighthouse Audit, and Production Passive Security Baseline.
+- The existing Early Access sales-readiness PR (#201) has seven successful PR workflow runs on its current head, including isolated Supabase Auth and account-data E2E, browser/mobile audit, Research Scope, CodeQL, Security API, and Main Security Hardening.
+- Vercel project metadata reports SSO protection enabled for all deployments except custom domains. The only attached domain returned by Vercel is the default `project-3jyda.vercel.app`; no custom domain is attached. Public access for an ordinary external customer is therefore **not verified and must be treated as blocked** until tested and explicitly authorized for any setting change.
+- The application’s Usage section states that no payment provider is connected and no subscription or charge is active. No checkout, paid subscription, invoice automation, or payment collection is available in the current product.
+- Current Vercel project uses Node.js `24.x`; the repository package manifest pins `@supabase/supabase-js` `2.119.0` and `parse5` `8.1.1`.
+
+This status is a source-based snapshot, not a certification, independent penetration test, or guarantee of security.
+
+## 2. What we can honestly offer today
 
 Sentinel AI is a defensive security workspace intended to help website owners and security practitioners review website security posture, follow public vulnerability intelligence, organize monitoring and scan history, and understand findings.
 
-The current interface exposes these capabilities:
+Current product areas include:
 - Website security posture scanning and findings.
 - Account-based scan history and security analytics.
 - Monitoring workspace for verified assets.
-- Public vulnerability intelligence, including attribution to the CISA Known Exploited Vulnerabilities catalog.
-- AI agent configuration review.
+- Public vulnerability intelligence with source attribution, including CISA KEV.
+- Static/configuration review for AI agent security.
 - Private team workspaces and collaboration records.
-- Research and challenge workspaces for organizing authorized, analysis-only work.
+- Research and Challenge workspaces for organizing authorized, analysis-only work.
 
 This is an early-access product, not a managed security service, penetration-testing engagement, incident-response service, compliance certification, or guarantee that a website is secure.
-
-## 2. Initial customer cohort
-
-Recruit a small, feedback-led cohort:
-- 5 website-owning businesses / small teams.
-- 5 security researchers or practitioners.
-
-Do not promise a fixed release date, service-level agreement, guaranteed detection, or uninterrupted monitoring until those capabilities have been measured and formally supported.
 
 ## 3. Customer-facing description
 
@@ -47,63 +53,73 @@ Understand your website's security posture and keep your defensive work organize
 - Research and Challenge Hub records are organizational and analysis-only; they do not execute exploits, send target traffic, or submit reports.
 - Team invitations are currently shared manually; do not advertise automated email delivery.
 - Do not imply that every module is production-grade or that monitoring guarantees detection or response.
+- Do not promise a service-level agreement, guaranteed detection, uninterrupted monitoring, remediation, or incident response.
 
-## 5. Commercial status — release blockers
+## 5. Commercial status — hard release blockers
 
-The current application interface states that Sentinel AI is not connected to a payment provider and that no subscription or charge is active. Therefore:
-- Do not collect payment through the product yet.
-- Do not advertise an active subscription, automatic renewal, paid plan, or checkout.
-- Do not publish prices until the owner approves the amount, billing period, included usage, refund approach, and payment route.
-- Before accepting customers, verify that the public production URL is reachable without an owner/team SSO gate. The Vercel project currently reports SSO protection enabled; confirm the effect on an ordinary external visitor before inviting customers.
-- Review and publish accurate Terms of Service, Privacy Policy, acceptable-use/authorization rules, support contact, and data-retention disclosures before paid onboarding.
+**Do not accept paid customers or collect money through the app yet.**
 
-## 6. Sales qualification and onboarding
+1. **Public access:** Vercel reports SSO protection enabled and no custom domain attached. Confirm ordinary external access first. Any change to Vercel SSO/deployment protection requires the owner's explicit approval.
+2. **Payments:** No payment provider, checkout, subscription, invoice automation, or billing lifecycle is implemented. Research provider eligibility for a Pakistan-based seller, including receiving and withdrawal capability, before selecting an integration. Do not assume a provider is available based on marketing pages alone.
+3. **Legal and trust:** Review and publish accurate Terms of Service, Privacy Policy, acceptable-use and scan-authorization rules, support contact, retention/deletion disclosures, refund/cancellation terms, and the seller's legal/tax details before paid onboarding.
+4. **Support and operations:** Define a real support mailbox, response expectations, account recovery route, incident contact, backup/restore approach, and a process for handling customer data requests.
+5. **Live acceptance:** Complete owner-led live checks for signup/login/recovery, a customer-authorized scan, saved history, report export, usage limits, monitoring verification/alerts, and account isolation. CI success is not a substitute for this test.
+
+## 6. Fastest safe launch sequence
+
+### Gate A — Limited no-charge evaluation
+- Resolve public access only after owner authorization.
+- Invite a maximum of 5 website-owning businesses and 5 security practitioners for a clearly labelled, no-charge Early Access evaluation.
+- Obtain written permission for every website added or scanned.
+- Start with one low-risk customer-owned website per participant.
+- Provide manual onboarding and support; do not promise automated email invitations.
+- Collect feedback and record any inaccurate or unclear finding.
+
+### Gate B — Paid offer definition
+- Select one narrow paid offer based on validated customer demand and measured service cost.
+- Specify price, billing period, included scans/sites/seats, fair-use limits, overage behavior, cancellation, refund rules, and support scope.
+- Confirm payment provider eligibility for a Pakistan-based seller, successful receipt, withdrawal to the seller's own account, fees, settlement time, refunds, disputes, and tax obligations.
+- Obtain owner approval for the provider, price, and any recurring-billing behavior before implementation.
+
+### Gate C — Paid launch
+- Implement payment checkout and server-side verification only after Gate B approval.
+- Enforce plan entitlements on the server; never trust browser-only plan labels or client-supplied usage counts.
+- Add payment webhook signature verification, idempotency, replay protection, subscription state reconciliation, cancellation/refund handling, and audit events.
+- Test with provider sandbox/test mode, then owner-approved low-value live transaction and refund.
+- Publish accurate terms and pricing only after all preceding checks pass.
+
+## 7. Sales qualification and onboarding
 
 Before enabling an external customer:
 1. Confirm the customer owns or is authorized to assess each target.
-2. Explain the early-access scope and known limitations.
+2. Explain Early Access scope and known limitations.
 3. Have the customer create an account and verify access to the live product.
 4. Start with one low-risk, customer-authorized website.
-5. Review the output with the customer and distinguish confirmed observations from informational signals.
+5. Review output with the customer and distinguish confirmed observations from informational signals.
 6. Record feedback on accuracy, clarity, usefulness, monitoring expectations, and willingness to pay.
 7. Do not promise remediation, incident response, or a security certification.
 
-## 7. Feedback questions
-
-- Which finding was most useful, and why?
-- Did any result appear incorrect, unclear, or incomplete?
-- Was the scan report actionable for your team?
-- Which workflow would you use weekly?
-- What would you need before relying on monitoring?
-- Would you pay for this workflow? If yes, what billing basis and budget range would be reasonable?
-- What must be fixed before you would recommend Sentinel AI?
-
-## 8. Go-to-market sequence
-
-1. Resolve public-access and legal/trust blockers.
-2. Complete a focused live-product verification of the workflows being offered.
-3. Prepare a short demonstration using real, clearly attributed results and a target the operator is authorized to assess.
-4. Invite the first 10 users through direct, relevant outreach (business owners and security practitioners).
-5. Gather structured feedback and publish no customer logos, quotes, or results without explicit permission.
-6. Only then decide on pricing and payment integration.
-
-## 9. Claims we must not make
+## 8. Claims we must not make
 
 Do not claim:
 - Enterprise-grade certification or independent audit unless documented.
 - Complete protection, guaranteed security, zero vulnerabilities, or guaranteed detection.
 - Full penetration testing, autonomous exploitation, or incident response.
-- Live global attack tracking; the globe illustration is explicitly illustrative, not a live attack map.
+- Live global attack tracking; the globe illustration is illustrative, not a live attack map.
 - Automated team email invitations or payment processing.
 - Customer outcomes, testimonials, uptime, or detection rates without measured evidence and permission.
 
-## 10. Owner decisions still required
+## 9. Owner decisions / actions required
 
-- Approve the first paid offer and price only after the live scope is verified.
-- Choose an available, lawful payment route for a Pakistan-based seller and verify actual receiving/withdrawal eligibility before advertising checkout.
-- Supply a customer-support contact address.
-- Approve final Terms, Privacy, refund/cancellation, and data-retention wording.
-- Authorize any Vercel SSO/public-access setting change and any Production release separately.
+The next customer-visible release is blocked until the owner explicitly authorizes the public-access decision. The exact Vercel project setting currently reports SSO protection enabled, and no custom domain is attached.
+
+**Single next owner action:** confirm whether you authorize disabling Vercel SSO/deployment protection for the Production `project-3jyda.vercel.app` hostname so ordinary customers can access the public product. No setting will be changed until that explicit approval is received.
+
+Separate owner approvals will still be required for:
+- Payment provider and legal seller/receiving-account verification.
+- First paid offer, price, billing period, and refund/cancellation rules.
+- Support contact and final legal/trust wording.
+- Any Production release, Supabase changes, secrets, OAuth, custom domain/DNS, or paid plan upgrade.
 
 ---
-This document is an internal sales-readiness baseline. It does not activate billing, change production behavior, or create a customer contract.
+This is an internal sales-readiness baseline. It does not activate billing, change Production behavior, change Vercel settings, or create a customer contract.
