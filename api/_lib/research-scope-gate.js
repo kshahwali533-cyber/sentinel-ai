@@ -20,7 +20,7 @@ function isNonPublicHost(hostname) {
     (a === 100 && b >= 64 && b <= 127) ||
     (a === 169 && b === 254) ||
     (a === 172 && b >= 16 && b <= 31) ||
-    (a === 192 && (b === 168 || (b === 0 && c === 0) || (b === 0 && c === 2))) ||
+    (a === 192 && (b === 168 || (b === 0 && c === 0) || (b === 0 && c === 2) || (b === 88 && c === 99))) ||
     (a === 198 && (b === 18 || b === 19 || (b === 51 && c === 100))) ||
     (a === 203 && b === 0 && c === 113) || a >= 224;
 }
@@ -55,8 +55,21 @@ function normalizeTarget(value) {
   }
 }
 
+function hasAmbiguousPathEncoding(pathname) {
+  // Proxies and origin servers may disagree on when encoded separators and
+  // dot segments are decoded. Reject ambiguous paths before scope matching.
+  return typeof pathname !== "string" ||
+    /%(?:2f|5c|2e|25)/i.test(pathname) ||
+    /[\\\u0000-\u001f\u007f]/.test(pathname);
+}
+
 function isPathWithinScope(pathname, allowedPath) {
-  if (typeof allowedPath !== "string" || !allowedPath.startsWith("/") || allowedPath.includes("..")) {
+  if (hasAmbiguousPathEncoding(pathname) ||
+      hasAmbiguousPathEncoding(allowedPath) ||
+      typeof allowedPath !== "string" ||
+      !allowedPath.startsWith("/") ||
+      allowedPath.includes("..") ||
+      allowedPath.includes("\\")) {
     return false;
   }
   const normalized = allowedPath.endsWith("/") ? allowedPath : `${allowedPath}/`;

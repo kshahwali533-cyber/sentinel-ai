@@ -150,6 +150,7 @@ test("denies localhost, private IPv4, link-local metadata, and IPv6 literal targ
     "https://10.1.2.3/security/report",
     "https://172.16.0.1/security/report",
     "https://192.168.1.1/security/report",
+    "https://192.88.99.1/security/report",
     "https://169.254.169.254/latest/meta-data/",
     "https://[::1]/security/report",
     "https://[fd00::1]/security/report"
@@ -158,3 +159,33 @@ test("denies localhost, private IPv4, link-local metadata, and IPv6 literal targ
   }
 });
 
+
+test("denies encoded separators and dot-segment path traversal", () => {
+  for (const targetUrl of [
+    "https://example.test/security/%2e%2e%2fadmin",
+    "https://example.test/security%2f..%2fadmin",
+    "https://example.test/security/%5c..%5cadmin",
+    "https://example.test/security/%252e%252e%252fadmin"
+  ]) {
+    assert.notEqual(
+      evaluateResearchScope({ ...request, targetUrl }).allowed,
+      true,
+      targetUrl
+    );
+  }
+});
+
+test("denies ambiguous encodings inside the approved path definition", () => {
+  const unsafeScope = {
+    ...baseCase,
+    authorized_assets: [{
+      origin: "https://example.test",
+      paths: ["/security%2f"],
+      excluded_paths: []
+    }]
+  };
+  assert.equal(evaluateResearchScope({
+    ...request,
+    authorizationRecord: unsafeScope
+  }).reason, "target_path_out_of_scope");
+});
