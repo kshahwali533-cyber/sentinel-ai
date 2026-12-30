@@ -239,3 +239,36 @@ test("Research API creates a written-authorization case under the authenticated 
   assert.equal(auditWrite.value.actor_user_id, USER.id);
   assert.equal(auditWrite.value.case_id, CASE_ID);
 });
+
+
+test("Research API fails closed when a created authorization case cannot be audited", async () => {
+  const CASE_ID = "55555555-5555-4555-8555-555555555555";
+  const admin = createQueryAdmin({
+    research_cases: [{
+      data: { id: CASE_ID, title: "Authorized review", authorization_status: "draft" },
+      error: null
+    }],
+    research_case_events: [{ data: null, error: { code: "AUDIT_WRITE_FAILED" } }]
+  });
+  const res = responseRecorder();
+  await createResearchHandler({ supabaseAdmin: admin })(
+    request({
+      action: "create_case",
+      title: "Authorized review",
+      description: "Bounded review.",
+      authorizationReference: "Permission REF-2",
+      authorizationEvidence: [{ label: "Permission letter", reference: "evidence/permission.pdf" }],
+      authorizedAssets: [{ origin: "https://example.com", paths: ["/"], excluded_paths: [] }],
+      allowedMethods: ["GET"],
+      allowedTestCategories: ["security_headers"],
+      scopeStartsAt: "2026-12-31T00:00:00.000Z",
+      scopeExpiresAt: "2027-01-07T00:00:00.000Z"
+    }),
+    res
+  );
+
+  assert.equal(res.statusCode, 503);
+  assert.match(res.body.error, /audit event could not be recorded/i);
+  assert.ok(admin.writes.some((item) => item.table === "research_cases"));
+  assert.ok(admin.writes.some((item) => item.table === "research_case_events"));
+});
