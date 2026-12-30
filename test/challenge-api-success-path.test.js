@@ -242,3 +242,29 @@ test("Challenge Hub export excludes private notes, raw evidence, and audit event
   assert.equal(res.body.report.privacy.raw_evidence_included, false);
   assert.equal(res.body.report.privacy.audit_events_included, false);
 });
+
+
+test("Challenge Hub does not report success when the create audit event fails", async () => {
+  const supabase = createQuerySupabase({
+    research_challenges: [{
+      data: { id: CHALLENGE_ID, title: "Authorized CTF review", challenge_type: "ctf" },
+      error: null
+    }],
+    research_challenge_events: [{ data: null, error: { code: "AUDIT_WRITE_FAILED" } }]
+  });
+  const res = responseRecorder();
+  await handleChallengeRequest(request({
+    action: "challenge_create",
+    title: "Authorized CTF review",
+    description: "Analysis notes only",
+    challengeType: "ctf",
+    sourceName: "Official program",
+    sourceUrl: "https://example.com",
+    scopeSnapshot: { allowed: ["https://example.com"] }
+  }), res, USER, supabase);
+
+  assert.equal(res.statusCode, 503);
+  assert.match(res.body.error, /audit event could not be recorded/i);
+  assert.ok(supabase.writes.some((item) => item.table === "research_challenges"));
+  assert.ok(supabase.writes.some((item) => item.table === "research_challenge_events"));
+});
