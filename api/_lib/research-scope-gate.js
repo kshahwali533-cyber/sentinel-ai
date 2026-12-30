@@ -55,11 +55,24 @@ function normalizeTarget(value) {
   }
 }
 
+function hasAmbiguousPathEncoding(pathname) {
+  // Proxies and origin servers may disagree on when encoded separators and
+  // dot segments are decoded. Reject ambiguous paths before scope matching.
+  return typeof pathname !== "string" ||
+    /%(?:2f|5c|2e|25)/i.test(pathname) ||
+    /[\\\u0000-\u001f\u007f]/.test(pathname);
+}
+
 function isPathWithinScope(pathname, allowedPath) {
-  if (typeof allowedPath !== "string" || !allowedPath.startsWith("/") || allowedPath.includes("..")) {
+  if (hasAmbiguousPathEncoding(pathname) ||
+      hasAmbiguousPathEncoding(allowedPath) ||
+      typeof allowedPath !== "string" ||
+      !allowedPath.startsWith("/") ||
+      allowedPath.includes("..") ||
+      allowedPath.includes("\\")) {
     return false;
   }
-  const normalized = allowedPath.endsWith("/") ? allowedPath : `${allowedPath}/`;
+  const normalized = allowedPath.endsWith("/") ? allowedPath : \`\${allowedPath}/\`;
   return pathname === allowedPath || pathname.startsWith(normalized);
 }
 
