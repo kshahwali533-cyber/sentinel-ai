@@ -72,7 +72,7 @@ function isPathWithinScope(pathname, allowedPath) {
       allowedPath.includes("\\")) {
     return false;
   }
-  const normalized = allowedPath.endsWith("/") ? allowedPath : \`\${allowedPath}/\`;
+  const normalized = allowedPath.endsWith("/") ? allowedPath : `${allowedPath}/`;
   return pathname === allowedPath || pathname.startsWith(normalized);
 }
 
