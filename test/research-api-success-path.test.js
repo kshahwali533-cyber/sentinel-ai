@@ -204,3 +204,38 @@ test("Research API rejects incomplete written-authorization cases before databas
   assert.match(res.body.error, /written authorization evidence/i);
   assert.equal(admin.calls.length, 0);
 });
+
+test("Research API creates a written-authorization case under the authenticated owner and audits it", async () => {
+  const CASE_ID = "44444444-4444-4444-8444-444444444444";
+  const admin = createQueryAdmin({
+    research_cases: [{
+      data: { id: CASE_ID, title: "Authorized review", authorization_status: "draft", created_at: "2026-12-31T00:00:00.000Z" },
+      error: null
+    }],
+    research_case_events: [{ data: null, error: null }]
+  });
+  const res = responseRecorder();
+  await createResearchHandler({ supabaseAdmin: admin })(
+    request({
+      action: "create_case",
+      title: "Authorized review",
+      description: "A bounded review with written permission.",
+      authorizationReference: "Permission letter REF-2026-01",
+      authorizationEvidence: [{ label: "Permission letter", reference: "evidence/permission-letter.pdf" }],
+      authorizedAssets: [{ origin: "https://example.com", paths: ["/"], excluded_paths: [] }],
+      allowedMethods: ["GET", "HEAD"],
+      allowedTestCategories: ["security_headers"],
+      scopeStartsAt: "2026-12-31T00:00:00.000Z",
+      scopeExpiresAt: "2027-01-07T00:00:00.000Z"
+    }),
+    res
+  );
+
+  assert.equal(res.statusCode, 201);
+  assert.equal(res.body.case.id, CASE_ID);
+  const caseWrite = admin.writes.find((item) => item.table === "research_cases");
+  assert.equal(caseWrite.value.owner_user_id, USER.id);
+  const auditWrite = admin.writes.find((item) => item.table === "research_case_events");
+  assert.equal(auditWrite.value.actor_user_id, USER.id);
+  assert.equal(auditWrite.value.case_id, CASE_ID);
+});
