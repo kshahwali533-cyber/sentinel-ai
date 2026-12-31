@@ -149,21 +149,15 @@ test("monitoring worker completes a claimed scan, records a change alert, and up
   const fetchCalls = [];
   const fakeFetch = async (url, options) => {
     fetchCalls.push({ url, options });
-    return {
-      ok: true,
-      status: 200,
-      async json() {
-        return {
-          score: 64,
-          riskLevel: "High",
-          website: "https://owned.example/",
-          checks: [
-            { name: "HSTS", status: "WARNING" },
-            { name: "CSP", status: "PASS" }
-          ]
-        };
-      }
-    };
+    return new Response(JSON.stringify({
+      score: 64,
+      riskLevel: "High",
+      website: "https://owned.example/",
+      checks: [
+        { name: "HSTS", status: "WARNING" },
+        { name: "CSP", status: "PASS" }
+      ]
+    }), { status: 200, headers: { "content-type": "application/json" } });
   };
   const worker = createMonitoringWorkerHandler({
     supabaseAdmin: admin,
@@ -272,7 +266,7 @@ test("monitoring worker marks a run failed and reschedules after repeated scan f
     supabaseAdmin: admin,
     fetchImpl: async () => {
       scanCalls += 1;
-      return { ok: false, status: 503, async json() { return {}; } };
+      return new Response("upstream unavailable", { status: 503 });
     },
     waitImpl: async () => {},
     env: { CRON_SECRET: "failure-test-secret", VERCEL_ENV: "preview" }
@@ -354,13 +348,10 @@ test("monitoring worker continues processing later sites when one site fails", a
       if (target === "https://first.example") {
         return { ok: false, status: 503, async json() { return {}; } };
       }
-      return {
-        ok: true,
+      return new Response(JSON.stringify({ score: 88, riskLevel: "Low", website: target, checks: [] }), {
         status: 200,
-        async json() {
-          return { score: 88, riskLevel: "Low", website: target, checks: [] };
-        }
-      };
+        headers: { "content-type": "application/json" }
+      });
     },
     waitImpl: async () => {},
     env: { CRON_SECRET: "batch-test-secret", VERCEL_ENV: "preview" }
@@ -439,11 +430,7 @@ test("monitoring worker reports failure-record persistence errors instead of hid
   };
   const worker = createMonitoringWorkerHandler({
     supabaseAdmin: admin,
-    fetchImpl: async () => ({
-      ok: false,
-      status: 503,
-      async json() { return {}; }
-    }),
+    fetchImpl: async () => new Response("upstream unavailable", { status: 503 }),
     waitImpl: async () => {},
     env: { CRON_SECRET: "persistence-test-secret", VERCEL_ENV: "preview" }
   });
