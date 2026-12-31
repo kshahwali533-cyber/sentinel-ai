@@ -22,20 +22,6 @@ async function ensureOwnedChallenge(supabaseAdmin, id, userId) {
     .eq("id", id).eq("owner_user_id", userId).maybeSingle();
 }
 
-async function recordEvent(supabaseAdmin, { challengeId, userId, eventType, details = {} }) {
-  const { error } = await supabaseAdmin.from("research_challenge_events").insert({
-    challenge_id: challengeId,
-    owner_user_id: userId,
-    actor_user_id: userId,
-    event_type: eventType,
-    details
-  });
-  if (error) {
-    const failure = new Error("Challenge Hub action could not be fully audited.");
-    failure.code = "CHALLENGE_AUDIT_WRITE_FAILED";
-    throw failure;
-  }
-}
 
 function unavailable(res) {
   return send(res, 503, {
@@ -279,9 +265,6 @@ export async function handleChallengeRequest(req, res, user, supabaseAdmin, body
     return send(res, 400, { error: "Unsupported Challenge Hub action." });
   } catch (error) {
     console.error("Sentinel Challenge Hub API error:", error);
-    if (error?.code === "CHALLENGE_AUDIT_WRITE_FAILED") {
-      return send(res, 503, { error: "The challenge action may have been saved, but its audit event could not be recorded. Reload before retrying." });
-    }
     if (isChallengeTableMissing(error)) return unavailable(res);
     return send(res, 500, { error: "Unable to process this Challenge Hub request safely." });
   }
