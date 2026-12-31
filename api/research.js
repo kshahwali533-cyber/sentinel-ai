@@ -203,46 +203,29 @@ export function createResearchHandler({ supabaseAdmin = createSupabaseAdmin() } 
           expires - starts > 31 * 24 * 60 * 60 * 1000) {
         return send(res, 400, { error: "Provide written authorization evidence, HTTPS assets, safe methods, categories, and a scope window of no more than 31 days." });
       }
-      const { data, error } = await supabaseAdmin.from("research_cases").insert({
-        owner_user_id: user.id, title, description, authorization_reference: authorizationReference,
-        authorization_evidence: evidence, authorized_assets: assets,
-        allowed_methods: [...new Set(methods)], allowed_test_categories: [...new Set(categories)],
-        excluded_methods: [], scope_starts_at: new Date(starts).toISOString(),
-        scope_expires_at: new Date(expires).toISOString(), authorization_status: "draft"
-      }).select("id,title,authorization_status,created_at").single();
-      if (error) throw error;
-      await recordResearchCaseEvent(supabaseAdmin, {
-        caseId: data.id, actorUserId: user.id, eventType: "case.created",
-        details: { authorization_reference_present: true, asset_count: assets.length }
+      const { data, error } = await supabaseAdmin.rpc("create_research_case_with_event", {
+        p_actor_user_id: user.id,
+        p_case: {
+          title, description, authorization_reference: authorizationReference,
+          authorization_evidence: evidence, authorized_assets: assets,
+          allowed_methods: [...new Set(methods)],
+          allowed_test_categories: [...new Set(categories)],
+          excluded_methods: [], scope_starts_at: new Date(starts).toISOString(),
+          scope_expires_at: new Date(expires).toISOString()
+        }
       });
+      if (error) throw error;
       return send(res, 201, { case: data });
     }
 
     if (action === "revoke_case_authorization") {
       if (!validId(body.caseId)) return send(res, 400, { error: "Choose a valid authorization case." });
-      const { data: researchCase, error: caseError } = await supabaseAdmin.from("research_cases")
-        .select("id,authorization_status").eq("id", body.caseId).eq("owner_user_id", user.id).maybeSingle();
-      if (caseError) throw caseError;
-      if (!researchCase || !["authorized", "pending_review"].includes(researchCase.authorization_status)) {
-        return send(res, 404, { error: "Active authorization case not found." });
-      }
-      const { data, error } = await supabaseAdmin.from("research_cases")
-        .update({ authorization_status: "revoked", updated_at: new Date().toISOString() })
-        .eq("id", researchCase.id).eq("owner_user_id", user.id)
-        .in("authorization_status", ["authorized", "pending_review"])
-        .select("id,authorization_status").maybeSingle();
-      if (error) throw error;
-      if (!data) return send(res, 409, { error: "Case authorization changed; reload and try again." });
-      const { data: revokedApprovals, error: approvalError } = await supabaseAdmin.from("research_case_approvals")
-        .update({ status: "revoked", reviewer_notes: "Parent case authorization revoked by its owner." })
-        .eq("case_id", researchCase.id).in("status", ["pending", "approved"])
-        .select("id");
-      if (approvalError) throw approvalError;
-      await recordResearchCaseEvent(supabaseAdmin, {
-        caseId: researchCase.id, actorUserId: user.id, eventType: "case.authorization_revoked",
-        details: { revoked_approval_count: (revokedApprovals || []).length }
+      const { data, error } = await supabaseAdmin.rpc("revoke_research_case_with_event", {
+        p_case_id: body.caseId, p_actor_user_id: user.id
       });
-      return send(res, 200, { case: data, revoked_approvals: (revokedApprovals || []).length });
+      if (error) throw error;
+      if (!data) return send(res, 404, { error: "Active authorization case not found." });
+      return send(res, 200, data);
     }
 
     if (action === "assign_reviewer") {
@@ -295,16 +278,11 @@ export function createResearchHandler({ supabaseAdmin = createSupabaseAdmin() } 
 
     if (action === "submit_case_for_review") {
       if (!validId(body.caseId)) return send(res, 400, { error: "Choose a valid research case." });
-      const { data, error } = await supabaseAdmin.from("research_cases")
-        .update({ authorization_status: "pending_review", updated_at: new Date().toISOString() })
-        .eq("id", body.caseId).eq("owner_user_id", user.id)
-        .in("authorization_status", ["draft", "rejected"])
-        .select("id,authorization_status").maybeSingle();
+      const { data, error } = await supabaseAdmin.rpc("submit_research_case_for_review_with_event", {
+        p_case_id: body.caseId, p_actor_user_id: user.id
+      });
       if (error) throw error;
       if (!data) return send(res, 409, { error: "Case cannot be submitted in its current state." });
-      await recordResearchCaseEvent(supabaseAdmin, {
-        caseId: data.id, actorUserId: user.id, eventType: "case.submitted_for_review"
-      });
       return send(res, 200, { case: data });
     }
 
@@ -312,36 +290,15 @@ export function createResearchHandler({ supabaseAdmin = createSupabaseAdmin() } 
       if (!validId(body.caseId) || !["authorized", "rejected"].includes(body.decision)) {
         return send(res, 400, { error: "Choose a case and an authorized/rejected decision." });
       }
-      const { data: researchCase, error: caseError } = await supabaseAdmin.from("research_cases")
-        .select("id,owner_user_id,authorization_status,authorization_reference,authorization_evidence,authorized_assets,allowed_methods,allowed_test_categories,scope_starts_at,scope_expires_at")
-        .eq("id", body.caseId).maybeSingle();
-      if (caseError) throw caseError;
-      if (!researchCase) return send(res, 404, { error: "Research case not found." });
-      if (researchCase.owner_user_id === user.id) return send(res, 403, { error: "A case owner cannot approve their own authorization." });
-      const { data: assignment, error: assignmentError } = await supabaseAdmin.from("research_case_reviewers")
-        .select("case_id").eq("case_id", body.caseId).eq("reviewer_user_id", user.id).eq("status", "active").maybeSingle();
-      if (assignmentError) throw assignmentError;
-      if (!assignment) return send(res, 403, { error: "You are not an assigned reviewer for this case." });
-      if (researchCase.authorization_status !== "pending_review") return send(res, 409, { error: "Case is not awaiting review." });
-      if (body.decision === "authorized" &&
-          (!researchCase.authorization_reference || !Array.isArray(researchCase.authorization_evidence) ||
-           !researchCase.authorization_evidence.length || !Array.isArray(researchCase.authorized_assets) ||
-           !researchCase.authorized_assets.length || !researchCase.allowed_methods?.length ||
-           !researchCase.allowed_test_categories?.length ||
-           !researchCase.scope_starts_at || !researchCase.scope_expires_at ||
-           Date.parse(researchCase.scope_expires_at) <= Date.now())) {
+      const { data, error } = await supabaseAdmin.rpc("review_research_case_with_event", {
+        p_case_id: body.caseId, p_actor_user_id: user.id, p_decision: body.decision
+      });
+      if (error?.code === "42501") return send(res, 403, { error: "Only an assigned independent reviewer can review this case." });
+      if (error?.message?.includes("RESEARCH_AUTHORIZATION_EVIDENCE_INCOMPLETE")) {
         return send(res, 400, { error: "Authorization evidence and a valid future scope window are required." });
       }
-      const { data, error } = await supabaseAdmin.from("research_cases")
-        .update({ authorization_status: body.decision, updated_at: new Date().toISOString() })
-        .eq("id", body.caseId).eq("authorization_status", "pending_review")
-        .select("id,authorization_status").maybeSingle();
       if (error) throw error;
-      if (!data) return send(res, 409, { error: "Case state changed; reload and review again." });
-      await recordResearchCaseEvent(supabaseAdmin, {
-        caseId: data.id, actorUserId: user.id, eventType: "case.reviewed",
-        details: { decision: body.decision }
-      });
+      if (!data) return send(res, 409, { error: "Case is not awaiting review or its state changed." });
       return send(res, 200, { case: data });
     }
 
