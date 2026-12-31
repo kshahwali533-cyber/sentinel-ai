@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 
 const client = readFileSync(new URL("../challenge-hub.js", import.meta.url), "utf8");
 const index = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+const design = readFileSync(new URL("../docs/CHALLENGE-HUB-MVP-DESIGN.md", import.meta.url), "utf8");
 
 test("Challenge Hub client preserves Preview Safe Mode before creating its auth client", () => {
   const safeGuard = client.indexOf("if (safeMode)");
@@ -100,4 +101,14 @@ test("Challenge Hub renders separate in-scope, excluded, permitted, prohibited, 
   assert.match(client, /scopeDraft\.permitted_method_mentions/);
   assert.match(client, /scopeDraft\.prohibited_method_mentions/);
   assert.match(client, /scopeDraft\.invalid_date_mentions/);
+});
+
+
+test("Challenge Hub clearly labels outcomes as user-reported rather than independently verified", () => {
+  assert.match(index, /documented outcomes/);
+  assert.doesNotMatch(index, /verified outcomes/);
+  assert.match(index, /Outcome labels are self-reported and linked to evidence IDs/);
+  assert.match(client, /Record research outcome/);
+  assert.match(client, /Research outcome \\(self-reported\\)/);
+  assert.match(design, /does not independently adjudicate the finding or determine bounty acceptance/);
 });
