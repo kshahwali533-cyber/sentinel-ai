@@ -191,3 +191,121 @@ revoke all on function public.assign_research_reviewer_with_event(uuid,uuid,uuid
 revoke all on function public.revoke_research_reviewer_with_event(uuid,uuid,uuid) from public,anon,authenticated;
 grant execute on function public.assign_research_reviewer_with_event(uuid,uuid,uuid) to service_role;
 grant execute on function public.revoke_research_reviewer_with_event(uuid,uuid,uuid) to service_role;
+
+create or replace function public.request_research_plan_approval_with_event(
+  p_case_id uuid, p_actor_user_id uuid, p_plan_hash text,
+  p_target_origin text, p_target_path text, p_method text, p_test_category text
+) returns jsonb
+language plpgsql security invoker set search_path = pg_catalog
+as $function$
+declare v_case public.research_cases; v_reviewer uuid; v_approval public.research_case_approvals;
+begin
+  if p_actor_user_id is null or p_case_id is null
+    or p_plan_hash !~ '^[0-9a-f]{64}$'
+    or p_target_origin !~ '^https://[^/?#]+$'
+    or p_target_path not like '/%' or p_target_path like '//%'
+    or p_method not in ('GET','HEAD','OPTIONS')
+    or p_test_category is null or char_length(trim(p_test_category)) not between 1 and 80 then
+    raise exception 'INVALID_RESEARCH_PLAN_APPROVAL_REQUEST';
+  end if;
+  select * into v_case from public.research_cases
+  where id=p_case_id and owner_user_id=p_actor_user_id for update;
+  if not found or v_case.authorization_status <> 'authorized'
+     or v_case.scope_expires_at is null or v_case.scope_expires_at <= now() then
+    raise exception 'RESEARCH_CASE_NOT_AUTHORIZED' using errcode='42501';
+  end if;
+  select reviewer_user_id into v_reviewer
+  from public.research_case_reviewers
+  where case_id=p_case_id and status='active'
+    and reviewer_user_id <> p_actor_user_id
+  order by assigned_at asc limit 1;
+  if v_reviewer is null then
+    raise exception 'RESEARCH_INDEPENDENT_REVIEWER_REQUIRED' using errcode='42501';
+  end if;
+  insert into public.research_case_approvals(
+    case_id,plan_hash,target_origin,target_path,method,test_category,
+    status,reviewer_user_id,reviewer_notes,approved_at,expires_at
+  ) values (
+    p_case_id,p_plan_hash,p_target_origin,p_target_path,p_method,p_test_category,
+    'pending',v_reviewer,'',null,null
+  ) on conflict (case_id,plan_hash) do update set
+    target_origin=excluded.target_origin,target_path=excluded.target_path,
+    method=excluded.method,test_category=excluded.test_category,
+    status='pending',reviewer_user_id=excluded.reviewer_user_id,
+    reviewer_notes='',approved_at=null,expires_at=null,created_at=now()
+  returning * into v_approval;
+  insert into public.research_case_events(case_id,actor_user_id,event_type,details)
+  values (p_case_id,p_actor_user_id,'plan.submitted_for_approval',
+    jsonb_build_object('plan_hash',p_plan_hash,'target_origin',p_target_origin,
+      'target_path',p_target_path,'method',p_method,'test_category',p_test_category));
+  return jsonb_build_object('id',v_approval.id,'case_id',v_approval.case_id,
+    'plan_hash',v_approval.plan_hash,'status',v_approval.status,
+    'reviewer_user_id',v_approval.reviewer_user_id,'created_at',v_approval.created_at);
+end;
+$function$;
+
+create or replace function public.decide_research_plan_approval_with_event(
+  p_approval_id uuid, p_actor_user_id uuid, p_decision text, p_notes text
+) returns jsonb
+language plpgsql security invoker set search_path = pg_catalog
+as $function$
+declare v_approval public.research_case_approvals; v_case public.research_cases;
+begin
+  if p_decision not in ('approved','rejected') or p_notes is null or char_length(p_notes)>3000 then
+    raise exception 'INVALID_RESEARCH_PLAN_DECISION';
+  end if;
+  select * into v_approval from public.research_case_approvals
+  where id=p_approval_id and reviewer_user_id=p_actor_user_id for update;
+  if not found or v_approval.status <> 'pending' then return null; end if;
+  select * into v_case from public.research_cases where id=v_approval.case_id for update;
+  if not found or v_case.authorization_status <> 'authorized'
+     or v_case.scope_expires_at is null or v_case.scope_expires_at <= now()
+     or not exists(select 1 from public.research_case_reviewers r
+       where r.case_id=v_approval.case_id and r.reviewer_user_id=p_actor_user_id and r.status='active') then
+    raise exception 'RESEARCH_REVIEWER_OR_CASE_AUTHORIZATION_INACTIVE' using errcode='42501';
+  end if;
+  update public.research_case_approvals set
+    status=p_decision,reviewer_notes=p_notes,
+    approved_at=case when p_decision='approved' then now() else null end,
+    expires_at=case when p_decision='approved' then now()+interval '1 hour' else null end
+  where id=p_approval_id returning * into v_approval;
+  insert into public.research_case_events(case_id,actor_user_id,event_type,details)
+  values (v_approval.case_id,p_actor_user_id,'plan.reviewed',
+    jsonb_build_object('approval_id',p_approval_id,'decision',p_decision));
+  return jsonb_build_object('id',v_approval.id,'case_id',v_approval.case_id,
+    'status',v_approval.status,'approved_at',v_approval.approved_at,'expires_at',v_approval.expires_at);
+end;
+$function$;
+
+create or replace function public.revoke_research_plan_approval_with_event(
+  p_approval_id uuid, p_actor_user_id uuid, p_notes text
+) returns jsonb
+language plpgsql security invoker set search_path = pg_catalog
+as $function$
+declare v_approval public.research_case_approvals;
+begin
+  if p_notes is null or char_length(p_notes)>3000 then
+    raise exception 'INVALID_RESEARCH_PLAN_REVOCATION';
+  end if;
+  select * into v_approval from public.research_case_approvals
+  where id=p_approval_id and reviewer_user_id=p_actor_user_id for update;
+  if not found or v_approval.status <> 'approved' then return null; end if;
+  if not exists(select 1 from public.research_case_reviewers r
+    where r.case_id=v_approval.case_id and r.reviewer_user_id=p_actor_user_id and r.status='active') then
+    raise exception 'RESEARCH_REVIEWER_ASSIGNMENT_INACTIVE' using errcode='42501';
+  end if;
+  update public.research_case_approvals set status='revoked',reviewer_notes=p_notes
+  where id=p_approval_id returning * into v_approval;
+  insert into public.research_case_events(case_id,actor_user_id,event_type,details)
+  values (v_approval.case_id,p_actor_user_id,'plan.revoked',
+    jsonb_build_object('approval_id',p_approval_id));
+  return jsonb_build_object('id',v_approval.id,'case_id',v_approval.case_id,'status',v_approval.status);
+end;
+$function$;
+
+revoke all on function public.request_research_plan_approval_with_event(uuid,uuid,text,text,text,text,text) from public,anon,authenticated;
+revoke all on function public.decide_research_plan_approval_with_event(uuid,uuid,text,text) from public,anon,authenticated;
+revoke all on function public.revoke_research_plan_approval_with_event(uuid,uuid,text) from public,anon,authenticated;
+grant execute on function public.request_research_plan_approval_with_event(uuid,uuid,text,text,text,text,text) to service_role;
+grant execute on function public.decide_research_plan_approval_with_event(uuid,uuid,text,text) to service_role;
+grant execute on function public.revoke_research_plan_approval_with_event(uuid,uuid,text) to service_role;
