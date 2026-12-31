@@ -381,3 +381,18 @@ test("shared product-event rate-limit rows have indexed hourly cleanup", () => {
   assert.match(rateLimitMigration, /17 \* \* \* \*/);
   assert.match(rateLimitMigration, /24 hours/);
 });
+
+
+test("product event endpoint fails closed when the shared rate limiter throws", async () => {
+  const admin = createAdmin();
+  admin.rpc = async () => { throw new Error("rate limiter transport failed"); };
+  const handler = createUsageHandler({ admin, env: TEST_ENV, now: () => NOW });
+  const res = responseRecorder();
+  await handler({
+    method: "POST",
+    headers: { host: "sentinel.example", origin: "https://sentinel.example", "x-real-ip": "203.0.113.224" },
+    body: { event_name: "section_view", session_id: "session-ratelimit-throw", feature: "scanner" }
+  }, res);
+  assert.equal(res.statusCode, 503);
+  assert.equal(admin.inserts.length, 0);
+});
