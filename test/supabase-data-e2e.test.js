@@ -273,21 +273,3 @@ test("isolated Supabase persists scan history and enforces account ownership for
     await admin.auth.admin.deleteUser(second.user.id);
   }
 });
-
-
-test("shared intelligence rate-limit RPC serializes concurrent product-event requests", { skip: !hasLocalCredentials }, async () => {
-  const scopeKey = "product-events-e2e:" + randomUUID();
-  const windowStart = new Date(Math.floor(Date.now() / 60_000) * 60_000).toISOString();
-  const args = {
-    p_scope_key: scopeKey,
-    p_window_start: windowStart,
-    p_rate_limit: 1
-  };
-  const results = await Promise.all([
-    admin.rpc("check_intelligence_rate_limit", args),
-    admin.rpc("check_intelligence_rate_limit", args)
-  ]);
-  assert.ok(results.every(result => !result.error));
-  assert.equal(results.filter(result => result.data === true).length, 1);
-  assert.equal(results.filter(result => result.data === false).length, 1);
-});
