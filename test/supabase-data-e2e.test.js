@@ -132,16 +132,12 @@ test("isolated Supabase persists scan history and enforces account ownership for
         assert.equal(options.method, "POST");
         assert.equal(options.headers["x-sentinel-monitor-worker"], "isolated-worker-secret");
         assert.deepEqual(JSON.parse(options.body), { url: "https://owned-e2e.example" });
-        return {
-          ok: true,
-          status: 200,
-          json: async () => ({
-            website: "https://owned-e2e.example",
-            score: 90,
-            riskLevel: "Medium",
-            checks: [{ name: "HSTS", status: "PASS" }]
-          })
-        };
+        return new Response(JSON.stringify({
+          website: "https://owned-e2e.example",
+          score: 90,
+          riskLevel: "Medium",
+          checks: [{ name: "HSTS", status: "PASS" }]
+        }), { status: 200, headers: { "content-type": "application/json" } });
       }
     });
     assert.deepEqual(workerSummary, {

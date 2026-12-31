@@ -1,6 +1,7 @@
 import { timingSafeEqual } from "node:crypto";
 
 import net from "node:net";
+import { readTextLimited } from "./read-limited.js";
 
 export function normalizeMonitoringTarget(value) {
   if (typeof value !== "string" || value.length > 2048) {
@@ -133,11 +134,30 @@ export async function fetchMonitoringScan(
         body: JSON.stringify({ url: targetUrl }),
         signal: AbortSignal.timeout(timeoutMs)
       });
-      const scan = await response.json().catch(() => ({}));
-      if (response.ok) {
+      if (!response.ok) {
+        try {
+          await response.body?.cancel();
+        } catch {
+          // Cleanup failure must not hide the upstream status.
+        }
+        const retryable = response.status === 429 || response.status >= 500;
+        lastError = new Error("MONITORING_SCAN_HTTP_" + response.status);
+        lastError.retryable = retryable;
+        if (!retryable) throw lastError;
+      } else {
+        let scan;
+        try {
+          const responseText = await readTextLimited(response, 256 * 1024, timeoutMs);
+          scan = JSON.parse(responseText);
+        } catch {
+          lastError = new Error("MONITORING_SCAN_INVALID_RESPONSE");
+          lastError.retryable = false;
+          throw lastError;
+        }
         const score = Number(scan?.score ?? scan?.securityScore);
         const hasValidScore = Number.isFinite(score) && score >= 0 && score <= 100;
-        const hasValidRisk = typeof scan?.riskLevel === "string" && scan.riskLevel.trim().length > 0;
+        const riskLevel = typeof scan?.riskLevel === "string" ? scan.riskLevel.trim().toLowerCase() : "";
+        const hasValidRisk = ["low", "medium", "high", "critical"].includes(riskLevel);
         if (hasValidScore && hasValidRisk) {
           return { scan, attempts: attempt + 1 };
         }
@@ -145,10 +165,6 @@ export async function fetchMonitoringScan(
         lastError.retryable = false;
         throw lastError;
       }
-      const retryable = response.status === 429 || response.status >= 500;
-      lastError = new Error("MONITORING_SCAN_HTTP_" + response.status);
-      lastError.retryable = retryable;
-      if (!retryable) throw lastError;
     } catch (error) {
       if (error?.retryable === false) throw error;
       lastError = error;
