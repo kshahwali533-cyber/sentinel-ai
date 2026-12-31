@@ -53,8 +53,8 @@ test("case owners can revoke authorization and invalidate every pending or appro
 
 test("case owners can revoke reviewers and invalidate that reviewer's plans", () => {
   assert.match(api, /action === "revoke_reviewer"/);
-  assert.match(api, /eq\("reviewer_user_id", body\.reviewerUserId\)\.eq\("status", "active"\)/);
-  assert.match(api, /reviewer\.revoked/);
+  assert.match(api, /revoke_research_reviewer_with_event/);
+  assert.match(atomicMigration, /reviewer\.revoked/);
 });
 
 test("approved plans can be revoked only by their assigned active reviewer", () => {
@@ -71,7 +71,9 @@ test("case lifecycle mutations commit with audit events atomically", () => {
     "create_research_case_with_event",
     "revoke_research_case_with_event",
     "submit_research_case_for_review_with_event",
-    "review_research_case_with_event"
+    "review_research_case_with_event",
+    "assign_research_reviewer_with_event",
+    "revoke_research_reviewer_with_event"
   ];
   for (const fn of functions) {
     assert.ok(atomicMigration.includes("function public." + fn), fn);
@@ -82,4 +84,6 @@ test("case lifecycle mutations commit with audit events atomically", () => {
   assert.match(api, /rpc\("revoke_research_case_with_event"/);
   assert.match(api, /rpc\("submit_research_case_for_review_with_event"/);
   assert.match(api, /rpc\("review_research_case_with_event"/);
+  assert.match(api, /rpc\("assign_research_reviewer_with_event"/);
+  assert.match(api, /rpc\("revoke_research_reviewer_with_event"/);
 });
