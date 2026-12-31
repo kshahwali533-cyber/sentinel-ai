@@ -400,7 +400,7 @@ test("product event endpoint fails closed when the shared rate limiter throws", 
 
 
 test("privacy notice discloses short-lived keyed IP rate limiting", () => {
-  assert.match(privacyNotice, /We do not store raw IP addresses/);
+  assert.match(privacyNotice, /Our analytics database does not store raw IP addresses/);
   assert.match(privacyNotice, /keyed client-IP hash/);
   assert.match(privacyNotice, /scheduled for deletion within 24 hours/);
 });
