@@ -17,6 +17,7 @@ test("every static internal navigation anchor resolves to a unique section ID", 
 test("all primary Sentinel AI modules and account entry point have section targets", () => {
   const requiredTargets = [
     "home",
+    "command-center",
     "features",
     "scanner",
     "agent-security",
