@@ -22,8 +22,10 @@ test("feature analytics records explicit safe action labels without user-entered
 
 
 test("browser and server product analytics feature allowlists stay in sync", () => {
-  const clientBlock = source.match(/const FEATURE_IDS = new Set\\(\\[([\\s\\S]*?)\\]\\);/)?.[1] || "";
-  const serverBlock = usageSource.match(/const PRODUCT_FEATURES = new Set\\(\\[([\\s\\S]*?)\\]\\);/)?.[1] || "";
+  const clientStart = source.indexOf("const FEATURE_IDS = new Set([");
+  const serverStart = usageSource.indexOf("const PRODUCT_FEATURES = new Set([");
+  const clientBlock = clientStart >= 0 ? source.slice(clientStart, source.indexOf("]);", clientStart)) : "";
+  const serverBlock = serverStart >= 0 ? usageSource.slice(serverStart, usageSource.indexOf("]);", serverStart)) : "";
   const values = (block) => (block.match(/"([^"]+)"/g) || []).map(value => value.slice(1, -1)).sort();
   assert.ok(clientBlock, "client feature allowlist must exist");
   assert.ok(serverBlock, "server feature allowlist must exist");
