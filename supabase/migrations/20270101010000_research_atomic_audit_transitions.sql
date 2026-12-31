@@ -68,6 +68,9 @@ language plpgsql security invoker set search_path = pg_catalog
 as $function$
 declare v_case public.research_cases;
 begin
+  select * into v_case from public.research_cases
+  where id=p_case_id and owner_user_id=p_actor_user_id for update;
+  if not found then return null; end if;
   if not exists (
     select 1 from public.research_case_reviewers r
     where r.case_id=p_case_id and r.status='active'
