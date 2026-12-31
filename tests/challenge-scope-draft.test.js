@@ -76,3 +76,18 @@ Submit findings privately to the program owner.`);
   assert.deepEqual(result.date_mentions, ["2026-12-15", "2026-12-31"]);
   assert.equal(result.authorization_granted, false);
 });
+
+
+test("rejects IPv6 literals and local or internal DNS names from scope candidates", () => {
+  const result = analyzeChallengeScopeText(
+    "In scope: https://[::1] https://localhost https://service.internal https://router.local https://printer.home.arpa"
+  );
+  assert.deepEqual(result.in_scope_assets, []);
+});
+
+test("rejects wildcard patterns for local and internal DNS suffixes", () => {
+  const result = analyzeChallengeScopeText(
+    "In-scope assets: https://*.localhost https://*.internal https://*.local"
+  );
+  assert.deepEqual(result.in_scope_assets, []);
+});
