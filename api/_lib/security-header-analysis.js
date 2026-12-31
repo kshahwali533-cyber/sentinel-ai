@@ -49,9 +49,27 @@ const REFERRER_POLICIES = new Set([
   "same-origin", "strict-origin", "strict-origin-when-cross-origin", "unsafe-url"
 ]);
 
+const RESTRICTIVE_REFERRER_POLICIES = new Set([
+  "no-referrer", "same-origin", "strict-origin", "strict-origin-when-cross-origin"
+]);
+
+function effectiveReferrerPolicy(value) {
+  if (typeof value !== "string") return null;
+  const policies = value.split(",").map(item => item.trim().toLowerCase());
+  // Referrer-Policy supports a fallback list; the last recognized token wins.
+  for (let index = policies.length - 1; index >= 0; index--) {
+    if (REFERRER_POLICIES.has(policies[index])) return policies[index];
+  }
+  return null;
+}
+
 export function hasRecognizedReferrerPolicy(value) {
-  return typeof value === "string" &&
-    value.split(",").some(item => REFERRER_POLICIES.has(item.trim().toLowerCase()));
+  return effectiveReferrerPolicy(value) !== null;
+}
+
+export function hasRestrictiveReferrerPolicy(value) {
+  const policy = effectiveReferrerPolicy(value);
+  return policy !== null && RESTRICTIVE_REFERRER_POLICIES.has(policy);
 }
 
 export function hasRecognizedCrossOriginPolicy(value, kind) {
