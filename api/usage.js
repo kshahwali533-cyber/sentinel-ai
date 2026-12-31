@@ -33,11 +33,11 @@ const PRODUCT_EVENT_RATE_MAP_MAX = 5000;
 
 function recordProductEventRate(key, timestamp, limit) {
   const current = PRODUCT_EVENT_RATES.get(key);
-  if (!current || timestamp - current.startedAt >= PRODUCT_EVENT_WINDOW_MS) {
-    PRODUCT_EVENT_RATES.set(key, { startedAt: timestamp, count: 1 });
-  } else {
-    current.count += 1;
-  }
+  const next = !current || timestamp - current.startedAt >= PRODUCT_EVENT_WINDOW_MS
+    ? { startedAt: timestamp, count: 1 }
+    : { startedAt: current.startedAt, count: current.count + 1 };
+  PRODUCT_EVENT_RATES.delete(key);
+  PRODUCT_EVENT_RATES.set(key, next);
 
   if (PRODUCT_EVENT_RATES.size > PRODUCT_EVENT_RATE_MAP_MAX) {
     for (const [entryKey, entry] of PRODUCT_EVENT_RATES) {
@@ -52,7 +52,7 @@ function recordProductEventRate(key, timestamp, limit) {
     }
   }
 
-  return PRODUCT_EVENT_RATES.get(key)?.count > limit;
+  return next.count > limit;
 }
 
 function cleanProductPath(value) {
