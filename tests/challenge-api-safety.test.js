@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 
 const api = readFileSync(new URL("../api/_lib/challenge-api.js", import.meta.url), "utf8");
 const researchRoute = readFileSync(new URL("../api/research.js", import.meta.url), "utf8");
+const migration = readFileSync(new URL("../supabase/migrations/20270101010000_research_atomic_audit_transitions.sql", import.meta.url), "utf8");
 
 test("Challenge Hub uses the existing authenticated Research API route", () => {
   assert.match(researchRoute, /supabaseAdmin\.auth\.getUser\(token\)/);
@@ -32,8 +33,10 @@ test("Challenge Hub API does not expose destructive child-record deletion", () =
   assert.match(api, /challenge_archive/);
 });
 
-test("result updates verify evidence belongs to the selected challenge", () => {
-  assert.match(api, /from\("research_challenge_evidence"\)[\s\S]*eq\("challenge_id", owned\.id\)[\s\S]*eq\("owner_user_id", user\.id\)/);
+test("result updates verify evidence ownership inside the atomic database mutation", () => {
+  assert.match(api, /p_action: "set_result"/);
+  assert.match(migration, /CHALLENGE_EVIDENCE_NOT_OWNED/);
+  assert.match(migration, /research_challenge_evidence e[\s\S]*e\.challenge_id=p_challenge_id[\s\S]*e\.owner_user_id=p_owner_user_id/);
 });
 
 test("new challenges start unreviewed and archive only through the archive action", () => {
@@ -47,4 +50,19 @@ test("Challenge Hub report export excludes private notes, raw evidence and audit
   assert.match(api, /private_notes_included: false/);
   assert.match(api, /raw_evidence_included: false/);
   assert.match(api, /audit_events_included: false/);
+});
+
+test("Challenge Hub state changes and audit events commit atomically through server-only RPCs", () => {
+  assert.match(api, /rpc\("create_research_challenge_with_event"/);
+  assert.match(api, /rpc\("mutate_research_challenge_with_event"/);
+  const functions = ["create_research_challenge_with_event", "mutate_research_challenge_with_event"];
+  for (const fn of functions) {
+    assert.ok(migration.includes("function public." + fn), fn);
+    assert.ok(migration.includes("revoke all on function public." + fn), fn);
+    assert.match(migration, new RegExp("grant execute on function public\\." + fn + "\\([\\s\\S]*?\\) to service_role;"), fn);
+  }
+  assert.doesNotMatch(api, /from\("research_challenges"\)\s*\.insert/);
+  assert.doesNotMatch(api, /from\("research_challenges"\)\s*\.update/);
+  assert.doesNotMatch(api, /from\("research_challenge_notes"\)\s*\.insert/);
+  assert.doesNotMatch(api, /from\("research_challenge_evidence"\)\s*\.insert/);
 });
