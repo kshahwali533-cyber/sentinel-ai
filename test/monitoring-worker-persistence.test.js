@@ -53,11 +53,7 @@ test("monitoring worker reports failed run and reschedule persistence", async ()
     origin: "https://sentinel.example",
     secret: "cron-test-secret",
     now: () => new Date("2026-11-26T00:00:00.000Z"),
-    fetchImpl: async () => ({
-      ok: false,
-      status: 403,
-      async json() { return {}; }
-    })
+    fetchImpl: async () => new Response("forbidden", { status: 403 })
   });
 
   assert.equal(result.claimed, 1);
@@ -77,11 +73,7 @@ test("monitoring worker continues processing when failure-state writes fail", as
     origin: "https://sentinel.example",
     secret: "cron-test-secret",
     now: () => new Date("2026-11-26T00:00:00.000Z"),
-    fetchImpl: async () => ({
-      ok: false,
-      status: 403,
-      async json() { return {}; }
-    })
+    fetchImpl: async () => new Response("forbidden", { status: 403 })
   });
 
   assert.equal(result.claimed, 2);
