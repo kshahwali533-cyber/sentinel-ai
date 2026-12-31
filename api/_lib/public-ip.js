@@ -55,8 +55,6 @@ function inIPv6Range(value, network, prefix) {
 
 const BLOCKED_IPV6_RANGES = [
   ["2001::", 23],
-  // ORCHIDv2 identifiers are not globally reachable unicast addresses.
-  ["2001:20::", 28],
   ["2001:db8::", 32],
   ["2002::", 16],
   ["3fff::", 20]
