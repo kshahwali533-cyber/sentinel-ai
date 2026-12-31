@@ -92,3 +92,9 @@ test("case lifecycle mutations commit with audit events atomically", () => {
   assert.match(api, /rpc\("decide_research_plan_approval_with_event"/);
   assert.match(api, /rpc\("revoke_research_plan_approval_with_event"/);
 });
+
+test("Research case submission requires an independent active reviewer", () => {
+  assert.match(atomicMigration, /RESEARCH_INDEPENDENT_REVIEWER_REQUIRED/);
+  assert.match(atomicMigration, /reviewer_user_id <> p_actor_user_id/);
+  assert.match(api, /Assign an independent active reviewer before submitting this case/);
+});
