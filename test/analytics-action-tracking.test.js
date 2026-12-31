@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 const source = readFileSync(new URL("../sentinel-analytics.js", import.meta.url), "utf8");
+const usageSource = readFileSync(new URL("../api/usage.js", import.meta.url), "utf8");
 
 test("feature analytics records explicit safe action labels without user-entered values", () => {
   assert.ok(source.includes("control.dataset?.action?.trim().toLowerCase()"));
@@ -17,4 +18,16 @@ test("feature analytics records explicit safe action labels without user-entered
   assert.ok(source.includes('"sign-in-user", "sign-up-user", "sign-out-user"'));
   assert.ok(source.includes('"toggle-password", "reset-password", "update-password"'));
   assert.doesNotMatch(source, /feature === "home"/);
+});
+
+
+test("browser and server product analytics feature allowlists stay in sync", () => {
+  const clientStart = source.indexOf("const FEATURE_IDS = new Set([");
+  const serverStart = usageSource.indexOf("const PRODUCT_FEATURES = new Set([");
+  const clientBlock = clientStart >= 0 ? source.slice(clientStart, source.indexOf("]);", clientStart)) : "";
+  const serverBlock = serverStart >= 0 ? usageSource.slice(serverStart, usageSource.indexOf("]);", serverStart)) : "";
+  const values = (block) => (block.match(/"([^"]+)"/g) || []).map(value => value.slice(1, -1)).sort();
+  assert.ok(clientBlock, "client feature allowlist must exist");
+  assert.ok(serverBlock, "server feature allowlist must exist");
+  assert.deepEqual(values(clientBlock), values(serverBlock));
 });

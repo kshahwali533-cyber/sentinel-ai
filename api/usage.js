@@ -16,7 +16,7 @@ const PRODUCT_EVENT_NAMES = new Set([
   "login_success", "scan_started", "rescan_started"
 ]);
 const PRODUCT_FEATURES = new Set([
-  "home", "features", "agent-security", "scanner", "analytics", "history",
+  "home", "command-center", "features", "agent-security", "scanner", "analytics", "history",
   "monitoring", "intelligence", "research", "challenge-hub", "teams", "usage"
 ]);
 const PRODUCT_IGNORED_ACTIONS = new Set([
