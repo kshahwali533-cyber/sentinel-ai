@@ -11,6 +11,14 @@ function reply(res, status, body) {
   return res.status(status).json(body);
 }
 
+function requireAuditWrite(error) {
+  if (!error) return;
+  const failure = new Error("The workspace action may have succeeded, but its audit event could not be recorded.");
+  failure.code = "ORGANIZATION_AUDIT_WRITE_FAILED";
+  failure.cause = error;
+  throw failure;
+}
+
 async function getUser(req) {
   const header = req.headers.authorization || "";
   const token = header.startsWith("Bearer ") ? header.slice(7).trim() : "";
@@ -91,7 +99,7 @@ export default async function handler(req, res) {
           audit_export_enabled: data.audit_export_enabled
         }
       });
-      if (auditError) console.error("Workspace policy audit event failed:", auditError);
+      requireAuditWrite(auditError);
       return reply(res, 200, { policy: data });
     }
 
@@ -111,7 +119,7 @@ export default async function handler(req, res) {
         event_type: "workspace.audit_exported",
         details: { exported_rows: (events || []).length, format: "json" }
       });
-      if (auditError) console.error("Audit export event failed:", auditError);
+      requireAuditWrite(auditError);
       return reply(res, 200, {
         exported_at: new Date().toISOString(),
         organization,
@@ -124,6 +132,11 @@ export default async function handler(req, res) {
     return reply(res, 400, { error: "Unsupported workspace administration action." });
   } catch (error) {
     console.error("Sentinel organization admin API error:", error);
+    if (error?.code === "ORGANIZATION_AUDIT_WRITE_FAILED") {
+      return reply(res, 503, {
+        error: "The workspace action may have succeeded, but its audit event could not be saved. Refresh before retrying."
+      });
+    }
     return reply(res, 500, { error: "Unable to process the workspace administration request safely." });
   }
 }
