@@ -168,4 +168,11 @@ test("report API rejects unknown check statuses instead of excluding them from t
   });
   assert.equal(result.statusCode, 400);
   assert.match(result.payload.error, /recognized PASS, WARNING, or INFO status/);
+
+  const paddedStatus = await invoke({
+    website: "https://example.com",
+    securityScore: 100,
+    checks: [{ name: "HTTPS", status: " PASS " }]
+  });
+  assert.equal(paddedStatus.statusCode, 400);
 });
