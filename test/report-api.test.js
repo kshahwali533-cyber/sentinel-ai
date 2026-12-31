@@ -155,3 +155,17 @@ test("report API rejects a payload above the 512 KiB application byte limit", as
   assert.equal(result.statusCode, 413);
   assert.match(result.payload.error, /too large/i);
 });
+
+
+test("report API rejects unknown check statuses instead of excluding them from the score", async () => {
+  const result = await invoke({
+    website: "https://example.com",
+    securityScore: 100,
+    checks: [
+      { name: "HTTPS", status: "PASS" },
+      { name: "Unrecognized check", status: "UNVERIFIED" }
+    ]
+  });
+  assert.equal(result.statusCode, 400);
+  assert.match(result.payload.error, /recognized PASS, WARNING, or INFO status/);
+});
