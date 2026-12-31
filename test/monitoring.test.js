@@ -105,8 +105,8 @@ test("monitoring scan retries one transient upstream failure and succeeds", asyn
   const fakeFetch = async (_url, options) => {
     calls += 1;
     assert.equal(options.headers["x-sentinel-monitor-worker"], "cron-secret");
-    if (calls === 1) return { ok: false, status: 503, json: async () => ({}) };
-    return { ok: true, status: 200, json: async () => ({ score: 82, riskLevel: "Low" }) };
+    if (calls === 1) return new Response("temporary upstream failure", { status: 503 });
+    return new Response(JSON.stringify({ score: 82, riskLevel: "Low" }), { status: 200, headers: { "content-type": "application/json" } });
   };
   const result = await fetchMonitoringScan(
     fakeFetch,
@@ -124,7 +124,7 @@ test("monitoring scan does not retry permanent client errors", async () => {
   let calls = 0;
   const fakeFetch = async () => {
     calls += 1;
-    return { ok: false, status: 403, json: async () => ({}) };
+    return new Response("forbidden", { status: 403 });
   };
   await assert.rejects(
     fetchMonitoringScan(fakeFetch, "https://sentinel.example/api/scan", "https://owned.example", "cron-secret", { wait: async () => {} }),
@@ -175,7 +175,7 @@ test("monitoring scan rejects a successful HTTP response with an invalid score",
   let calls = 0;
   const fakeFetch = async () => {
     calls += 1;
-    return { ok: true, status: 200, json: async () => ({ score: 140, riskLevel: "High" }) };
+    return new Response(JSON.stringify({ score: 140, riskLevel: "High" }), { status: 200 });
   };
   await assert.rejects(
     fetchMonitoringScan(fakeFetch, "https://sentinel.example/api/scan", "https://owned.example", "cron-secret", { wait: async () => {} }),
@@ -188,11 +188,41 @@ test("monitoring scan rejects a successful HTTP response without a risk level", 
   let calls = 0;
   const fakeFetch = async () => {
     calls += 1;
-    return { ok: true, status: 200, json: async () => ({ score: 82 }) };
+    return new Response(JSON.stringify({ score: 82 }), { status: 200 });
   };
   await assert.rejects(
     fetchMonitoringScan(fakeFetch, "https://sentinel.example/api/scan", "https://owned.example", "cron-secret", { wait: async () => {} }),
     /MONITORING_SCAN_INVALID_RESPONSE/
   );
   assert.equal(calls, 1);
+});
+
+
+test("monitoring cancels non-OK upstream bodies before retrying", async () => {
+  let calls = 0;
+  let bodyCancelled = false;
+  const fakeFetch = async () => {
+    calls += 1;
+    if (calls === 1) {
+      return new Response(new ReadableStream({
+        start(controller) { controller.enqueue(new TextEncoder().encode("temporary")); },
+        cancel() { bodyCancelled = true; }
+      }), { status: 503 });
+    }
+    return new Response(JSON.stringify({ score: 82, riskLevel: "Low" }), { status: 200 });
+  };
+  const result = await fetchMonitoringScan(fakeFetch, "https://sentinel.example/api/scan", "https://owned.example", "cron-secret", { wait: async () => {} });
+  assert.equal(result.attempts, 2);
+  assert.equal(bodyCancelled, true);
+});
+
+test("monitoring rejects oversized and unknown-risk scan responses", async () => {
+  await assert.rejects(
+    fetchMonitoringScan(async () => new Response("x".repeat(256 * 1024 + 1), { status: 200 }), "https://sentinel.example/api/scan", "https://owned.example", "cron-secret", { wait: async () => {} }),
+    /MONITORING_SCAN_INVALID_RESPONSE/
+  );
+  await assert.rejects(
+    fetchMonitoringScan(async () => new Response(JSON.stringify({ score: 82, riskLevel: "not-high" }), { status: 200 }), "https://sentinel.example/api/scan", "https://owned.example", "cron-secret", { wait: async () => {} }),
+    /MONITORING_SCAN_INVALID_RESPONSE/
+  );
 });
