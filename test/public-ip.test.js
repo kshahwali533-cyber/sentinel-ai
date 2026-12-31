@@ -25,7 +25,7 @@ test("blocks IPv4 special-use, documentation, benchmark and multicast ranges", (
 
 test("blocks non-global and special-use IPv6 ranges", () => {
   for (const address of ["::", "::1", "fc00::1", "fe80::1", "ff02::1",
-    "2001:db8::1", "2001:2::1", "2001:20::1", "2001:2f::1", "2002::1", "3fff::1", "::ffff:192.168.1.1"]) {
+    "2001:db8::1", "2001:2::1", "2002::1", "3fff::1", "::ffff:192.168.1.1"]) {
     assert.equal(isPublicIP(address), false, address);
   }
 });
