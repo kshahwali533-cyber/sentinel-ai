@@ -122,3 +122,18 @@ test("Challenge API rejects unsupported actions after verifying record ownership
   assert.equal(res.statusCode, 400);
   assert.match(res.body.error, /unsupported/i);
 });
+
+
+test("Challenge API rejects malformed UUID-shaped identifiers before querying storage", async () => {
+  for (const challengeId of ["-".repeat(36), "11111111-1111-1111-1111-111111111111"]) {
+    const supabase = createSupabase();
+    const res = responseRecorder();
+    await handleChallengeRequest({
+      method: "POST",
+      headers: {},
+      body: { action: "challenge_archive", challengeId }
+    }, res, USER, supabase);
+    assert.equal(res.statusCode, 400);
+    assert.equal(supabase.calls.length, 0);
+  }
+});
