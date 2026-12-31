@@ -60,16 +60,12 @@ test("isolated Supabase persists monitoring alerts and keeps dashboards owner-sc
       secret: "local-worker-secret",
       webhookUrl: "https://webhook.invalid.test/never-contacted",
       webhookSecret: "local-webhook-secret",
-      fetchImpl: async () => ({
-        ok: true,
-        status: 200,
-        json: async () => ({
-          website: "https://monitored.example.org",
-          score: 90,
-          riskLevel: "Medium",
-          checks: [{ name: "HSTS", status: "PASS" }]
-        })
-      }),
+      fetchImpl: async () => new Response(JSON.stringify({
+        website: "https://monitored.example.org",
+        score: 90,
+        riskLevel: "Medium",
+        checks: [{ name: "HSTS", status: "PASS" }]
+      }), { status: 200, headers: { "content-type": "application/json" } }),
       deliverWebhook: async input => {
         webhookDeliveries.push(input);
         return { delivered: true, status: 204 };
