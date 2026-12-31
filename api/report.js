@@ -8,6 +8,9 @@ export const config = { api: { bodyParser: { sizeLimit: "1mb" } } };
 
 
 const supabaseAdmin = createSupabaseAdmin();
+const REPORT_CHECK_STATUSES = new Set([
+  "PASS", "PASSED", "WARNING", "WARN", "INFO", "INFORMATIONAL"
+]);
 
 export default async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
@@ -83,6 +86,15 @@ export default async function handler(req, res) {
     if (checks.some(check => !check || typeof check !== "object" || Array.isArray(check))) {
       return res.status(400).json({
         error: "Each security check must be a valid object."
+      });
+    }
+
+    if (checks.some(check =>
+      typeof check.status !== "string" ||
+      !REPORT_CHECK_STATUSES.has(check.status.trim().toUpperCase())
+    )) {
+      return res.status(400).json({
+        error: "Each security check must use a recognized PASS, WARNING, or INFO status."
       });
     }
 
