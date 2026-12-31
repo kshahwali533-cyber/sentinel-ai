@@ -4,9 +4,9 @@ create index if not exists intelligence_rate_limits_updated_at_idx
 
 select cron.schedule(
   'sentinel-intelligence-rate-limit-cleanup',
-  '17 * * * *',
+  '*/15 * * * *',
   $job$
     delete from public.intelligence_rate_limits
-    where updated_at < pg_catalog.now() - interval '24 hours';
+    where updated_at < pg_catalog.now() - interval '23 hours 45 minutes';
   $job$
 );
