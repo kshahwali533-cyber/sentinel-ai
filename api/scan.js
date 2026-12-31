@@ -6,7 +6,7 @@ import { isPublicIP } from "./_lib/public-ip.js";
 import { readTextLimited } from "./_lib/read-limited.js";
 import { calculateScanScore } from "./_lib/scan-score.js";
 import { createCheckEvidence } from "./_lib/finding-validation.js";
-import { hasValidFrameProtection, hasRecognizedReferrerPolicy, hasRecognizedCrossOriginPolicy } from "./_lib/security-header-analysis.js";
+import { hasValidFrameProtection, hasRecognizedReferrerPolicy, hasRestrictiveReferrerPolicy, hasRecognizedCrossOriginPolicy, hasProtectiveCrossOriginPolicy } from "./_lib/security-header-analysis.js";
 import { createSupabaseAdmin } from "./_lib/supabase-admin.js";
 import { isValidMonitoringWorkerSecret } from "./_lib/monitoring.js";
 import { getTrustedClientIp } from "./_lib/client-ip.js";
@@ -472,6 +472,12 @@ const MAX_RESPONSE_SIZE = 5 * 1024 * 1024;
 if (
   contentLength > MAX_RESPONSE_SIZE
 ) {
+  // Release the upstream socket promptly when the declared body is too large.
+  try {
+    await response.body?.cancel();
+  } catch {
+    // Cleanup failure must not replace the size-limit response.
+  }
   return res.status(413).json({
     error:
       "The website response is too large to scan safely."
@@ -696,8 +702,10 @@ if (
         "referrer-policy"
       );
 
-    if (hasRecognizedReferrerPolicy(referrerPolicy)) {
-      addCheck("Referrer-Policy", "PASS", "A recognized Referrer-Policy value was detected.");
+    if (hasRestrictiveReferrerPolicy(referrerPolicy)) {
+      addCheck("Referrer-Policy", "PASS", "A restrictive Referrer-Policy was detected.");
+    } else if (hasRecognizedReferrerPolicy(referrerPolicy)) {
+      addCheck("Referrer-Policy", "INFO", "The recognized Referrer-Policy permits broader referrer disclosure.", "Prefer strict-origin-when-cross-origin, strict-origin, same-origin, or no-referrer.");
     } else if (referrerPolicy) {
       addCheck("Referrer-Policy", "WARNING", "The Referrer-Policy header contains no recognized policy value.", "Use a recognized policy such as strict-origin-when-cross-origin or no-referrer.");
     } else {
@@ -862,8 +870,10 @@ if (
         "cross-origin-opener-policy"
       );
 
-    if (hasRecognizedCrossOriginPolicy(coop, "coop")) {
-      addCheck("Cross-Origin-Opener-Policy", "PASS", "A recognized COOP value was detected.");
+    if (hasProtectiveCrossOriginPolicy(coop, "coop")) {
+      addCheck("Cross-Origin-Opener-Policy", "PASS", "A COOP policy that isolates browsing contexts was detected.");
+    } else if (hasRecognizedCrossOriginPolicy(coop, "coop")) {
+      addCheck("Cross-Origin-Opener-Policy", "INFO", "The recognized COOP value does not enforce browsing-context isolation.", "Consider same-origin or same-origin-allow-popups where compatible.");
     } else if (coop) {
       addCheck("Cross-Origin-Opener-Policy", "WARNING", "The COOP header value is not recognized.", "Use a valid COOP value such as same-origin or same-origin-allow-popups.");
     } else {
@@ -876,8 +886,10 @@ if (
         "cross-origin-resource-policy"
       );
 
-    if (hasRecognizedCrossOriginPolicy(corp, "corp")) {
-      addCheck("Cross-Origin-Resource-Policy", "PASS", "A recognized CORP value was detected.");
+    if (hasProtectiveCrossOriginPolicy(corp, "corp")) {
+      addCheck("Cross-Origin-Resource-Policy", "PASS", "A restrictive CORP policy was detected.");
+    } else if (hasRecognizedCrossOriginPolicy(corp, "corp")) {
+      addCheck("Cross-Origin-Resource-Policy", "INFO", "The CORP value explicitly allows cross-origin resource loading.", "Use same-origin or same-site when the resource is not intended for cross-origin use.");
     } else if (corp) {
       addCheck("Cross-Origin-Resource-Policy", "WARNING", "The CORP header value is not recognized.", "Use same-origin, same-site, or cross-origin as appropriate.");
     } else {
@@ -890,8 +902,10 @@ if (
         "cross-origin-embedder-policy"
       );
 
-    if (hasRecognizedCrossOriginPolicy(coep, "coep")) {
-      addCheck("Cross-Origin-Embedder-Policy", "PASS", "A recognized COEP value was detected.");
+    if (hasProtectiveCrossOriginPolicy(coep, "coep")) {
+      addCheck("Cross-Origin-Embedder-Policy", "PASS", "A COEP policy that enforces cross-origin isolation was detected.");
+    } else if (hasRecognizedCrossOriginPolicy(coep, "coep")) {
+      addCheck("Cross-Origin-Embedder-Policy", "INFO", "The recognized COEP value does not enforce cross-origin isolation.", "Consider require-corp or credentialless where compatible.");
     } else if (coep) {
       addCheck("Cross-Origin-Embedder-Policy", "WARNING", "The COEP header value is not recognized.", "Use require-corp or credentialless where appropriate.");
     } else {

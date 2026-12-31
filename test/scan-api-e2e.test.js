@@ -26,9 +26,10 @@ function createSupabase({ rateAllowed = true } = {}) {
   };
 }
 
-function createHandler({ rateAllowed = true, addresses = [{ address: "93.184.216.34", family: 4 }], dnsError = null } = {}) {
+function createHandler({ rateAllowed = true, addresses = [{ address: "93.184.216.34", family: 4 }], dnsError = null, oversizedResponse = false } = {}) {
   const supabaseAdmin = createSupabase({ rateAllowed });
   const requests = [];
+  let oversizedBodyCancelled = false;
   const handler = createScanHandler({
     supabaseAdmin,
     env: { CRON_SECRET: "test-cron-secret", VERCEL_ENV: "test" },
@@ -41,6 +42,23 @@ function createHandler({ rateAllowed = true, addresses = [{ address: "93.184.216
     },
     createPinnedRequestImpl: () => async (url, validatedAddresses, options) => {
       requests.push({ url: url.href, validatedAddresses, options });
+      if (url.pathname === "/" && oversizedResponse) {
+        const body = new ReadableStream({
+          start(controller) {
+            controller.enqueue(new TextEncoder().encode("x"));
+          },
+          cancel() {
+            oversizedBodyCancelled = true;
+          }
+        });
+        return new Response(body, {
+          status: 200,
+          headers: {
+            "content-type": "text/html; charset=utf-8",
+            "content-length": String(5 * 1024 * 1024 + 1)
+          }
+        });
+      }
       if (url.pathname === "/") {
         const html = "<!doctype html><html><head><title>Scanner fixture</title></head><body><h1>Authorized test fixture</h1></body></html>";
         return new Response(html, {
@@ -63,7 +81,7 @@ function createHandler({ rateAllowed = true, addresses = [{ address: "93.184.216
       });
     }
   });
-  return { handler, supabaseAdmin, requests };
+  return { handler, supabaseAdmin, requests, wasOversizedBodyCancelled: () => oversizedBodyCancelled };
 }
 
 test("scanner API completes a full isolated public-target scan without external network access", async () => {
@@ -198,4 +216,22 @@ test("scanner API fails closed when DNS resolution throws", async () => {
   assert.equal(res.statusCode, 400);
   assert.match(res.body.error, /resolved/i);
   assert.equal(requests.length, 0);
+});
+
+
+test("scanner API cancels an oversized upstream response body before returning 413", async () => {
+  const { handler, requests, wasOversizedBodyCancelled } = createHandler({ oversizedResponse: true });
+  const res = responseRecorder();
+  await handler({
+    method: "POST",
+    headers: { host: "localhost" },
+    socket: { remoteAddress: "203.0.113.10" },
+    body: { url: "https://scanner-test.example" },
+    query: {}
+  }, res);
+
+  assert.equal(res.statusCode, 413);
+  assert.match(res.body.error, /too large/i);
+  assert.equal(wasOversizedBodyCancelled(), true);
+  assert.equal(requests.length, 1, "scanner must stop after the oversized main response");
 });

@@ -5,8 +5,9 @@
  */
 
 function isValidFrameAncestorSource(source) {
-  if (/^(?:\*|'self'|'none')$/i.test(source)) return true;
-  if (/^[a-z][a-z0-9+.-]*:$/i.test(source)) return true;
+  // Wildcard and scheme-only sources allow arbitrary framing origins.
+  if (source === "*" || /^[a-z][a-z0-9+.-]*:$/i.test(source)) return false;
+  if (/^(?:'self'|'none')$/i.test(source)) return true;
 
   // CSP host-source: optional scheme, optional wildcard subdomain, host,
   // optional port, and optional path. Deliberately reject unknown keywords.
@@ -48,9 +49,27 @@ const REFERRER_POLICIES = new Set([
   "same-origin", "strict-origin", "strict-origin-when-cross-origin", "unsafe-url"
 ]);
 
+const RESTRICTIVE_REFERRER_POLICIES = new Set([
+  "no-referrer", "same-origin", "strict-origin", "strict-origin-when-cross-origin"
+]);
+
+function effectiveReferrerPolicy(value) {
+  if (typeof value !== "string") return null;
+  const policies = value.split(",").map(item => item.trim().toLowerCase());
+  // Referrer-Policy supports a fallback list; the last recognized token wins.
+  for (let index = policies.length - 1; index >= 0; index--) {
+    if (REFERRER_POLICIES.has(policies[index])) return policies[index];
+  }
+  return null;
+}
+
 export function hasRecognizedReferrerPolicy(value) {
-  return typeof value === "string" &&
-    value.split(",").some(item => REFERRER_POLICIES.has(item.trim().toLowerCase()));
+  return effectiveReferrerPolicy(value) !== null;
+}
+
+export function hasRestrictiveReferrerPolicy(value) {
+  const policy = effectiveReferrerPolicy(value);
+  return policy !== null && RESTRICTIVE_REFERRER_POLICIES.has(policy);
 }
 
 export function hasRecognizedCrossOriginPolicy(value, kind) {
@@ -61,4 +80,16 @@ export function hasRecognizedCrossOriginPolicy(value, kind) {
     coep: ["unsafe-none", "require-corp", "credentialless"]
   };
   return (allowed[kind] || []).includes(value.trim().toLowerCase());
+}
+
+
+const PROTECTIVE_CROSS_ORIGIN_POLICIES = {
+  coop: new Set(["same-origin", "noopener-allow-popups"]),
+  corp: new Set(["same-site", "same-origin"]),
+  coep: new Set(["require-corp", "credentialless"])
+};
+
+export function hasProtectiveCrossOriginPolicy(value, kind) {
+  if (!hasRecognizedCrossOriginPolicy(value, kind)) return false;
+  return PROTECTIVE_CROSS_ORIGIN_POLICIES[kind]?.has(value.trim().toLowerCase()) || false;
 }
