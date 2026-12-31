@@ -39,12 +39,21 @@ async function allowRate(scope, limit, windowMs) {
   return data === true;
 }
 
+export async function cancelUpstreamResponseBody(response) {
+  try {
+    await response?.body?.cancel();
+  } catch {
+    // The upstream request is already failing; cleanup must not mask its status.
+  }
+}
+
 async function fetchJson(url, timeoutMs, maxBytes, headers = {}) {
   const response = await fetch(url, {
     headers: { Accept: "application/json", ...headers },
     signal: AbortSignal.timeout(timeoutMs)
   });
   if (!response.ok) {
+    await cancelUpstreamResponseBody(response);
     const error = new Error("UPSTREAM_" + response.status);
     error.status = response.status;
     throw error;
