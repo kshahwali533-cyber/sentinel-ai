@@ -13,6 +13,7 @@ test("INFO checks do not dilute the security score", () => {
     totalChecks: 20,
     passed: 7,
     warnings: 3,
+    failed: 0,
     informational: 10,
     score: 70,
     riskLevel: "Medium"
@@ -81,4 +82,37 @@ test("score normalizes legacy and case-insensitive status aliases", () => {
   assert.equal(result.informational, 1);
   assert.equal(result.score, 50);
   assert.equal(result.riskLevel, "Medium");
+});
+
+
+test("FAIL and FAILED checks reduce the score and cannot produce a false 100 Low result", () => {
+  const result = calculateScanScore([
+    { status: "PASS" },
+    { status: "PASS" },
+    { status: "FAIL" },
+    { status: "FAILED" }
+  ]);
+
+  assert.equal(result.passed, 2);
+  assert.equal(result.failed, 2);
+  assert.equal(result.warnings, 0);
+  assert.equal(result.score, 50);
+  assert.equal(result.riskLevel, "High");
+});
+
+test("failed checks are counted alongside warnings without being double-counted", () => {
+  const result = calculateScanScore([
+    { status: "PASS" },
+    { status: "WARN" },
+    { status: "FAIL" },
+    { status: "INFO" }
+  ]);
+
+  assert.equal(result.totalChecks, 4);
+  assert.equal(result.passed, 1);
+  assert.equal(result.warnings, 1);
+  assert.equal(result.failed, 1);
+  assert.equal(result.informational, 1);
+  assert.equal(result.score, 33);
+  assert.equal(result.riskLevel, "High");
 });
