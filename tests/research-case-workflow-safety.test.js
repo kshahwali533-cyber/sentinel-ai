@@ -78,7 +78,7 @@ test("case lifecycle mutations commit with audit events atomically", () => {
   for (const fn of functions) {
     assert.ok(atomicMigration.includes("function public." + fn), fn);
     assert.ok(atomicMigration.includes("revoke all on function public." + fn), fn);
-    assert.ok(atomicMigration.includes("grant execute on function public." + fn + " to service_role"), fn);
+    assert.match(atomicMigration, new RegExp("grant execute on function public\\." + fn + "\\([\\s\\S]*?\\) to service_role;"), fn);
   }
   assert.match(api, /rpc\("create_research_case_with_event"/);
   assert.match(api, /rpc\("revoke_research_case_with_event"/);
