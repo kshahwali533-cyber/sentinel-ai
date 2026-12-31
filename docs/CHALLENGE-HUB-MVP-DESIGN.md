@@ -17,7 +17,7 @@ The first release is **analysis-only**. Creating or editing a challenge must nev
 3. Record source provenance, last-checked time, source status, and a human-reviewed rules/scope snapshot.
 4. Extract assets, exclusions, allowed methods, disclosure terms, and deadlines as **unverified draft data**. Any ambiguity keeps the case analysis-only.
 5. Add hypotheses, research notes, and evidence references.
-6. Record one of four distinct outcomes: `VERIFIED`, `REFUTED`, `INCONCLUSIVE`, or `SOLVED`. A solved challenge is not automatically a verified vulnerability.
+6. Record one of four user-reported outcomes: `VERIFIED`, `REFUTED`, `INCONCLUSIVE`, or `SOLVED`. `VERIFIED` and `REFUTED` require evidence IDs, but Sentinel AI does not independently adjudicate the finding or determine bounty acceptance. A solved challenge is not automatically a verified vulnerability.
 7. Export a redacted report for human review. No automatic disclosure submission.
 
 ## Data model proposal
