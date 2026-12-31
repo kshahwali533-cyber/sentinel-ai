@@ -136,14 +136,17 @@ test("monitoring scan does not retry permanent client errors", async () => {
 
 test("monitoring scan cancels non-2xx response bodies without parsing them", async () => {
   let cancelled = false;
-  const body = new ReadableStream({
-    start(controller) { controller.enqueue(new TextEncoder().encode("x".repeat(1024))); },
-    cancel() { cancelled = true; }
+  const fakeFetch = async () => ({
+    ok: false,
+    status: 403,
+    body: new ReadableStream({
+      start(controller) { controller.enqueue(new TextEncoder().encode("x".repeat(1024))); },
+      cancel() { cancelled = true; }
+    })
   });
-  const fakeFetch = async () => new Response(body, { status: 503 });
   await assert.rejects(
     fetchMonitoringScan(fakeFetch, "https://sentinel.example/api/scan", "https://owned.example", "cron-secret", { wait: async () => {} }),
-    /MONITORING_SCAN_HTTP_503/
+    /MONITORING_SCAN_HTTP_403/
   );
   assert.equal(cancelled, true);
 });
