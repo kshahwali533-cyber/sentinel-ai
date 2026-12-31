@@ -99,16 +99,12 @@ test("monitoring worker persists a risk-only alert and updates the dashboard sou
     assert.equal(url, "https://sentinel.example/api/scan");
     assert.equal(options.method, "POST");
     assert.equal(options.headers["x-sentinel-monitor-worker"], "test-secret");
-    return {
-      ok: true,
-      status: 200,
-      json: async () => ({
-        website: "https://owned.example",
-        score: 90,
-        riskLevel: "Medium",
-        checks: [{ name: "HSTS", status: "PASS" }]
-      })
-    };
+    return new Response(JSON.stringify({
+      website: "https://owned.example",
+      score: 90,
+      riskLevel: "Medium",
+      checks: [{ name: "HSTS", status: "PASS" }]
+    }), { status: 200 });
   };
 
   const summary = await processMonitoringQueue({
@@ -167,16 +163,12 @@ test("unchanged follow-up scan does not create a duplicate alert", async () => {
     status: "active",
     last_result: { ...baseline, riskLevel: "Medium" }
   });
-  const fakeFetch = async () => ({
-    ok: true,
-    status: 200,
-    json: async () => ({
-      website: "https://owned.example",
-      score: 90,
-      riskLevel: "Medium",
-      checks: [{ name: "HSTS", status: "PASS" }]
-    })
-  });
+  const fakeFetch = async () => new Response(JSON.stringify({
+    website: "https://owned.example",
+    score: 90,
+    riskLevel: "Medium",
+    checks: [{ name: "HSTS", status: "PASS" }]
+  }), { status: 200 });
 
   const summary = await processMonitoringQueue({
     supabaseAdmin: db,
