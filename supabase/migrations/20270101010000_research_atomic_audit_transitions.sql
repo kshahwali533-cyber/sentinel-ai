@@ -68,6 +68,13 @@ language plpgsql security invoker set search_path = pg_catalog
 as $function$
 declare v_case public.research_cases;
 begin
+  if not exists (
+    select 1 from public.research_case_reviewers r
+    where r.case_id=p_case_id and r.status='active'
+      and r.reviewer_user_id <> p_actor_user_id
+  ) then
+    raise exception 'RESEARCH_INDEPENDENT_REVIEWER_REQUIRED' using errcode='42501';
+  end if;
   update public.research_cases set authorization_status='pending_review',updated_at=now()
   where id=p_case_id and owner_user_id=p_actor_user_id
     and authorization_status in ('draft','rejected')
