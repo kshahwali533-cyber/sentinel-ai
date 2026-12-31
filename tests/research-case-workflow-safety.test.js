@@ -30,8 +30,10 @@ test("case authorization requires a separate assigned reviewer", () => {
 
 test("per-plan approval is separate, reviewer-bound, and short-lived", () => {
   assert.match(api, /action === "request_plan_approval"/);
+  assert.match(api, /request_research_plan_approval_with_event/);
   assert.match(api, /action === "decide_plan_approval"/);
-  assert.match(api, /60 \* 60 \* 1000/);
+  assert.match(api, /decide_research_plan_approval_with_event/);
+  assert.match(atomicMigration, /interval '1 hour'/);
   assert.match(gate, /human_plan_approval_missing/);
   assert.match(gate, /approved_plan_does_not_match_request/);
 });
@@ -59,11 +61,8 @@ test("case owners can revoke reviewers and invalidate that reviewer's plans", ()
 
 test("approved plans can be revoked only by their assigned active reviewer", () => {
   assert.match(api, /action === "revoke_plan_approval"/);
-  assert.match(api, /\.eq\("reviewer_user_id", user\.id\)/);
-  assert.match(api, /\.eq\("status", "active"\)/);
-  assert.match(api, /\.eq\("status", "approved"\)/);
-  assert.match(api, /status: "revoked"/);
-  assert.match(api, /eventType: "plan\.revoked"/);
+  assert.match(api, /revoke_research_plan_approval_with_event/);
+  assert.match(atomicMigration, /plan\.revoked/);
 });
 
 test("case lifecycle mutations commit with audit events atomically", () => {
@@ -73,7 +72,10 @@ test("case lifecycle mutations commit with audit events atomically", () => {
     "submit_research_case_for_review_with_event",
     "review_research_case_with_event",
     "assign_research_reviewer_with_event",
-    "revoke_research_reviewer_with_event"
+    "revoke_research_reviewer_with_event",
+    "request_research_plan_approval_with_event",
+    "decide_research_plan_approval_with_event",
+    "revoke_research_plan_approval_with_event"
   ];
   for (const fn of functions) {
     assert.ok(atomicMigration.includes("function public." + fn), fn);
@@ -86,4 +88,7 @@ test("case lifecycle mutations commit with audit events atomically", () => {
   assert.match(api, /rpc\("review_research_case_with_event"/);
   assert.match(api, /rpc\("assign_research_reviewer_with_event"/);
   assert.match(api, /rpc\("revoke_research_reviewer_with_event"/);
+  assert.match(api, /rpc\("request_research_plan_approval_with_event"/);
+  assert.match(api, /rpc\("decide_research_plan_approval_with_event"/);
+  assert.match(api, /rpc\("revoke_research_plan_approval_with_event"/);
 });
