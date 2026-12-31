@@ -1,3 +1,4 @@
+import { createHmac } from "node:crypto";
 import { createSupabaseAdmin } from "./_lib/supabase-admin.js";
 import { getTrustedClientIp } from "./_lib/client-ip.js";
 import { getUsageMonthStart } from "./_lib/usage-metering.js";
@@ -110,7 +111,7 @@ function replyProductEvent(res, status, body) {
   return res.status(status).json(body);
 }
 
-async function recordProductEvent(req, res, admin, now) {
+async function recordProductEvent(req, res, admin, now, env) {
   if (!admin) return replyProductEvent(res, 503, { error: "Analytics event service is not configured." });
   const length = Number(req.headers?.["content-length"] || 0);
   if (Number.isFinite(length) && length > 8 * 1024) {
@@ -135,9 +136,14 @@ async function recordProductEvent(req, res, admin, now) {
 
   const timestamp = new Date(now()).getTime();
   const clientIp = getTrustedClientIp(req.headers, req.socket?.remoteAddress);
+  const rateLimitSecret = env.PRODUCT_EVENT_RATE_LIMIT_SECRET || env.SUPABASE_SERVICE_ROLE_KEY;
+  if (typeof rateLimitSecret !== "string" || rateLimitSecret.length < 16) {
+    return replyProductEvent(res, 503, { error: "Analytics event service is temporarily unavailable." });
+  }
+  const clientScopeHash = createHmac("sha256", rateLimitSecret).update(clientIp).digest("hex");
   const windowStart = new Date(Math.floor(timestamp / PRODUCT_EVENT_WINDOW_MS) * PRODUCT_EVENT_WINDOW_MS).toISOString();
   const { data: networkAllowed, error: networkRateError } = await admin.rpc("check_intelligence_rate_limit", {
-    p_scope_key: "product-events:" + clientIp,
+    p_scope_key: "product-events:" + clientScopeHash,
     p_window_start: windowStart,
     p_rate_limit: PRODUCT_EVENT_IP_LIMIT
   });
@@ -319,7 +325,7 @@ export function createUsageHandler({
 } = {}) {
   return async function handler(req, res) {
     if (req.method === "POST") {
-      return recordProductEvent(req, res, admin, now);
+      return recordProductEvent(req, res, admin, now, env);
     }
     if (req.method !== "GET") {
       res.setHeader("Allow", "GET, POST");
