@@ -31,6 +31,29 @@ test("rejects missing, malformed, arbitrary, or out-of-range CSP sources", () =>
   assert.equal(hasValidFrameProtection({ contentSecurityPolicy: "frame-ancestors https://trusted.example:99999" }), false);
 });
 
+test("CSP frame-ancestors takes precedence over X-Frame-Options", () => {
+  assert.equal(hasValidFrameProtection({
+    xFrameOptions: "DENY",
+    contentSecurityPolicy: "frame-ancestors *"
+  }), false);
+  assert.equal(hasValidFrameProtection({
+    xFrameOptions: "SAMEORIGIN",
+    contentSecurityPolicy: "frame-ancestors https:"
+  }), false);
+  assert.equal(hasValidFrameProtection({
+    xFrameOptions: "DENY",
+    contentSecurityPolicy: "frame-ancestors"
+  }), false);
+  assert.equal(hasValidFrameProtection({
+    xFrameOptions: "DENY",
+    contentSecurityPolicy: "frame-ancestors 'self'"
+  }), true);
+  assert.equal(hasValidFrameProtection({
+    xFrameOptions: "DENY",
+    contentSecurityPolicy: "default-src 'self'"
+  }), true);
+});
+
 test("honors the first duplicate frame-ancestors directive", () => {
   assert.equal(hasValidFrameProtection({ contentSecurityPolicy: "frame-ancestors 'unsafe-inline'; frame-ancestors 'self'" }), false);
 });
