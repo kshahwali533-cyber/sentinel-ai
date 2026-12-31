@@ -376,7 +376,7 @@ test("product event endpoint fails closed when the shared network rate limiter i
 });
 
 
-test("shared product-event rate-limit rows have indexed hourly cleanup", () => {
+test("shared product-event rate-limit rows have indexed 15-minute cleanup", () => {
   assert.match(rateLimitMigration, /intelligence_rate_limits_updated_at_idx/);
   assert.match(rateLimitMigration, /sentinel-intelligence-rate-limit-cleanup/);
   assert.match(rateLimitMigration, /\*\/15 \* \* \* \*/);
