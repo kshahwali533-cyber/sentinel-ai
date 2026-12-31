@@ -164,10 +164,6 @@ export async function fetchMonitoringScan(
         lastError.retryable = false;
         throw lastError;
       }
-      const retryable = response.status === 429 || response.status >= 500;
-      lastError = new Error("MONITORING_SCAN_HTTP_" + response.status);
-      lastError.retryable = retryable;
-      if (!retryable) throw lastError;
     } catch (error) {
       if (error?.retryable === false) throw error;
       lastError = error;
