@@ -298,3 +298,35 @@ test("feature action endpoint stores safe labels and excludes authentication act
     feature: "home"
   });
 });
+
+test("product event rate limiter keeps its session map bounded under unique-session floods", async () => {
+  const { consumeProductEventRate } = await import("../api/usage.js");
+  const rates = new Map();
+  const timestamp = NOW.getTime();
+
+  for (let index = 0; index < 5000; index += 1) {
+    assert.equal(consumeProductEventRate("flood-session-" + index, timestamp, rates), true);
+  }
+  assert.equal(rates.size, 5000);
+  assert.equal(consumeProductEventRate("flood-session-new", timestamp, rates), true);
+  assert.equal(rates.size, 5000);
+
+  // The oldest session was evicted to make room; it receives a fresh window.
+  for (let index = 0; index < 90; index += 1) {
+    assert.equal(consumeProductEventRate("flood-session-0", timestamp, rates), true);
+  }
+  assert.equal(consumeProductEventRate("flood-session-0", timestamp, rates), false);
+  assert.equal(rates.size, 5000);
+});
+
+test("product event rate limiter removes expired sessions before evicting active ones", async () => {
+  const { consumeProductEventRate } = await import("../api/usage.js");
+  const rates = new Map([["expired-session", { startedAt: NOW.getTime() - 60_000, count: 1 }]]);
+  for (let index = 0; index < 4999; index += 1) {
+    rates.set("active-session-" + index, { startedAt: NOW.getTime(), count: 1 });
+  }
+  assert.equal(consumeProductEventRate("new-session", NOW.getTime(), rates), true);
+  assert.equal(rates.has("expired-session"), false);
+  assert.equal(rates.has("active-session-0"), true);
+  assert.equal(rates.size, 5000);
+});
