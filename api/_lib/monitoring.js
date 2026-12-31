@@ -168,7 +168,6 @@ export async function fetchMonitoringScan(
         lastError.retryable = false;
         throw lastError;
       }
-      }
     } catch (error) {
       if (error?.retryable === false) throw error;
       lastError = error;
