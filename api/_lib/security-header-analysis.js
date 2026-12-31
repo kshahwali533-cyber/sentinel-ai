@@ -81,3 +81,15 @@ export function hasRecognizedCrossOriginPolicy(value, kind) {
   };
   return (allowed[kind] || []).includes(value.trim().toLowerCase());
 }
+
+
+const PROTECTIVE_CROSS_ORIGIN_POLICIES = {
+  coop: new Set(["same-origin", "same-origin-allow-popups", "noopener-allow-popups"]),
+  corp: new Set(["same-site", "same-origin"]),
+  coep: new Set(["require-corp", "credentialless"])
+};
+
+export function hasProtectiveCrossOriginPolicy(value, kind) {
+  if (!hasRecognizedCrossOriginPolicy(value, kind)) return false;
+  return PROTECTIVE_CROSS_ORIGIN_POLICIES[kind]?.has(value.trim().toLowerCase()) || false;
+}
