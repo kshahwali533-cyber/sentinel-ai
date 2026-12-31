@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 
 const api = readFileSync(new URL("../api/organizations.js", import.meta.url), "utf8");
 const migration = readFileSync(new URL("../supabase/migrations/20261114121509_sentinel_organization_workspaces_20261114.sql", import.meta.url), "utf8");
+const limitMigration = readFileSync(new URL("../supabase/migrations/20261231130000_enforce_workspace_creation_limit.sql", import.meta.url), "utf8");
 const app = readFileSync(new URL("../sentinel-app.js", import.meta.url), "utf8");
 
 test("workspace owners cannot create redundant invitations to their own account", () => {
@@ -59,4 +60,13 @@ test("invitation acceptance RPC is unavailable to anon and authenticated clients
 test("workspace audit failures are surfaced as a refresh-before-retry response", () => {
   assert.match(api, /ORGANIZATION_AUDIT_WRITE_FAILED/);
   assert.match(api, /Refresh before retrying/);
+});
+
+
+test("workspace creation limit is enforced under a per-user transaction lock", () => {
+  assert.match(limitMigration, /pg_advisory_xact_lock/);
+  assert.match(limitMigration, /hashtextextended\(p_user_id::text, 0\)/);
+  assert.match(limitMigration, /existing_workspace_count >= 3/);
+  assert.match(limitMigration, /WORKSPACE_LIMIT_REACHED/);
+  assert.match(api, /WORKSPACE_LIMIT_REACHED/);
 });
