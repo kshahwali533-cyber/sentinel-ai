@@ -112,6 +112,7 @@ test("report API creates accurate summaries and normalized evidence", async () =
     totalChecks: 3,
     passed: 1,
     warnings: 1,
+    failed: 0,
     informational: 1,
     priorityIssues: 1,
     evidenceBackedFindings: 1
