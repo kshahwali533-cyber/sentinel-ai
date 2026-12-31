@@ -135,7 +135,17 @@ async function recordProductEvent(req, res, admin, now) {
 
   const timestamp = new Date(now()).getTime();
   const clientIp = getTrustedClientIp(req.headers, req.socket?.remoteAddress);
-  if (recordProductEventRate("ip:" + clientIp, timestamp, PRODUCT_EVENT_IP_LIMIT)) {
+  const windowStart = new Date(Math.floor(timestamp / PRODUCT_EVENT_WINDOW_MS) * PRODUCT_EVENT_WINDOW_MS).toISOString();
+  const { data: networkAllowed, error: networkRateError } = await admin.rpc("check_intelligence_rate_limit", {
+    p_scope_key: "product-events:" + clientIp,
+    p_window_start: windowStart,
+    p_rate_limit: PRODUCT_EVENT_IP_LIMIT
+  });
+  if (networkRateError) {
+    console.error("Product analytics network rate limit failed:", networkRateError);
+    return replyProductEvent(res, 503, { error: "Analytics event service is temporarily unavailable." });
+  }
+  if (!networkAllowed) {
     return replyProductEvent(res, 429, { error: "Too many analytics events from this network. Try again shortly." });
   }
   if (recordProductEventRate("session:" + sessionId, timestamp, PRODUCT_EVENT_SESSION_LIMIT)) {
