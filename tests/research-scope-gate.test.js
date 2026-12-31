@@ -158,3 +158,17 @@ test("denies localhost, private IPv4, link-local metadata, and IPv6 literal targ
   }
 });
 
+
+
+test("denies trailing-dot aliases of loopback, private, and internal hosts", () => {
+  for (const targetUrl of [
+    "https://localhost./security/report",
+    "https://service.localhost./security/report",
+    "https://127.0.0.1./security/report",
+    "https://10.1.2.3./security/report",
+    "https://metadata./security/report",
+    "https://service.internal./security/report"
+  ]) {
+    assert.equal(evaluateResearchScope({ ...request, targetUrl }).reason, "target_url_invalid", targetUrl);
+  }
+});
