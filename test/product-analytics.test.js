@@ -18,8 +18,14 @@ function responseRecorder() {
 
 function createAdmin() {
   const inserts = [];
+  const rateLimitCalls = [];
   return {
     inserts,
+    rateLimitCalls,
+    async rpc(name, args) {
+      rateLimitCalls.push({ name, args });
+      return { data: true, error: null };
+    },
     auth: {
       async getUser(token) {
         return token === "valid-session"
@@ -300,8 +306,17 @@ test("feature action endpoint stores safe labels and excludes authentication act
 });
 
 
-test("product event endpoint enforces a network rate limit when session IDs rotate", async () => {
+test("product event endpoint enforces a shared network rate limit when session IDs rotate", async () => {
   const admin = createAdmin();
+  let networkCount = 0;
+  admin.rpc = async (name, args) => {
+    admin.rateLimitCalls.push({ name, args });
+    assert.equal(name, "check_intelligence_rate_limit");
+    assert.equal(args.p_scope_key, "product-events:203.0.113.222");
+    assert.equal(args.p_rate_limit, 600);
+    networkCount += 1;
+    return { data: networkCount <= args.p_rate_limit, error: null };
+  };
   const handler = createUsageHandler({ admin, now: () => NOW });
   const headers = {
     host: "sentinel.example",
@@ -333,4 +348,23 @@ test("product event endpoint enforces a network rate limit when session IDs rota
   }, blocked);
   assert.equal(blocked.statusCode, 429);
   assert.equal(admin.inserts.length, 600);
+  assert.equal(admin.rateLimitCalls.length, 601);
+});
+
+test("product event endpoint fails closed when the shared network rate limiter is unavailable", async () => {
+  const admin = createAdmin();
+  admin.rpc = async () => ({ data: null, error: new Error("rate limiter unavailable") });
+  const handler = createUsageHandler({ admin, now: () => NOW });
+  const res = responseRecorder();
+  await handler({
+    method: "POST",
+    headers: {
+      host: "sentinel.example",
+      origin: "https://sentinel.example",
+      "x-real-ip": "203.0.113.223"
+    },
+    body: { event_name: "section_view", session_id: "session-ratelimit-failure", feature: "scanner" }
+  }, res);
+  assert.equal(res.statusCode, 503);
+  assert.equal(admin.inserts.length, 0);
 });
