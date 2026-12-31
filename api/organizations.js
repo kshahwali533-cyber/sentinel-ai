@@ -130,6 +130,9 @@ export default async function handler(req, res) {
       const { data, error } = await supabaseAdmin.rpc("create_organization_with_owner", {
         p_user_id: user.id, p_name: name, p_slug: slug
       });
+      if (error?.message?.includes("WORKSPACE_LIMIT_REACHED")) {
+        return send(res, 429, { error: "The beta limit is three workspaces per account." });
+      }
       if (error) throw error;
       return send(res, 201, { organization: data });
     }
