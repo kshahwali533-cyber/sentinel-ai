@@ -312,7 +312,7 @@ test("product event rate limiter keeps its session map bounded under unique-sess
   assert.equal(rates.size, 5000);
 
   // The oldest session was evicted to make room; it receives a fresh window.
-  for (let index = 0; index < 89; index += 1) {
+  for (let index = 0; index < 90; index += 1) {
     assert.equal(consumeProductEventRate("flood-session-0", timestamp, rates), true);
   }
   assert.equal(consumeProductEventRate("flood-session-0", timestamp, rates), false);
