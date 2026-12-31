@@ -1,0 +1,126 @@
+-- Make Research authorization state changes and audit events atomic.
+-- These RPCs are callable only by the trusted server-side service role.
+create or replace function public.create_research_case_with_event(
+  p_actor_user_id uuid,
+  p_case jsonb
+) returns jsonb
+language plpgsql security invoker set search_path = pg_catalog
+as $function$
+declare v_case public.research_cases;
+begin
+  if p_actor_user_id is null or jsonb_typeof(p_case) <> 'object' then
+    raise exception 'INVALID_RESEARCH_CASE_REQUEST';
+  end if;
+  insert into public.research_cases (
+    owner_user_id, title, description, authorization_reference,
+    authorization_evidence, authorized_assets, allowed_methods,
+    allowed_test_categories, excluded_methods, scope_starts_at, scope_expires_at,
+    authorization_status
+  ) values (
+    p_actor_user_id, p_case->>'title', coalesce(p_case->>'description',''),
+    p_case->>'authorization_reference',
+    coalesce(p_case->'authorization_evidence','[]'::jsonb),
+    coalesce(p_case->'authorized_assets','[]'::jsonb),
+    array(select jsonb_array_elements_text(coalesce(p_case->'allowed_methods','[]'::jsonb))),
+    array(select jsonb_array_elements_text(coalesce(p_case->'allowed_test_categories','[]'::jsonb))),
+    array(select jsonb_array_elements_text(coalesce(p_case->'excluded_methods','[]'::jsonb))),
+    (p_case->>'scope_starts_at')::timestamptz,
+    (p_case->>'scope_expires_at')::timestamptz,
+    'draft'
+  ) returning * into v_case;
+  insert into public.research_case_events(case_id,actor_user_id,event_type,details)
+  values (v_case.id,p_actor_user_id,'case.created',
+    jsonb_build_object('authorization_reference_present',true,
+      'asset_count',jsonb_array_length(v_case.authorized_assets)));
+  return jsonb_build_object('id',v_case.id,'title',v_case.title,
+    'authorization_status',v_case.authorization_status,'created_at',v_case.created_at);
+end;
+$function$;
+
+create or replace function public.revoke_research_case_with_event(
+  p_case_id uuid, p_actor_user_id uuid
+) returns jsonb
+language plpgsql security invoker set search_path = pg_catalog
+as $function$
+declare v_case public.research_cases; v_count integer;
+begin
+  update public.research_cases set authorization_status='revoked',updated_at=now()
+  where id=p_case_id and owner_user_id=p_actor_user_id
+    and authorization_status in ('authorized','pending_review')
+  returning * into v_case;
+  if not found then return null; end if;
+  update public.research_case_approvals
+  set status='revoked',reviewer_notes='Parent case authorization revoked by its owner.'
+  where case_id=p_case_id and status in ('pending','approved');
+  get diagnostics v_count = row_count;
+  insert into public.research_case_events(case_id,actor_user_id,event_type,details)
+  values (p_case_id,p_actor_user_id,'case.authorization_revoked',
+    jsonb_build_object('revoked_approval_count',v_count));
+  return jsonb_build_object('case',jsonb_build_object('id',v_case.id,
+    'authorization_status',v_case.authorization_status),'revoked_approvals',v_count);
+end;
+$function$;
+
+create or replace function public.submit_research_case_for_review_with_event(
+  p_case_id uuid, p_actor_user_id uuid
+) returns jsonb
+language plpgsql security invoker set search_path = pg_catalog
+as $function$
+declare v_case public.research_cases;
+begin
+  update public.research_cases set authorization_status='pending_review',updated_at=now()
+  where id=p_case_id and owner_user_id=p_actor_user_id
+    and authorization_status in ('draft','rejected')
+  returning * into v_case;
+  if not found then return null; end if;
+  insert into public.research_case_events(case_id,actor_user_id,event_type)
+  values (p_case_id,p_actor_user_id,'case.submitted_for_review');
+  return jsonb_build_object('id',v_case.id,'authorization_status',v_case.authorization_status);
+end;
+$function$;
+
+create or replace function public.review_research_case_with_event(
+  p_case_id uuid, p_actor_user_id uuid, p_decision text
+) returns jsonb
+language plpgsql security invoker set search_path = pg_catalog
+as $function$
+declare v_case public.research_cases;
+begin
+  if p_decision not in ('authorized','rejected') then
+    raise exception 'INVALID_RESEARCH_REVIEW_DECISION';
+  end if;
+  select * into v_case from public.research_cases where id=p_case_id for update;
+  if not found then return null; end if;
+  if v_case.owner_user_id=p_actor_user_id then
+    raise exception 'RESEARCH_OWNER_CANNOT_REVIEW' using errcode='42501';
+  end if;
+  if not exists (
+    select 1 from public.research_case_reviewers r
+    where r.case_id=p_case_id and r.reviewer_user_id=p_actor_user_id and r.status='active'
+  ) then raise exception 'RESEARCH_ACTIVE_REVIEWER_REQUIRED' using errcode='42501'; end if;
+  if v_case.authorization_status <> 'pending_review' then return null; end if;
+  if p_decision='authorized' and (
+    v_case.authorization_reference is null
+    or jsonb_array_length(v_case.authorization_evidence)=0
+    or jsonb_array_length(v_case.authorized_assets)=0
+    or cardinality(v_case.allowed_methods)=0
+    or cardinality(v_case.allowed_test_categories)=0
+    or v_case.scope_starts_at is null or v_case.scope_expires_at is null
+    or v_case.scope_expires_at <= now()
+  ) then raise exception 'RESEARCH_AUTHORIZATION_EVIDENCE_INCOMPLETE'; end if;
+  update public.research_cases set authorization_status=p_decision,updated_at=now()
+  where id=p_case_id returning * into v_case;
+  insert into public.research_case_events(case_id,actor_user_id,event_type,details)
+  values (p_case_id,p_actor_user_id,'case.reviewed',jsonb_build_object('decision',p_decision));
+  return jsonb_build_object('id',v_case.id,'authorization_status',v_case.authorization_status);
+end;
+$function$;
+
+revoke all on function public.create_research_case_with_event(uuid,jsonb) from public,anon,authenticated;
+revoke all on function public.revoke_research_case_with_event(uuid,uuid) from public,anon,authenticated;
+revoke all on function public.submit_research_case_for_review_with_event(uuid,uuid) from public,anon,authenticated;
+revoke all on function public.review_research_case_with_event(uuid,uuid,text) from public,anon,authenticated;
+grant execute on function public.create_research_case_with_event(uuid,jsonb) to service_role;
+grant execute on function public.revoke_research_case_with_event(uuid,uuid) to service_role;
+grant execute on function public.submit_research_case_for_review_with_event(uuid,uuid) to service_role;
+grant execute on function public.review_research_case_with_event(uuid,uuid,text) to service_role;
