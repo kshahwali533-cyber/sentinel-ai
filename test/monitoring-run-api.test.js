@@ -346,7 +346,7 @@ test("monitoring worker continues processing later sites when one site fails", a
       const target = JSON.parse(options.body).url;
       scanTargets.push(target);
       if (target === "https://first.example") {
-        return { ok: false, status: 503, async json() { return {}; } };
+        return new Response("upstream unavailable", { status: 503 });
       }
       return new Response(JSON.stringify({ score: 88, riskLevel: "Low", website: target, checks: [] }), {
         status: 200,
