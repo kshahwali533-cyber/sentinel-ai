@@ -22,20 +22,6 @@ async function ensureOwnedChallenge(supabaseAdmin, id, userId) {
     .eq("id", id).eq("owner_user_id", userId).maybeSingle();
 }
 
-async function recordEvent(supabaseAdmin, { challengeId, userId, eventType, details = {} }) {
-  const { error } = await supabaseAdmin.from("research_challenge_events").insert({
-    challenge_id: challengeId,
-    owner_user_id: userId,
-    actor_user_id: userId,
-    event_type: eventType,
-    details
-  });
-  if (error) {
-    const failure = new Error("Challenge Hub action could not be fully audited.");
-    failure.code = "CHALLENGE_AUDIT_WRITE_FAILED";
-    throw failure;
-  }
-}
 
 function unavailable(res) {
   return send(res, 503, {
@@ -105,22 +91,14 @@ export async function handleChallengeRequest(req, res, user, supabaseAdmin, body
         if (!linkedCase) return send(res, 404, { error: "The linked authorization case was not found in your account." });
         authorizationCaseId = linkedCase.id;
       }
-      const { data, error } = await supabaseAdmin.from("research_challenges")
-        .insert({
-          ...record,
-          authorization_case_id: authorizationCaseId,
-          owner_user_id: user.id,
-          source_status: "unknown",
-          workflow_status: "open",
-          result_state: "INCONCLUSIVE",
-          confidence: "low"
-        })
-        .select("id,title,challenge_type,source_name,source_url,source_status,workflow_status,result_state,confidence,created_at")
-        .single();
+      const { data, error } = await supabaseAdmin.rpc("create_research_challenge_with_event", {
+        p_owner_user_id: user.id, p_record: record, p_authorization_case_id: authorizationCaseId
+      });
       if (isChallengeTableMissing(error)) return unavailable(res);
+      if (error?.code === "42501") return send(res, 403, { error: "The linked authorization case is not available in your account." });
       if (error) throw error;
-      await recordEvent(supabaseAdmin, { challengeId: data.id, userId: user.id, eventType: "challenge.created", details: { challenge_type: data.challenge_type } });
-      return send(res, 201, { challenge: data, mode: "analysis_only" });
+
+          return send(res, 201, { challenge: data, mode: "analysis_only" });
     }
 
     if (!isValidId(body.challengeId)) return send(res, 400, { error: "Choose a valid challenge." });
@@ -154,7 +132,11 @@ export async function handleChallengeRequest(req, res, user, supabaseAdmin, body
           evidence_reference_ids_included: true
         }
       };
-      await recordEvent(supabaseAdmin, { challengeId: owned.id, userId: user.id, eventType: "challenge.report_exported" });
+      const { error: auditError } = await supabaseAdmin.rpc("mutate_research_challenge_with_event", {
+        p_action: "export", p_challenge_id: owned.id, p_owner_user_id: user.id, p_payload: {}
+      });
+      if (isChallengeTableMissing(auditError)) return unavailable(res);
+      if (auditError) throw auditError;
       return send(res, 200, { report });
     }
 
@@ -184,38 +166,41 @@ export async function handleChallengeRequest(req, res, user, supabaseAdmin, body
         patch.source_snapshot = {};
         patch.source_checked_at = null;
       }
-      const { data, error } = await supabaseAdmin.from("research_challenges")
-        .update(patch).eq("id", owned.id).eq("owner_user_id", user.id)
-        .select("id,title,workflow_status,source_status,result_state,updated_at").maybeSingle();
+      const { data, error } = await supabaseAdmin.rpc("mutate_research_challenge_with_event", {
+        p_action: "update", p_challenge_id: owned.id, p_owner_user_id: user.id, p_payload: patch
+      });
       if (isChallengeTableMissing(error)) return unavailable(res);
+      if (error?.message?.includes("CHALLENGE_ARCHIVED_READ_ONLY")) return send(res, 409, { error: "Archived challenges are read-only." });
       if (error) throw error;
       if (!data) return send(res, 404, { error: "Challenge not found." });
-      await recordEvent(supabaseAdmin, { challengeId: owned.id, userId: user.id, eventType: "challenge.updated" });
-      return send(res, 200, { challenge: data });
+
+          return send(res, 200, { challenge: data });
     }
 
     if (action === "challenge_add_note") {
       const note = normalizeChallengeNote(body);
       if (!note) return send(res, 400, { error: "Enter a valid note under 10,000 characters." });
-      const { data, error } = await supabaseAdmin.from("research_challenge_notes")
-        .insert({ ...note, challenge_id: owned.id, owner_user_id: user.id })
-        .select("id,challenge_id,note_type,content,source_reference,created_at").single();
+      const { data, error } = await supabaseAdmin.rpc("mutate_research_challenge_with_event", {
+        p_action: "add_note", p_challenge_id: owned.id, p_owner_user_id: user.id, p_payload: note
+      });
       if (isChallengeTableMissing(error)) return unavailable(res);
+      if (error?.message?.includes("CHALLENGE_ARCHIVED_READ_ONLY")) return send(res, 409, { error: "Archived challenges are read-only." });
       if (error) throw error;
-      await recordEvent(supabaseAdmin, { challengeId: owned.id, userId: user.id, eventType: "challenge.note_added", details: { note_type: note.note_type } });
-      return send(res, 201, { note: data });
+
+          return send(res, 201, { note: data });
     }
 
     if (action === "challenge_add_evidence") {
       const evidence = normalizeChallengeEvidence(body);
       if (!evidence) return send(res, 400, { error: "Evidence is invalid or contains a prohibited secret-like reference." });
-      const { data, error } = await supabaseAdmin.from("research_challenge_evidence")
-        .insert({ ...evidence, challenge_id: owned.id, owner_user_id: user.id })
-        .select("id,challenge_id,evidence_type,title,description,content_reference,sha256,created_at").single();
+      const { data, error } = await supabaseAdmin.rpc("mutate_research_challenge_with_event", {
+        p_action: "add_evidence", p_challenge_id: owned.id, p_owner_user_id: user.id, p_payload: evidence
+      });
       if (isChallengeTableMissing(error)) return unavailable(res);
+      if (error?.message?.includes("CHALLENGE_ARCHIVED_READ_ONLY")) return send(res, 409, { error: "Archived challenges are read-only." });
       if (error) throw error;
-      await recordEvent(supabaseAdmin, { challengeId: owned.id, userId: user.id, eventType: "challenge.evidence_added", details: { evidence_type: evidence.evidence_type } });
-      return send(res, 201, { evidence: data });
+
+          return send(res, 201, { evidence: data });
     }
 
     if (action === "challenge_set_result") {
@@ -230,22 +215,21 @@ export async function handleChallengeRequest(req, res, user, supabaseAdmin, body
           return send(res, 400, { error: "Every result evidence reference must belong to this challenge." });
         }
       }
-      const { data, error } = await supabaseAdmin.from("research_challenges")
-        .update({
-          result_state: result.result_state,
-          limitations: result.limitations,
-          remediation: result.remediation,
-          acceptance_criteria: result.acceptance_criteria,
-          result_evidence_ids: result.evidence_ids,
-          updated_at: new Date().toISOString()
-        })
-        .eq("id", owned.id).eq("owner_user_id", user.id)
-        .select("id,result_state,limitations,remediation,acceptance_criteria,updated_at").maybeSingle();
+      const { data, error } = await supabaseAdmin.rpc("mutate_research_challenge_with_event", {
+        p_action: "set_result", p_challenge_id: owned.id, p_owner_user_id: user.id,
+        p_payload: {
+          result_state: result.result_state, limitations: result.limitations,
+          remediation: result.remediation, acceptance_criteria: result.acceptance_criteria,
+          evidence_ids: result.evidence_ids
+        }
+      });
       if (isChallengeTableMissing(error)) return unavailable(res);
+      if (error?.message?.includes("CHALLENGE_ARCHIVED_READ_ONLY")) return send(res, 409, { error: "Archived challenges are read-only." });
+      if (error?.message?.includes("CHALLENGE_EVIDENCE_NOT_OWNED")) return send(res, 400, { error: "Every result evidence reference must belong to this challenge." });
       if (error) throw error;
       if (!data) return send(res, 404, { error: "Challenge not found." });
-      await recordEvent(supabaseAdmin, { challengeId: owned.id, userId: user.id, eventType: "challenge.result_set", details: { result_state: result.result_state, evidence_count: result.evidence_ids.length } });
-      return send(res, 200, { challenge: data });
+
+          return send(res, 200, { challenge: data });
     }
 
     if (action === "challenge_review_source") {
@@ -255,40 +239,32 @@ export async function handleChallengeRequest(req, res, user, supabaseAdmin, body
       if (!sourceStatus || !snapshot || typeof snapshot !== "object" || Array.isArray(snapshot) || JSON.stringify(snapshot).length > 8000 || !normalizeChallengeInput({ title: "Source review", challengeType: "ctf", sourceSnapshot: snapshot })) {
         return send(res, 400, { error: "Provide a bounded, human-reviewed source snapshot and valid source status." });
       }
-      const { data, error } = await supabaseAdmin.from("research_challenges")
-        .update({
-          source_status: sourceStatus,
-          source_snapshot: snapshot,
-          source_checked_at: new Date().toISOString(),
-          updated_at: new Date().toISOString()
-        })
-        .eq("id", owned.id).eq("owner_user_id", user.id)
-        .select("id,source_status,source_checked_at").maybeSingle();
+      const { data, error } = await supabaseAdmin.rpc("mutate_research_challenge_with_event", {
+        p_action: "review_source", p_challenge_id: owned.id, p_owner_user_id: user.id,
+        p_payload: { source_status: sourceStatus, source_snapshot: snapshot }
+      });
       if (isChallengeTableMissing(error)) return unavailable(res);
+      if (error?.message?.includes("CHALLENGE_ARCHIVED_READ_ONLY")) return send(res, 409, { error: "Archived challenges are read-only." });
       if (error) throw error;
       if (!data) return send(res, 404, { error: "Challenge not found." });
-      await recordEvent(supabaseAdmin, { challengeId: owned.id, userId: user.id, eventType: "challenge.source_reviewed", details: { source_status: sourceStatus } });
-      return send(res, 200, { challenge: data, source_fetch_performed: false });
+
+          return send(res, 200, { challenge: data, source_fetch_performed: false });
     }
 
     if (action === "challenge_archive") {
-      const { data, error } = await supabaseAdmin.from("research_challenges")
-        .update({ workflow_status: "archived", archived_at: new Date().toISOString(), updated_at: new Date().toISOString() })
-        .eq("id", owned.id).eq("owner_user_id", user.id)
-        .select("id,workflow_status,archived_at").maybeSingle();
+      const { data, error } = await supabaseAdmin.rpc("mutate_research_challenge_with_event", {
+        p_action: "archive", p_challenge_id: owned.id, p_owner_user_id: user.id, p_payload: {}
+      });
       if (isChallengeTableMissing(error)) return unavailable(res);
       if (error) throw error;
       if (!data) return send(res, 404, { error: "Challenge not found." });
-      await recordEvent(supabaseAdmin, { challengeId: owned.id, userId: user.id, eventType: "challenge.archived" });
-      return send(res, 200, { challenge: data });
+
+          return send(res, 200, { challenge: data });
     }
 
     return send(res, 400, { error: "Unsupported Challenge Hub action." });
   } catch (error) {
     console.error("Sentinel Challenge Hub API error:", error);
-    if (error?.code === "CHALLENGE_AUDIT_WRITE_FAILED") {
-      return send(res, 503, { error: "The challenge action may have been saved, but its audit event could not be recorded. Reload before retrying." });
-    }
     if (isChallengeTableMissing(error)) return unavailable(res);
     return send(res, 500, { error: "Unable to process this Challenge Hub request safely." });
   }

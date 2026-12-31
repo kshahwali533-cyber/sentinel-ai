@@ -203,108 +203,65 @@ export function createResearchHandler({ supabaseAdmin = createSupabaseAdmin() } 
           expires - starts > 31 * 24 * 60 * 60 * 1000) {
         return send(res, 400, { error: "Provide written authorization evidence, HTTPS assets, safe methods, categories, and a scope window of no more than 31 days." });
       }
-      const { data, error } = await supabaseAdmin.from("research_cases").insert({
-        owner_user_id: user.id, title, description, authorization_reference: authorizationReference,
-        authorization_evidence: evidence, authorized_assets: assets,
-        allowed_methods: [...new Set(methods)], allowed_test_categories: [...new Set(categories)],
-        excluded_methods: [], scope_starts_at: new Date(starts).toISOString(),
-        scope_expires_at: new Date(expires).toISOString(), authorization_status: "draft"
-      }).select("id,title,authorization_status,created_at").single();
-      if (error) throw error;
-      await recordResearchCaseEvent(supabaseAdmin, {
-        caseId: data.id, actorUserId: user.id, eventType: "case.created",
-        details: { authorization_reference_present: true, asset_count: assets.length }
+      const { data, error } = await supabaseAdmin.rpc("create_research_case_with_event", {
+        p_actor_user_id: user.id,
+        p_case: {
+          title, description, authorization_reference: authorizationReference,
+          authorization_evidence: evidence, authorized_assets: assets,
+          allowed_methods: [...new Set(methods)],
+          allowed_test_categories: [...new Set(categories)],
+          excluded_methods: [], scope_starts_at: new Date(starts).toISOString(),
+          scope_expires_at: new Date(expires).toISOString()
+        }
       });
+      if (error) throw error;
       return send(res, 201, { case: data });
     }
 
     if (action === "revoke_case_authorization") {
       if (!validId(body.caseId)) return send(res, 400, { error: "Choose a valid authorization case." });
-      const { data: researchCase, error: caseError } = await supabaseAdmin.from("research_cases")
-        .select("id,authorization_status").eq("id", body.caseId).eq("owner_user_id", user.id).maybeSingle();
-      if (caseError) throw caseError;
-      if (!researchCase || !["authorized", "pending_review"].includes(researchCase.authorization_status)) {
-        return send(res, 404, { error: "Active authorization case not found." });
-      }
-      const { data, error } = await supabaseAdmin.from("research_cases")
-        .update({ authorization_status: "revoked", updated_at: new Date().toISOString() })
-        .eq("id", researchCase.id).eq("owner_user_id", user.id)
-        .in("authorization_status", ["authorized", "pending_review"])
-        .select("id,authorization_status").maybeSingle();
-      if (error) throw error;
-      if (!data) return send(res, 409, { error: "Case authorization changed; reload and try again." });
-      const { data: revokedApprovals, error: approvalError } = await supabaseAdmin.from("research_case_approvals")
-        .update({ status: "revoked", reviewer_notes: "Parent case authorization revoked by its owner." })
-        .eq("case_id", researchCase.id).in("status", ["pending", "approved"])
-        .select("id");
-      if (approvalError) throw approvalError;
-      await recordResearchCaseEvent(supabaseAdmin, {
-        caseId: researchCase.id, actorUserId: user.id, eventType: "case.authorization_revoked",
-        details: { revoked_approval_count: (revokedApprovals || []).length }
+      const { data, error } = await supabaseAdmin.rpc("revoke_research_case_with_event", {
+        p_case_id: body.caseId, p_actor_user_id: user.id
       });
-      return send(res, 200, { case: data, revoked_approvals: (revokedApprovals || []).length });
+      if (error) throw error;
+      if (!data) return send(res, 404, { error: "Active authorization case not found." });
+      return send(res, 200, data);
     }
 
     if (action === "assign_reviewer") {
       if (!validId(body.caseId) || !validId(body.reviewerUserId) || body.reviewerUserId === user.id) {
         return send(res, 400, { error: "Choose a valid case and a different reviewer account." });
       }
-      const { data: researchCase, error: caseError } = await supabaseAdmin.from("research_cases")
-        .select("id").eq("id", body.caseId).eq("owner_user_id", user.id).maybeSingle();
-      if (caseError) throw caseError;
-      if (!researchCase) return send(res, 404, { error: "Research case not found." });
       const reviewer = await supabaseAdmin.auth.admin.getUserById(body.reviewerUserId);
       if (reviewer.error || !reviewer.data?.user?.id) return send(res, 404, { error: "Reviewer account not found." });
-      const { error } = await supabaseAdmin.from("research_case_reviewers").upsert({
-        case_id: researchCase.id, reviewer_user_id: body.reviewerUserId,
-        assigned_by: user.id, status: "active"
-      }, { onConflict: "case_id,reviewer_user_id" });
-      if (error) throw error;
-      await recordResearchCaseEvent(supabaseAdmin, {
-        caseId: researchCase.id, actorUserId: user.id,
-        eventType: "reviewer.assigned", details: { reviewer_user_id: body.reviewerUserId }
+      const { data, error } = await supabaseAdmin.rpc("assign_research_reviewer_with_event", {
+        p_case_id: body.caseId, p_actor_user_id: user.id, p_reviewer_user_id: body.reviewerUserId
       });
-      return send(res, 200, { assigned: true });
+      if (error) throw error;
+      if (!data) return send(res, 404, { error: "Research case not found." });
+      return send(res, 200, { assigned: true, assignment: data });
     }
 
     if (action === "revoke_reviewer") {
       if (!validId(body.caseId) || !validId(body.reviewerUserId)) {
         return send(res, 400, { error: "Choose a valid case and reviewer account." });
       }
-      const { data: researchCase, error: caseError } = await supabaseAdmin.from("research_cases")
-        .select("id").eq("id", body.caseId).eq("owner_user_id", user.id).maybeSingle();
-      if (caseError) throw caseError;
-      if (!researchCase) return send(res, 404, { error: "Research case not found." });
-      const { data: assignment, error: assignmentError } = await supabaseAdmin.from("research_case_reviewers")
-        .update({ status: "revoked" })
-        .eq("case_id", researchCase.id).eq("reviewer_user_id", body.reviewerUserId).eq("status", "active")
-        .select("case_id,reviewer_user_id,status").maybeSingle();
-      if (assignmentError) throw assignmentError;
-      if (!assignment) return send(res, 404, { error: "Active reviewer assignment not found." });
-      const { data: revokedApprovals, error: approvalError } = await supabaseAdmin.from("research_case_approvals")
-        .update({ status: "revoked", reviewer_notes: "Reviewer assignment revoked by the case owner." })
-        .eq("case_id", researchCase.id).eq("reviewer_user_id", body.reviewerUserId)
-        .in("status", ["pending", "approved"]).select("id");
-      if (approvalError) throw approvalError;
-      await recordResearchCaseEvent(supabaseAdmin, {
-        caseId: researchCase.id, actorUserId: user.id, eventType: "reviewer.revoked",
-        details: { reviewer_user_id: body.reviewerUserId, revoked_approval_count: (revokedApprovals || []).length }
+      const { data, error } = await supabaseAdmin.rpc("revoke_research_reviewer_with_event", {
+        p_case_id: body.caseId, p_actor_user_id: user.id, p_reviewer_user_id: body.reviewerUserId
       });
-      return send(res, 200, { assignment, revoked_approvals: (revokedApprovals || []).length });
+      if (error) throw error;
+      if (!data) return send(res, 404, { error: "Active reviewer assignment not found." });
+      return send(res, 200, { assignment: data, revoked_approvals: data.revoked_approvals });
     }
 
     if (action === "submit_case_for_review") {
       if (!validId(body.caseId)) return send(res, 400, { error: "Choose a valid research case." });
-      const { data, error } = await supabaseAdmin.from("research_cases")
-        .update({ authorization_status: "pending_review", updated_at: new Date().toISOString() })
-        .eq("id", body.caseId).eq("owner_user_id", user.id)
-        .in("authorization_status", ["draft", "rejected"])
-        .select("id,authorization_status").maybeSingle();
+      const { data, error } = await supabaseAdmin.rpc("submit_research_case_for_review_with_event", {
+        p_case_id: body.caseId, p_actor_user_id: user.id
+      });
+      if (error?.code === "42501") return send(res, 403, { error: "Assign an independent active reviewer before submitting this case." });
       if (error) throw error;
       if (!data) return send(res, 409, { error: "Case cannot be submitted in its current state." });
-      await recordResearchCaseEvent(supabaseAdmin, {
-        caseId: data.id, actorUserId: user.id, eventType: "case.submitted_for_review"
-      });
       return send(res, 200, { case: data });
     }
 
@@ -312,36 +269,15 @@ export function createResearchHandler({ supabaseAdmin = createSupabaseAdmin() } 
       if (!validId(body.caseId) || !["authorized", "rejected"].includes(body.decision)) {
         return send(res, 400, { error: "Choose a case and an authorized/rejected decision." });
       }
-      const { data: researchCase, error: caseError } = await supabaseAdmin.from("research_cases")
-        .select("id,owner_user_id,authorization_status,authorization_reference,authorization_evidence,authorized_assets,allowed_methods,allowed_test_categories,scope_starts_at,scope_expires_at")
-        .eq("id", body.caseId).maybeSingle();
-      if (caseError) throw caseError;
-      if (!researchCase) return send(res, 404, { error: "Research case not found." });
-      if (researchCase.owner_user_id === user.id) return send(res, 403, { error: "A case owner cannot approve their own authorization." });
-      const { data: assignment, error: assignmentError } = await supabaseAdmin.from("research_case_reviewers")
-        .select("case_id").eq("case_id", body.caseId).eq("reviewer_user_id", user.id).eq("status", "active").maybeSingle();
-      if (assignmentError) throw assignmentError;
-      if (!assignment) return send(res, 403, { error: "You are not an assigned reviewer for this case." });
-      if (researchCase.authorization_status !== "pending_review") return send(res, 409, { error: "Case is not awaiting review." });
-      if (body.decision === "authorized" &&
-          (!researchCase.authorization_reference || !Array.isArray(researchCase.authorization_evidence) ||
-           !researchCase.authorization_evidence.length || !Array.isArray(researchCase.authorized_assets) ||
-           !researchCase.authorized_assets.length || !researchCase.allowed_methods?.length ||
-           !researchCase.allowed_test_categories?.length ||
-           !researchCase.scope_starts_at || !researchCase.scope_expires_at ||
-           Date.parse(researchCase.scope_expires_at) <= Date.now())) {
+      const { data, error } = await supabaseAdmin.rpc("review_research_case_with_event", {
+        p_case_id: body.caseId, p_actor_user_id: user.id, p_decision: body.decision
+      });
+      if (error?.code === "42501") return send(res, 403, { error: "Only an assigned independent reviewer can review this case." });
+      if (error?.message?.includes("RESEARCH_AUTHORIZATION_EVIDENCE_INCOMPLETE")) {
         return send(res, 400, { error: "Authorization evidence and a valid future scope window are required." });
       }
-      const { data, error } = await supabaseAdmin.from("research_cases")
-        .update({ authorization_status: body.decision, updated_at: new Date().toISOString() })
-        .eq("id", body.caseId).eq("authorization_status", "pending_review")
-        .select("id,authorization_status").maybeSingle();
       if (error) throw error;
-      if (!data) return send(res, 409, { error: "Case state changed; reload and review again." });
-      await recordResearchCaseEvent(supabaseAdmin, {
-        caseId: data.id, actorUserId: user.id, eventType: "case.reviewed",
-        details: { decision: body.decision }
-      });
+      if (!data) return send(res, 409, { error: "Case is not awaiting review or its state changed." });
       return send(res, 200, { case: data });
     }
 
@@ -350,30 +286,16 @@ export function createResearchHandler({ supabaseAdmin = createSupabaseAdmin() } 
         caseId: body.caseId, targetUrl: body.targetUrl, method: body.method, testCategory: body.testCategory
       });
       if (!plan) return send(res, 400, { error: "The proposed plan is invalid." });
-      const { data: researchCase, error: caseError } = await supabaseAdmin.from("research_cases")
-        .select("id,owner_user_id,authorization_status,scope_expires_at")
-        .eq("id", plan.case_id).eq("owner_user_id", user.id).maybeSingle();
-      if (caseError) throw caseError;
-      if (!researchCase || researchCase.authorization_status !== "authorized" ||
-          Date.parse(researchCase.scope_expires_at) <= Date.now()) {
-        return send(res, 403, { error: "Only an independently reviewed, currently authorized case can request plan approval." });
+      if (!["GET", "HEAD", "OPTIONS"].includes(plan.method)) {
+        return send(res, 403, { error: "Only safe read-only methods are supported." });
       }
-      if (!["GET", "HEAD", "OPTIONS"].includes(plan.method)) return send(res, 403, { error: "Only safe read-only methods are supported." });
-      const { data: reviewers, error: reviewerError } = await supabaseAdmin.from("research_case_reviewers")
-        .select("reviewer_user_id").eq("case_id", plan.case_id).eq("status", "active").neq("reviewer_user_id", user.id).limit(1);
-      if (reviewerError) throw reviewerError;
-      if (!reviewers?.length) return send(res, 403, { error: "An independent active reviewer must be assigned first." });
-      const { data, error } = await supabaseAdmin.from("research_case_approvals").upsert({
-        case_id: plan.case_id, plan_hash: plan.plan_hash, target_origin: plan.target_origin,
-        target_path: plan.target_path, method: plan.method, test_category: plan.test_category,
-        reviewer_user_id: reviewers[0].reviewer_user_id, status: "pending"
-      }, { onConflict: "case_id,plan_hash" })
-        .select("id,case_id,plan_hash,status,reviewer_user_id,created_at").single();
-      if (error) throw error;
-      await recordResearchCaseEvent(supabaseAdmin, {
-        caseId: plan.case_id, actorUserId: user.id, eventType: "plan.submitted_for_approval",
-        details: { plan_hash: plan.plan_hash, target_origin: plan.target_origin, target_path: plan.target_path, method: plan.method, test_category: plan.test_category }
+      const { data, error } = await supabaseAdmin.rpc("request_research_plan_approval_with_event", {
+        p_case_id: plan.case_id, p_actor_user_id: user.id, p_plan_hash: plan.plan_hash,
+        p_target_origin: plan.target_origin, p_target_path: plan.target_path,
+        p_method: plan.method, p_test_category: plan.test_category
       });
+      if (error?.code === "42501") return send(res, 403, { error: "Only a currently authorized case with an independent active reviewer can request approval." });
+      if (error) throw error;
       return send(res, 201, { approval: data });
     }
 
@@ -381,61 +303,30 @@ export function createResearchHandler({ supabaseAdmin = createSupabaseAdmin() } 
       if (!validId(body.approvalId) || !["approved", "rejected"].includes(body.decision)) {
         return send(res, 400, { error: "Choose a valid approval and decision." });
       }
-      const { data: approval, error: approvalError } = await supabaseAdmin.from("research_case_approvals")
-        .select("id,case_id,reviewer_user_id,status").eq("id", body.approvalId)
-        .eq("reviewer_user_id", user.id).maybeSingle();
-      if (approvalError) throw approvalError;
-      if (!approval || approval.status !== "pending") return send(res, 404, { error: "Pending approval not found for this reviewer." });
-      const { data: assignment, error: assignmentError } = await supabaseAdmin.from("research_case_reviewers")
-        .select("case_id").eq("case_id", approval.case_id).eq("reviewer_user_id", user.id).eq("status", "active").maybeSingle();
-      if (assignmentError) throw assignmentError;
-      if (!assignment) return send(res, 403, { error: "Reviewer assignment is no longer active." });
-      const { data, error } = await supabaseAdmin.from("research_case_approvals")
-        .update({
-          status: body.decision, reviewer_notes: textField(body.notes, 3000) || "",
-          approved_at: body.decision === "approved" ? new Date().toISOString() : null,
-          expires_at: body.decision === "approved" ? new Date(Math.min(Date.now() + 60 * 60 * 1000, Date.now() + 60 * 60 * 1000)).toISOString() : null
-        }).eq("id", approval.id).eq("status", "pending")
-        .select("id,case_id,status,approved_at,expires_at").maybeSingle();
-      if (error) throw error;
-      if (!data) return send(res, 409, { error: "Approval was already processed." });
-      await recordResearchCaseEvent(supabaseAdmin, {
-        caseId: approval.case_id, actorUserId: user.id, eventType: "plan.reviewed",
-        details: { approval_id: approval.id, decision: body.decision }
+      const notes = textField(body.notes, 3000);
+      if (notes === null) return send(res, 400, { error: "Reviewer notes must be under 3,000 characters." });
+      const { data, error } = await supabaseAdmin.rpc("decide_research_plan_approval_with_event", {
+        p_approval_id: body.approvalId, p_actor_user_id: user.id,
+        p_decision: body.decision, p_notes: notes || ""
       });
+      if (error?.code === "42501") return send(res, 403, { error: "Only the assigned active reviewer for a currently authorized case can decide this plan." });
+      if (error) throw error;
+      if (!data) return send(res, 409, { error: "Pending approval not found or already processed." });
       return send(res, 200, { approval: data });
     }
 
     if (action === "revoke_plan_approval") {
-      if (!validId(body.approvalId)) {
-        return send(res, 400, { error: "Choose a valid plan approval." });
-      }
-      const notes = body.notes === undefined ? "Approval revoked by the assigned reviewer." : textField(body.notes, 3000);
+      if (!validId(body.approvalId)) return send(res, 400, { error: "Choose a valid plan approval." });
+      const notes = body.notes === undefined
+        ? "Approval revoked by the assigned reviewer."
+        : textField(body.notes, 3000);
       if (notes === null) return send(res, 400, { error: "Reviewer notes must be under 3,000 characters." });
-
-      const { data: approval, error: approvalError } = await supabaseAdmin.from("research_case_approvals")
-        .select("id,case_id,reviewer_user_id,status")
-        .eq("id", body.approvalId).eq("reviewer_user_id", user.id).maybeSingle();
-      if (approvalError) throw approvalError;
-      if (!approval || approval.status !== "approved") {
-        return send(res, 404, { error: "Active approved plan not found for this reviewer." });
-      }
-      const { data: assignment, error: assignmentError } = await supabaseAdmin.from("research_case_reviewers")
-        .select("case_id").eq("case_id", approval.case_id)
-        .eq("reviewer_user_id", user.id).eq("status", "active").maybeSingle();
-      if (assignmentError) throw assignmentError;
-      if (!assignment) return send(res, 403, { error: "Reviewer assignment is no longer active." });
-
-      const { data, error } = await supabaseAdmin.from("research_case_approvals")
-        .update({ status: "revoked", reviewer_notes: notes })
-        .eq("id", approval.id).eq("status", "approved")
-        .select("id,case_id,status").maybeSingle();
-      if (error) throw error;
-      if (!data) return send(res, 409, { error: "Approval changed; reload and try again." });
-      await recordResearchCaseEvent(supabaseAdmin, {
-        caseId: approval.case_id, actorUserId: user.id, eventType: "plan.revoked",
-        details: { approval_id: approval.id }
+      const { data, error } = await supabaseAdmin.rpc("revoke_research_plan_approval_with_event", {
+        p_approval_id: body.approvalId, p_actor_user_id: user.id, p_notes: notes
       });
+      if (error?.code === "42501") return send(res, 403, { error: "Only the assigned active reviewer can revoke this plan approval." });
+      if (error) throw error;
+      if (!data) return send(res, 404, { error: "Active approved plan not found for this reviewer." });
       return send(res, 200, { approval: data });
     }
 
