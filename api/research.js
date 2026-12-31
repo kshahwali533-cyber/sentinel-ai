@@ -259,6 +259,7 @@ export function createResearchHandler({ supabaseAdmin = createSupabaseAdmin() } 
       const { data, error } = await supabaseAdmin.rpc("submit_research_case_for_review_with_event", {
         p_case_id: body.caseId, p_actor_user_id: user.id
       });
+      if (error?.code === "42501") return send(res, 403, { error: "Assign an independent active reviewer before submitting this case." });
       if (error) throw error;
       if (!data) return send(res, 409, { error: "Case cannot be submitted in its current state." });
       return send(res, 200, { case: data });
