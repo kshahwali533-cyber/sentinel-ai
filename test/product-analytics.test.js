@@ -1,9 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { readFileSync } from "node:fs";
 import { createUsageHandler, summarizePlatformActivity } from "../api/usage.js";
 
 const USER_ID = "11111111-2222-4333-8444-555555555555";
 const NOW = new Date("2026-12-17T12:00:00.000Z");
+const rateLimitMigration = readFileSync(new URL("../supabase/migrations/20261231160000_product_event_rate_limit_cleanup.sql", import.meta.url), "utf8");
 
 function responseRecorder() {
   return {
@@ -349,6 +351,7 @@ test("product event endpoint enforces a shared network rate limit when session I
   assert.equal(blocked.statusCode, 429);
   assert.equal(admin.inserts.length, 600);
   assert.equal(admin.rateLimitCalls.length, 601);
+  assert.equal(admin.rateLimitCalls[0].args.p_window_start, "2026-12-17T12:00:00.000Z");
 });
 
 test("product event endpoint fails closed when the shared network rate limiter is unavailable", async () => {
@@ -367,4 +370,12 @@ test("product event endpoint fails closed when the shared network rate limiter i
   }, res);
   assert.equal(res.statusCode, 503);
   assert.equal(admin.inserts.length, 0);
+});
+
+
+test("shared product-event rate-limit rows have indexed hourly cleanup", () => {
+  assert.match(rateLimitMigration, /intelligence_rate_limits_updated_at_idx/);
+  assert.match(rateLimitMigration, /sentinel-intelligence-rate-limit-cleanup/);
+  assert.match(rateLimitMigration, /17 \* \* \* \*/);
+  assert.match(rateLimitMigration, /24 hours/);
 });
