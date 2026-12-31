@@ -16,12 +16,14 @@ test("rejects unsupported or malformed X-Frame-Options values", () => {
 test("accepts valid CSP frame-ancestors source expressions", () => {
   assert.equal(hasValidFrameProtection({ contentSecurityPolicy: "default-src 'self'; frame-ancestors 'none'" }), true);
   assert.equal(hasValidFrameProtection({ contentSecurityPolicy: "frame-ancestors 'self' https://trusted.example" }), true);
-  assert.equal(hasValidFrameProtection({ contentSecurityPolicy: "frame-ancestors *" }), true);
-  assert.equal(hasValidFrameProtection({ contentSecurityPolicy: "frame-ancestors https:" }), true);
+  assert.equal(hasValidFrameProtection({ contentSecurityPolicy: "frame-ancestors https://trusted.example" }), true);
   assert.equal(hasValidFrameProtection({ contentSecurityPolicy: "frame-ancestors https://*.trusted.example:443/app" }), true);
 });
 
 test("rejects missing, malformed, arbitrary, or out-of-range CSP sources", () => {
+  assert.equal(hasValidFrameProtection({ contentSecurityPolicy: "frame-ancestors *" }), false);
+  assert.equal(hasValidFrameProtection({ contentSecurityPolicy: "frame-ancestors https:" }), false);
+  assert.equal(hasValidFrameProtection({ contentSecurityPolicy: "frame-ancestors http:" }), false);
   assert.equal(hasValidFrameProtection({ contentSecurityPolicy: "default-src 'self'" }), false);
   assert.equal(hasValidFrameProtection({ contentSecurityPolicy: "frame-ancestors" }), false);
   assert.equal(hasValidFrameProtection({ contentSecurityPolicy: "frame-ancestors 'none' https://evil.example" }), false);
