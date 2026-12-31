@@ -11,8 +11,8 @@ function isValidFrameAncestorSource(source) {
 
   // CSP host-source: optional scheme, optional wildcard subdomain, host,
   // optional port, and optional path. Deliberately reject unknown keywords.
-  const hostPattern = /^(?:[a-z][a-z0-9+.-]*:\/\/)?(?:\*|\*\.)?(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)(?:\.(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?))*\.?(?::(?:\*|[0-9]{1,5}))?(?:\/[A-Za-z0-9._~!$&'()*+,;=:@%/-]*)?$/i;
-  const ipv6Pattern = /^(?:[a-z][a-z0-9+.-]*:\/\/)?\[[0-9a-f:.]+\](?::(?:\*|[0-9]{1,5}))?(?:\/[A-Za-z0-9._~!$&'()*+,;=:@%/-]*)?$/i;
+  const hostPattern = /^(?:[a-z][a-z0-9+.-]*:\/\/)?(?:\*|\*\.)?(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)(?:\.(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?))*\.?(?::(?:\*|[0-9]{1,5}))?(?:\/[A-Za-z0-9._~!$&'()*+,;=:@%\/-]*)?$/i;
+  const ipv6Pattern = /^(?:[a-z][a-z0-9+.-]*:\/\/)?\[[0-9a-f:.]+\](?::(?:\*|[0-9]{1,5}))?(?:\/[A-Za-z0-9._~!$&'()*+,;=:@%\/-]*)?$/i;
 
   if (!hostPattern.test(source) && !ipv6Pattern.test(source)) return false;
 
@@ -28,20 +28,24 @@ export function hasValidFrameProtection({
     ? xFrameOptions.trim().toLowerCase()
     : "";
 
-  if (xfo === "deny" || xfo === "sameorigin") return true;
-  if (typeof contentSecurityPolicy !== "string" || !contentSecurityPolicy.trim()) return false;
+  if (typeof contentSecurityPolicy === "string" && contentSecurityPolicy.trim()) {
+    const directives = contentSecurityPolicy.split(";").map(item => item.trim()).filter(Boolean);
+    // CSP duplicate directives are ignored after the first occurrence.
+    const directive = directives.find(item => /^frame-ancestors(?:\s|$)/i.test(item));
 
-  const directives = contentSecurityPolicy.split(";").map(item => item.trim()).filter(Boolean);
-  // CSP duplicate directives are ignored after the first occurrence.
-  const directive = directives.find(item => /^frame-ancestors(?:\s|$)/i.test(item));
-  if (!directive) return false;
+    // CSP frame-ancestors takes precedence over X-Frame-Options in browsers.
+    // If present but malformed/permissive, XFO must not mask the weakness.
+    if (directive) {
+      const match = directive.match(/^frame-ancestors(?:\s+(.+))?$/i);
+      if (!match?.[1]) return false;
+      const sources = match[1].trim().split(/\s+/).filter(Boolean);
+      if (!sources.length) return false;
+      if (sources.some(source => /^'none'$/i.test(source)) && sources.length !== 1) return false;
+      return sources.every(isValidFrameAncestorSource);
+    }
+  }
 
-  const match = directive.match(/^frame-ancestors(?:\s+(.+))?$/i);
-  if (!match?.[1]) return false;
-  const sources = match[1].trim().split(/\s+/).filter(Boolean);
-  if (!sources.length) return false;
-  if (sources.some(source => /^'none'$/i.test(source)) && sources.length !== 1) return false;
-  return sources.every(isValidFrameAncestorSource);
+  return xfo === "deny" || xfo === "sameorigin";
 }
 
 const REFERRER_POLICIES = new Set([
@@ -81,7 +85,6 @@ export function hasRecognizedCrossOriginPolicy(value, kind) {
   };
   return (allowed[kind] || []).includes(value.trim().toLowerCase());
 }
-
 
 const PROTECTIVE_CROSS_ORIGIN_POLICIES = {
   coop: new Set(["same-origin", "noopener-allow-popups"]),
