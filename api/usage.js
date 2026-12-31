@@ -1,4 +1,6 @@
+import { createHmac } from "node:crypto";
 import { createSupabaseAdmin } from "./_lib/supabase-admin.js";
+import { getTrustedClientIp } from "./_lib/client-ip.js";
 import { getUsageMonthStart } from "./_lib/usage-metering.js";
 
 function reply(res, status, body) {
@@ -25,6 +27,34 @@ const PRODUCT_IGNORED_ACTIONS = new Set([
 ]);
 const GENERIC_PRODUCT_ACTIONS = new Set(["button", "link", "navigation"]);
 const PRODUCT_EVENT_RATES = new Map();
+const PRODUCT_EVENT_WINDOW_MS = 60_000;
+const PRODUCT_EVENT_SESSION_LIMIT = 90;
+const PRODUCT_EVENT_IP_LIMIT = 600;
+const PRODUCT_EVENT_RATE_MAP_MAX = 5000;
+
+function recordProductEventRate(key, timestamp, limit) {
+  const current = PRODUCT_EVENT_RATES.get(key);
+  const next = !current || timestamp - current.startedAt >= PRODUCT_EVENT_WINDOW_MS
+    ? { startedAt: timestamp, count: 1 }
+    : { startedAt: current.startedAt, count: current.count + 1 };
+  PRODUCT_EVENT_RATES.delete(key);
+  PRODUCT_EVENT_RATES.set(key, next);
+
+  if (PRODUCT_EVENT_RATES.size > PRODUCT_EVENT_RATE_MAP_MAX) {
+    for (const [entryKey, entry] of PRODUCT_EVENT_RATES) {
+      if (timestamp - entry.startedAt >= PRODUCT_EVENT_WINDOW_MS) {
+        PRODUCT_EVENT_RATES.delete(entryKey);
+      }
+    }
+    while (PRODUCT_EVENT_RATES.size > PRODUCT_EVENT_RATE_MAP_MAX) {
+      const oldestKey = PRODUCT_EVENT_RATES.keys().next().value;
+      if (oldestKey === undefined) break;
+      PRODUCT_EVENT_RATES.delete(oldestKey);
+    }
+  }
+
+  return next.count > limit;
+}
 
 function cleanProductPath(value) {
   if (typeof value !== "string") return "/";
@@ -81,7 +111,7 @@ function replyProductEvent(res, status, body) {
   return res.status(status).json(body);
 }
 
-async function recordProductEvent(req, res, admin, now) {
+async function recordProductEvent(req, res, admin, now, env) {
   if (!admin) return replyProductEvent(res, 503, { error: "Analytics event service is not configured." });
   const length = Number(req.headers?.["content-length"] || 0);
   if (Number.isFinite(length) && length > 8 * 1024) {
@@ -105,17 +135,34 @@ async function recordProductEvent(req, res, admin, now) {
   }
 
   const timestamp = new Date(now()).getTime();
-  const rate = PRODUCT_EVENT_RATES.get(sessionId);
-  if (!rate || timestamp - rate.startedAt >= 60_000) {
-    PRODUCT_EVENT_RATES.set(sessionId, { startedAt: timestamp, count: 1 });
-  } else {
-    rate.count += 1;
-    if (rate.count > 90) return replyProductEvent(res, 429, { error: "Too many analytics events. Try again shortly." });
+  const clientIp = getTrustedClientIp(req.headers, req.socket?.remoteAddress);
+  const rateLimitSecret = env.PRODUCT_EVENT_RATE_LIMIT_SECRET || env.SUPABASE_SERVICE_ROLE_KEY;
+  if (typeof rateLimitSecret !== "string" || rateLimitSecret.length < 16) {
+    return replyProductEvent(res, 503, { error: "Analytics event service is temporarily unavailable." });
   }
-  if (PRODUCT_EVENT_RATES.size > 5000) {
-    for (const [key, value] of PRODUCT_EVENT_RATES) {
-      if (timestamp - value.startedAt >= 60_000) PRODUCT_EVENT_RATES.delete(key);
+  const clientScopeHash = createHmac("sha256", rateLimitSecret).update(clientIp).digest("hex");
+  const windowStart = new Date(Math.floor(timestamp / PRODUCT_EVENT_WINDOW_MS) * PRODUCT_EVENT_WINDOW_MS).toISOString();
+  let networkAllowed = false;
+  try {
+    const { data, error } = await admin.rpc("check_intelligence_rate_limit", {
+      p_scope_key: "product-events:" + clientScopeHash,
+      p_window_start: windowStart,
+      p_rate_limit: PRODUCT_EVENT_IP_LIMIT
+    });
+    if (error) {
+      console.error("Product analytics network rate limit failed:", error);
+      return replyProductEvent(res, 503, { error: "Analytics event service is temporarily unavailable." });
     }
+    networkAllowed = data === true;
+  } catch (error) {
+    console.error("Product analytics network rate limit failed:", error);
+    return replyProductEvent(res, 503, { error: "Analytics event service is temporarily unavailable." });
+  }
+  if (!networkAllowed) {
+    return replyProductEvent(res, 429, { error: "Too many analytics events from this network. Try again shortly." });
+  }
+  if (recordProductEventRate("session:" + sessionId, timestamp, PRODUCT_EVENT_SESSION_LIMIT)) {
+    return replyProductEvent(res, 429, { error: "Too many analytics events. Try again shortly." });
   }
 
   let userId = null;
@@ -280,12 +327,13 @@ export function summarizePlatformActivity({ users = [], usageEvents = [], scanRo
 
 export function createUsageHandler({
   admin = createSupabaseAdmin(),
+  env = process.env,
   now = () => new Date(),
-  platformOwnerUserId = process.env.SENTINEL_PLATFORM_OWNER_USER_ID
+  platformOwnerUserId = env.SENTINEL_PLATFORM_OWNER_USER_ID
 } = {}) {
   return async function handler(req, res) {
     if (req.method === "POST") {
-      return recordProductEvent(req, res, admin, now);
+      return recordProductEvent(req, res, admin, now, env);
     }
     if (req.method !== "GET") {
       res.setHeader("Allow", "GET, POST");

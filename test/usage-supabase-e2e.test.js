@@ -115,3 +115,22 @@ test("usage API reads real authenticated account data and isolates users in loca
     await Promise.all(createdUsers.map((id) => admin.auth.admin.deleteUser(id)));
   }
 });
+
+
+test("shared intelligence rate-limit RPC serializes concurrent product-event requests", {
+  skip: !enabled && "Runs only inside the disposable local Supabase E2E workflow"
+}, async () => {
+  const admin = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY, {
+    auth: { persistSession: false, autoRefreshToken: false }
+  });
+  const scopeKey = "product-events-e2e:" + randomUUID();
+  const windowStart = new Date(Math.floor(Date.now() / 60_000) * 60_000).toISOString();
+  const args = { p_scope_key: scopeKey, p_window_start: windowStart, p_rate_limit: 1 };
+  const results = await Promise.all([
+    admin.rpc("check_intelligence_rate_limit", args),
+    admin.rpc("check_intelligence_rate_limit", args)
+  ]);
+  assert.ok(results.every(result => !result.error));
+  assert.equal(results.filter(result => result.data === true).length, 1);
+  assert.equal(results.filter(result => result.data === false).length, 1);
+});

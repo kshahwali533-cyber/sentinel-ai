@@ -1,9 +1,14 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { createHmac } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { createUsageHandler, summarizePlatformActivity } from "../api/usage.js";
 
 const USER_ID = "11111111-2222-4333-8444-555555555555";
 const NOW = new Date("2026-12-17T12:00:00.000Z");
+const TEST_ENV = { SUPABASE_SERVICE_ROLE_KEY: "test-service-role-key-for-product-event-limits" };
+const rateLimitMigration = readFileSync(new URL("../supabase/migrations/20261231160000_product_event_rate_limit_cleanup.sql", import.meta.url), "utf8");
+const privacyNotice = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 
 function responseRecorder() {
   return {
@@ -18,8 +23,14 @@ function responseRecorder() {
 
 function createAdmin() {
   const inserts = [];
+  const rateLimitCalls = [];
   return {
     inserts,
+    rateLimitCalls,
+    async rpc(name, args) {
+      rateLimitCalls.push({ name, args });
+      return { data: true, error: null };
+    },
     auth: {
       async getUser(token) {
         return token === "valid-session"
@@ -71,7 +82,7 @@ test("platform analytics summarizes product sessions, page views and feature int
 
 test("product event endpoint stores anonymous, allowlisted, minimized events", async () => {
   const admin = createAdmin();
-  const handler = createUsageHandler({ admin, now: () => NOW });
+  const handler = createUsageHandler({ admin, env: TEST_ENV, now: () => NOW });
   const res = responseRecorder();
   await handler({
     method: "POST",
@@ -100,7 +111,7 @@ test("product event endpoint stores anonymous, allowlisted, minimized events", a
 
 test("page views store only coarse country, device and referring domain metadata", async () => {
   const admin = createAdmin();
-  const handler = createUsageHandler({ admin, now: () => NOW });
+  const handler = createUsageHandler({ admin, env: TEST_ENV, now: () => NOW });
   const res = responseRecorder();
   await handler({
     method: "POST",
@@ -128,7 +139,7 @@ test("page views store only coarse country, device and referring domain metadata
 
 test("page views normalize www referrer domains without retaining query data", async () => {
   const admin = createAdmin();
-  const handler = createUsageHandler({ admin, now: () => NOW });
+  const handler = createUsageHandler({ admin, env: TEST_ENV, now: () => NOW });
   const res = responseRecorder();
   await handler({
     method: "POST",
@@ -149,7 +160,7 @@ test("page views normalize www referrer domains without retaining query data", a
 
 test("product event endpoint validates event, session and same-origin requests", async () => {
   const admin = createAdmin();
-  const handler = createUsageHandler({ admin, now: () => NOW });
+  const handler = createUsageHandler({ admin, env: TEST_ENV, now: () => NOW });
   const cases = [
     {
       headers: { host: "sentinel.example", origin: "https://attacker.example" },
@@ -182,7 +193,7 @@ test("product event endpoint validates event, session and same-origin requests",
 
 test("product event endpoint associates a valid optional account token only after verification", async () => {
   const admin = createAdmin();
-  const handler = createUsageHandler({ admin, now: () => NOW });
+  const handler = createUsageHandler({ admin, env: TEST_ENV, now: () => NOW });
   const res = responseRecorder();
   await handler({
     method: "POST",
@@ -200,7 +211,7 @@ test("product event endpoint associates a valid optional account token only afte
 
 test("product event endpoint rejects invalid optional account tokens", async () => {
   const admin = createAdmin();
-  const handler = createUsageHandler({ admin, now: () => NOW });
+  const handler = createUsageHandler({ admin, env: TEST_ENV, now: () => NOW });
   const res = responseRecorder();
   await handler({
     method: "POST",
@@ -237,7 +248,7 @@ test("platform analytics reports specific feature actions and omits generic, aut
 
 test("feature action endpoint stores safe labels and excludes authentication actions", async () => {
   const admin = createAdmin();
-  const handler = createUsageHandler({ admin, now: () => NOW });
+  const handler = createUsageHandler({ admin, env: TEST_ENV, now: () => NOW });
   const safe = responseRecorder();
   await handler({
     method: "POST",
@@ -297,4 +308,99 @@ test("feature action endpoint stores safe labels and excludes authentication act
     device: "unknown",
     feature: "home"
   });
+});
+
+
+test("product event endpoint enforces a shared network rate limit when session IDs rotate", async () => {
+  const admin = createAdmin();
+  let networkCount = 0;
+  admin.rpc = async (name, args) => {
+    admin.rateLimitCalls.push({ name, args });
+    assert.equal(name, "check_intelligence_rate_limit");
+    assert.equal(args.p_scope_key, "product-events:" + createHmac("sha256", TEST_ENV.SUPABASE_SERVICE_ROLE_KEY).update("203.0.113.222").digest("hex"));
+    assert.equal(args.p_rate_limit, 600);
+    networkCount += 1;
+    return { data: networkCount <= args.p_rate_limit, error: null };
+  };
+  const handler = createUsageHandler({ admin, env: TEST_ENV, now: () => NOW });
+  const headers = {
+    host: "sentinel.example",
+    origin: "https://sentinel.example",
+    "x-real-ip": "203.0.113.222"
+  };
+  for (let index = 0; index < 600; index += 1) {
+    const res = responseRecorder();
+    await handler({
+      method: "POST",
+      headers,
+      body: {
+        event_name: "section_view",
+        session_id: "rotating-session-" + String(index).padStart(8, "0"),
+        feature: "scanner"
+      }
+    }, res);
+    assert.equal(res.statusCode, 202);
+  }
+  const blocked = responseRecorder();
+  await handler({
+    method: "POST",
+    headers,
+    body: {
+      event_name: "section_view",
+      session_id: "rotating-session-00000600",
+      feature: "scanner"
+    }
+  }, blocked);
+  assert.equal(blocked.statusCode, 429);
+  assert.equal(admin.inserts.length, 600);
+  assert.equal(admin.rateLimitCalls.length, 601);
+  assert.equal(admin.rateLimitCalls[0].args.p_window_start, "2026-12-17T12:00:00.000Z");
+});
+
+test("product event endpoint fails closed when the shared network rate limiter is unavailable", async () => {
+  const admin = createAdmin();
+  admin.rpc = async () => ({ data: null, error: new Error("rate limiter unavailable") });
+  const handler = createUsageHandler({ admin, env: TEST_ENV, now: () => NOW });
+  const res = responseRecorder();
+  await handler({
+    method: "POST",
+    headers: {
+      host: "sentinel.example",
+      origin: "https://sentinel.example",
+      "x-real-ip": "203.0.113.223"
+    },
+    body: { event_name: "section_view", session_id: "session-ratelimit-failure", feature: "scanner" }
+  }, res);
+  assert.equal(res.statusCode, 503);
+  assert.equal(admin.inserts.length, 0);
+});
+
+
+test("shared product-event rate-limit rows have indexed 15-minute cleanup", () => {
+  assert.match(rateLimitMigration, /intelligence_rate_limits_updated_at_idx/);
+  assert.match(rateLimitMigration, /sentinel-intelligence-rate-limit-cleanup/);
+  assert.match(rateLimitMigration, /\*\/15 \* \* \* \*/);
+  assert.match(rateLimitMigration, /23 hours 45 minutes/);
+});
+
+
+test("product event endpoint fails closed when the shared rate limiter throws", async () => {
+  const admin = createAdmin();
+  admin.rpc = async () => { throw new Error("rate limiter transport failed"); };
+  const handler = createUsageHandler({ admin, env: TEST_ENV, now: () => NOW });
+  const res = responseRecorder();
+  await handler({
+    method: "POST",
+    headers: { host: "sentinel.example", origin: "https://sentinel.example", "x-real-ip": "203.0.113.224" },
+    body: { event_name: "section_view", session_id: "session-ratelimit-throw", feature: "scanner" }
+  }, res);
+  assert.equal(res.statusCode, 503);
+  assert.equal(admin.inserts.length, 0);
+});
+
+
+test("privacy notice discloses short-lived keyed IP rate limiting", () => {
+  assert.match(privacyNotice, /Our analytics database does not store raw IP addresses/);
+  assert.match(privacyNotice, /keyed client-IP hash/);
+  assert.match(privacyNotice, /scheduled for deletion within 24 hours/);
 });
