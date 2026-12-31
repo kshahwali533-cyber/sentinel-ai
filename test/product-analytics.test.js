@@ -8,6 +8,7 @@ const USER_ID = "11111111-2222-4333-8444-555555555555";
 const NOW = new Date("2026-12-17T12:00:00.000Z");
 const TEST_ENV = { SUPABASE_SERVICE_ROLE_KEY: "test-service-role-key-for-product-event-limits" };
 const rateLimitMigration = readFileSync(new URL("../supabase/migrations/20261231160000_product_event_rate_limit_cleanup.sql", import.meta.url), "utf8");
+const privacyNotice = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 
 function responseRecorder() {
   return {
@@ -378,8 +379,8 @@ test("product event endpoint fails closed when the shared network rate limiter i
 test("shared product-event rate-limit rows have indexed hourly cleanup", () => {
   assert.match(rateLimitMigration, /intelligence_rate_limits_updated_at_idx/);
   assert.match(rateLimitMigration, /sentinel-intelligence-rate-limit-cleanup/);
-  assert.match(rateLimitMigration, /17 \* \* \* \*/);
-  assert.match(rateLimitMigration, /24 hours/);
+  assert.match(rateLimitMigration, /\*\/15 \* \* \* \*/);
+  assert.match(rateLimitMigration, /23 hours 45 minutes/);
 });
 
 
@@ -395,4 +396,11 @@ test("product event endpoint fails closed when the shared rate limiter throws", 
   }, res);
   assert.equal(res.statusCode, 503);
   assert.equal(admin.inserts.length, 0);
+});
+
+
+test("privacy notice discloses short-lived keyed IP rate limiting", () => {
+  assert.match(privacyNotice, /We do not store raw IP addresses/);
+  assert.match(privacyNotice, /keyed client-IP hash/);
+  assert.match(privacyNotice, /scheduled for deletion within 24 hours/);
 });
