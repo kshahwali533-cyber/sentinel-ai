@@ -285,30 +285,16 @@ export function createResearchHandler({ supabaseAdmin = createSupabaseAdmin() } 
         caseId: body.caseId, targetUrl: body.targetUrl, method: body.method, testCategory: body.testCategory
       });
       if (!plan) return send(res, 400, { error: "The proposed plan is invalid." });
-      const { data: researchCase, error: caseError } = await supabaseAdmin.from("research_cases")
-        .select("id,owner_user_id,authorization_status,scope_expires_at")
-        .eq("id", plan.case_id).eq("owner_user_id", user.id).maybeSingle();
-      if (caseError) throw caseError;
-      if (!researchCase || researchCase.authorization_status !== "authorized" ||
-          Date.parse(researchCase.scope_expires_at) <= Date.now()) {
-        return send(res, 403, { error: "Only an independently reviewed, currently authorized case can request plan approval." });
+      if (!["GET", "HEAD", "OPTIONS"].includes(plan.method)) {
+        return send(res, 403, { error: "Only safe read-only methods are supported." });
       }
-      if (!["GET", "HEAD", "OPTIONS"].includes(plan.method)) return send(res, 403, { error: "Only safe read-only methods are supported." });
-      const { data: reviewers, error: reviewerError } = await supabaseAdmin.from("research_case_reviewers")
-        .select("reviewer_user_id").eq("case_id", plan.case_id).eq("status", "active").neq("reviewer_user_id", user.id).limit(1);
-      if (reviewerError) throw reviewerError;
-      if (!reviewers?.length) return send(res, 403, { error: "An independent active reviewer must be assigned first." });
-      const { data, error } = await supabaseAdmin.from("research_case_approvals").upsert({
-        case_id: plan.case_id, plan_hash: plan.plan_hash, target_origin: plan.target_origin,
-        target_path: plan.target_path, method: plan.method, test_category: plan.test_category,
-        reviewer_user_id: reviewers[0].reviewer_user_id, status: "pending"
-      }, { onConflict: "case_id,plan_hash" })
-        .select("id,case_id,plan_hash,status,reviewer_user_id,created_at").single();
-      if (error) throw error;
-      await recordResearchCaseEvent(supabaseAdmin, {
-        caseId: plan.case_id, actorUserId: user.id, eventType: "plan.submitted_for_approval",
-        details: { plan_hash: plan.plan_hash, target_origin: plan.target_origin, target_path: plan.target_path, method: plan.method, test_category: plan.test_category }
+      const { data, error } = await supabaseAdmin.rpc("request_research_plan_approval_with_event", {
+        p_case_id: plan.case_id, p_actor_user_id: user.id, p_plan_hash: plan.plan_hash,
+        p_target_origin: plan.target_origin, p_target_path: plan.target_path,
+        p_method: plan.method, p_test_category: plan.test_category
       });
+      if (error?.code === "42501") return send(res, 403, { error: "Only a currently authorized case with an independent active reviewer can request approval." });
+      if (error) throw error;
       return send(res, 201, { approval: data });
     }
 
@@ -316,61 +302,30 @@ export function createResearchHandler({ supabaseAdmin = createSupabaseAdmin() } 
       if (!validId(body.approvalId) || !["approved", "rejected"].includes(body.decision)) {
         return send(res, 400, { error: "Choose a valid approval and decision." });
       }
-      const { data: approval, error: approvalError } = await supabaseAdmin.from("research_case_approvals")
-        .select("id,case_id,reviewer_user_id,status").eq("id", body.approvalId)
-        .eq("reviewer_user_id", user.id).maybeSingle();
-      if (approvalError) throw approvalError;
-      if (!approval || approval.status !== "pending") return send(res, 404, { error: "Pending approval not found for this reviewer." });
-      const { data: assignment, error: assignmentError } = await supabaseAdmin.from("research_case_reviewers")
-        .select("case_id").eq("case_id", approval.case_id).eq("reviewer_user_id", user.id).eq("status", "active").maybeSingle();
-      if (assignmentError) throw assignmentError;
-      if (!assignment) return send(res, 403, { error: "Reviewer assignment is no longer active." });
-      const { data, error } = await supabaseAdmin.from("research_case_approvals")
-        .update({
-          status: body.decision, reviewer_notes: textField(body.notes, 3000) || "",
-          approved_at: body.decision === "approved" ? new Date().toISOString() : null,
-          expires_at: body.decision === "approved" ? new Date(Math.min(Date.now() + 60 * 60 * 1000, Date.now() + 60 * 60 * 1000)).toISOString() : null
-        }).eq("id", approval.id).eq("status", "pending")
-        .select("id,case_id,status,approved_at,expires_at").maybeSingle();
-      if (error) throw error;
-      if (!data) return send(res, 409, { error: "Approval was already processed." });
-      await recordResearchCaseEvent(supabaseAdmin, {
-        caseId: approval.case_id, actorUserId: user.id, eventType: "plan.reviewed",
-        details: { approval_id: approval.id, decision: body.decision }
+      const notes = textField(body.notes, 3000);
+      if (notes === null) return send(res, 400, { error: "Reviewer notes must be under 3,000 characters." });
+      const { data, error } = await supabaseAdmin.rpc("decide_research_plan_approval_with_event", {
+        p_approval_id: body.approvalId, p_actor_user_id: user.id,
+        p_decision: body.decision, p_notes: notes || ""
       });
+      if (error?.code === "42501") return send(res, 403, { error: "Only the assigned active reviewer for a currently authorized case can decide this plan." });
+      if (error) throw error;
+      if (!data) return send(res, 409, { error: "Pending approval not found or already processed." });
       return send(res, 200, { approval: data });
     }
 
     if (action === "revoke_plan_approval") {
-      if (!validId(body.approvalId)) {
-        return send(res, 400, { error: "Choose a valid plan approval." });
-      }
-      const notes = body.notes === undefined ? "Approval revoked by the assigned reviewer." : textField(body.notes, 3000);
+      if (!validId(body.approvalId)) return send(res, 400, { error: "Choose a valid plan approval." });
+      const notes = body.notes === undefined
+        ? "Approval revoked by the assigned reviewer."
+        : textField(body.notes, 3000);
       if (notes === null) return send(res, 400, { error: "Reviewer notes must be under 3,000 characters." });
-
-      const { data: approval, error: approvalError } = await supabaseAdmin.from("research_case_approvals")
-        .select("id,case_id,reviewer_user_id,status")
-        .eq("id", body.approvalId).eq("reviewer_user_id", user.id).maybeSingle();
-      if (approvalError) throw approvalError;
-      if (!approval || approval.status !== "approved") {
-        return send(res, 404, { error: "Active approved plan not found for this reviewer." });
-      }
-      const { data: assignment, error: assignmentError } = await supabaseAdmin.from("research_case_reviewers")
-        .select("case_id").eq("case_id", approval.case_id)
-        .eq("reviewer_user_id", user.id).eq("status", "active").maybeSingle();
-      if (assignmentError) throw assignmentError;
-      if (!assignment) return send(res, 403, { error: "Reviewer assignment is no longer active." });
-
-      const { data, error } = await supabaseAdmin.from("research_case_approvals")
-        .update({ status: "revoked", reviewer_notes: notes })
-        .eq("id", approval.id).eq("status", "approved")
-        .select("id,case_id,status").maybeSingle();
-      if (error) throw error;
-      if (!data) return send(res, 409, { error: "Approval changed; reload and try again." });
-      await recordResearchCaseEvent(supabaseAdmin, {
-        caseId: approval.case_id, actorUserId: user.id, eventType: "plan.revoked",
-        details: { approval_id: approval.id }
+      const { data, error } = await supabaseAdmin.rpc("revoke_research_plan_approval_with_event", {
+        p_approval_id: body.approvalId, p_actor_user_id: user.id, p_notes: notes
       });
+      if (error?.code === "42501") return send(res, 403, { error: "Only the assigned active reviewer can revoke this plan approval." });
+      if (error) throw error;
+      if (!data) return send(res, 404, { error: "Active approved plan not found for this reviewer." });
       return send(res, 200, { approval: data });
     }
 
