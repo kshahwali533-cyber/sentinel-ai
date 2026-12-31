@@ -1,10 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { createHmac } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { createUsageHandler, summarizePlatformActivity } from "../api/usage.js";
 
 const USER_ID = "11111111-2222-4333-8444-555555555555";
 const NOW = new Date("2026-12-17T12:00:00.000Z");
+const TEST_ENV = { SUPABASE_SERVICE_ROLE_KEY: "test-service-role-key-for-product-event-limits" };
 const rateLimitMigration = readFileSync(new URL("../supabase/migrations/20261231160000_product_event_rate_limit_cleanup.sql", import.meta.url), "utf8");
 
 function responseRecorder() {
@@ -79,7 +81,7 @@ test("platform analytics summarizes product sessions, page views and feature int
 
 test("product event endpoint stores anonymous, allowlisted, minimized events", async () => {
   const admin = createAdmin();
-  const handler = createUsageHandler({ admin, now: () => NOW });
+  const handler = createUsageHandler({ admin, env: TEST_ENV, now: () => NOW });
   const res = responseRecorder();
   await handler({
     method: "POST",
@@ -108,7 +110,7 @@ test("product event endpoint stores anonymous, allowlisted, minimized events", a
 
 test("page views store only coarse country, device and referring domain metadata", async () => {
   const admin = createAdmin();
-  const handler = createUsageHandler({ admin, now: () => NOW });
+  const handler = createUsageHandler({ admin, env: TEST_ENV, now: () => NOW });
   const res = responseRecorder();
   await handler({
     method: "POST",
@@ -136,7 +138,7 @@ test("page views store only coarse country, device and referring domain metadata
 
 test("page views normalize www referrer domains without retaining query data", async () => {
   const admin = createAdmin();
-  const handler = createUsageHandler({ admin, now: () => NOW });
+  const handler = createUsageHandler({ admin, env: TEST_ENV, now: () => NOW });
   const res = responseRecorder();
   await handler({
     method: "POST",
@@ -157,7 +159,7 @@ test("page views normalize www referrer domains without retaining query data", a
 
 test("product event endpoint validates event, session and same-origin requests", async () => {
   const admin = createAdmin();
-  const handler = createUsageHandler({ admin, now: () => NOW });
+  const handler = createUsageHandler({ admin, env: TEST_ENV, now: () => NOW });
   const cases = [
     {
       headers: { host: "sentinel.example", origin: "https://attacker.example" },
@@ -190,7 +192,7 @@ test("product event endpoint validates event, session and same-origin requests",
 
 test("product event endpoint associates a valid optional account token only after verification", async () => {
   const admin = createAdmin();
-  const handler = createUsageHandler({ admin, now: () => NOW });
+  const handler = createUsageHandler({ admin, env: TEST_ENV, now: () => NOW });
   const res = responseRecorder();
   await handler({
     method: "POST",
@@ -208,7 +210,7 @@ test("product event endpoint associates a valid optional account token only afte
 
 test("product event endpoint rejects invalid optional account tokens", async () => {
   const admin = createAdmin();
-  const handler = createUsageHandler({ admin, now: () => NOW });
+  const handler = createUsageHandler({ admin, env: TEST_ENV, now: () => NOW });
   const res = responseRecorder();
   await handler({
     method: "POST",
@@ -245,7 +247,7 @@ test("platform analytics reports specific feature actions and omits generic, aut
 
 test("feature action endpoint stores safe labels and excludes authentication actions", async () => {
   const admin = createAdmin();
-  const handler = createUsageHandler({ admin, now: () => NOW });
+  const handler = createUsageHandler({ admin, env: TEST_ENV, now: () => NOW });
   const safe = responseRecorder();
   await handler({
     method: "POST",
@@ -314,12 +316,12 @@ test("product event endpoint enforces a shared network rate limit when session I
   admin.rpc = async (name, args) => {
     admin.rateLimitCalls.push({ name, args });
     assert.equal(name, "check_intelligence_rate_limit");
-    assert.equal(args.p_scope_key, "product-events:203.0.113.222");
+    assert.equal(args.p_scope_key, "product-events:" + createHmac("sha256", TEST_ENV.SUPABASE_SERVICE_ROLE_KEY).update("203.0.113.222").digest("hex"));
     assert.equal(args.p_rate_limit, 600);
     networkCount += 1;
     return { data: networkCount <= args.p_rate_limit, error: null };
   };
-  const handler = createUsageHandler({ admin, now: () => NOW });
+  const handler = createUsageHandler({ admin, env: TEST_ENV, now: () => NOW });
   const headers = {
     host: "sentinel.example",
     origin: "https://sentinel.example",
@@ -357,7 +359,7 @@ test("product event endpoint enforces a shared network rate limit when session I
 test("product event endpoint fails closed when the shared network rate limiter is unavailable", async () => {
   const admin = createAdmin();
   admin.rpc = async () => ({ data: null, error: new Error("rate limiter unavailable") });
-  const handler = createUsageHandler({ admin, now: () => NOW });
+  const handler = createUsageHandler({ admin, env: TEST_ENV, now: () => NOW });
   const res = responseRecorder();
   await handler({
     method: "POST",
