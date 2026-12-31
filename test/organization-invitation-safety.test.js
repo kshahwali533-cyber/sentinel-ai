@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 const api = readFileSync(new URL("../api/organizations.js", import.meta.url), "utf8");
+const adminApi = readFileSync(new URL("../api/organization-admin.js", import.meta.url), "utf8");
 const migration = readFileSync(new URL("../supabase/migrations/20261114121509_sentinel_organization_workspaces_20261114.sql", import.meta.url), "utf8");
 const app = readFileSync(new URL("../sentinel-app.js", import.meta.url), "utf8");
 
@@ -59,4 +60,12 @@ test("invitation acceptance RPC is unavailable to anon and authenticated clients
 test("workspace audit failures are surfaced as a refresh-before-retry response", () => {
   assert.match(api, /ORGANIZATION_AUDIT_WRITE_FAILED/);
   assert.match(api, /Refresh before retrying/);
+});
+
+
+test("workspace policy and audit-export APIs fail closed when audit writes fail", () => {
+  assert.equal((adminApi.match(/requireAuditWrite\\(auditError\\)/g) || []).length, 2);
+  assert.match(adminApi, /ORGANIZATION_AUDIT_WRITE_FAILED/);
+  assert.match(adminApi, /Refresh before retrying/);
+  assert.doesNotMatch(adminApi, /if \\(auditError\\) console\\.error/);
 });
