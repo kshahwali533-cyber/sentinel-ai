@@ -318,3 +318,165 @@ revoke all on function public.revoke_research_plan_approval_with_event(uuid,uuid
 grant execute on function public.request_research_plan_approval_with_event(uuid,uuid,text,text,text,text,text) to service_role;
 grant execute on function public.decide_research_plan_approval_with_event(uuid,uuid,text,text) to service_role;
 grant execute on function public.revoke_research_plan_approval_with_event(uuid,uuid,text) to service_role;
+
+create or replace function public.create_research_challenge_with_event(
+  p_owner_user_id uuid, p_record jsonb, p_authorization_case_id uuid
+) returns jsonb
+language plpgsql security invoker set search_path = pg_catalog
+as $function$
+declare v_challenge public.research_challenges;
+begin
+  if p_owner_user_id is null or jsonb_typeof(p_record) <> 'object' then
+    raise exception 'INVALID_CHALLENGE_CREATE_REQUEST';
+  end if;
+  if p_authorization_case_id is not null and not exists(
+    select 1 from public.research_cases
+    where id=p_authorization_case_id and owner_user_id=p_owner_user_id
+  ) then raise exception 'CHALLENGE_AUTHORIZATION_CASE_NOT_OWNED' using errcode='42501'; end if;
+  insert into public.research_challenges(
+    owner_user_id,title,description,challenge_type,source_name,source_url,
+    source_status,workflow_status,confidence,source_snapshot,scope_snapshot,
+    authorization_case_id,result_state
+  ) values (
+    p_owner_user_id,p_record->>'title',coalesce(p_record->>'description',''),
+    p_record->>'challenge_type',coalesce(p_record->>'source_name',''),
+    coalesce(p_record->>'source_url',''),'unknown','open',
+    coalesce(p_record->>'confidence','low'),
+    coalesce(p_record->'source_snapshot','{}'::jsonb),
+    coalesce(p_record->'scope_snapshot','{}'::jsonb),
+    p_authorization_case_id,'INCONCLUSIVE'
+  ) returning * into v_challenge;
+  insert into public.research_challenge_events(
+    challenge_id,owner_user_id,actor_user_id,event_type,details
+  ) values (v_challenge.id,p_owner_user_id,p_owner_user_id,'challenge.created',
+    jsonb_build_object('challenge_type',v_challenge.challenge_type));
+  return jsonb_build_object('id',v_challenge.id,'title',v_challenge.title,
+    'challenge_type',v_challenge.challenge_type,'source_name',v_challenge.source_name,
+    'source_url',v_challenge.source_url,'source_status',v_challenge.source_status,
+    'workflow_status',v_challenge.workflow_status,'result_state',v_challenge.result_state,
+    'confidence',v_challenge.confidence,'created_at',v_challenge.created_at);
+end;
+$function$;
+
+create or replace function public.mutate_research_challenge_with_event(
+  p_action text, p_challenge_id uuid, p_owner_user_id uuid, p_payload jsonb
+) returns jsonb
+language plpgsql security invoker set search_path = pg_catalog
+as $function$
+declare
+  v_challenge public.research_challenges;
+  v_note public.research_challenge_notes;
+  v_evidence public.research_challenge_evidence;
+  v_event text;
+  v_count integer;
+  v_ids jsonb;
+begin
+  if p_owner_user_id is null or p_challenge_id is null
+    or jsonb_typeof(coalesce(p_payload,'{}'::jsonb)) <> 'object' then
+    raise exception 'INVALID_CHALLENGE_MUTATION_REQUEST';
+  end if;
+  select * into v_challenge from public.research_challenges
+  where id=p_challenge_id and owner_user_id=p_owner_user_id for update;
+  if not found then return null; end if;
+  if v_challenge.workflow_status='archived' and p_action <> 'archive' then
+    raise exception 'CHALLENGE_ARCHIVED_READ_ONLY';
+  end if;
+
+  if p_action='update' then
+    update public.research_challenges set
+      title=case when p_payload ? 'title' then p_payload->>'title' else title end,
+      description=case when p_payload ? 'description' then p_payload->>'description' else description end,
+      challenge_type=case when p_payload ? 'challenge_type' then p_payload->>'challenge_type' else challenge_type end,
+      source_name=case when p_payload ? 'source_name' then p_payload->>'source_name' else source_name end,
+      source_url=case when p_payload ? 'source_url' then p_payload->>'source_url' else source_url end,
+      workflow_status=case when p_payload ? 'workflow_status' then p_payload->>'workflow_status' else workflow_status end,
+      scope_snapshot=case when p_payload ? 'scope_snapshot' then p_payload->'scope_snapshot' else scope_snapshot end,
+      confidence=case when p_payload ? 'confidence' then p_payload->>'confidence' else confidence end,
+      source_status=case when p_payload ? 'source_status' then p_payload->>'source_status' else source_status end,
+      source_snapshot=case when p_payload ? 'source_snapshot' then p_payload->'source_snapshot' else source_snapshot end,
+      source_checked_at=case when p_payload ? 'source_checked_at' then (p_payload->>'source_checked_at')::timestamptz else source_checked_at end,
+      updated_at=now()
+    where id=p_challenge_id and owner_user_id=p_owner_user_id returning * into v_challenge;
+    v_event := 'challenge.updated';
+    insert into public.research_challenge_events(challenge_id,owner_user_id,actor_user_id,event_type)
+    values(p_challenge_id,p_owner_user_id,p_owner_user_id,v_event);
+    return jsonb_build_object('id',v_challenge.id,'title',v_challenge.title,
+      'workflow_status',v_challenge.workflow_status,'source_status',v_challenge.source_status,
+      'result_state',v_challenge.result_state,'updated_at',v_challenge.updated_at);
+  elsif p_action='add_note' then
+    insert into public.research_challenge_notes(challenge_id,owner_user_id,note_type,content,source_reference)
+    values(p_challenge_id,p_owner_user_id,p_payload->>'note_type',p_payload->>'content',p_payload->>'source_reference')
+    returning * into v_note;
+    insert into public.research_challenge_events(challenge_id,owner_user_id,actor_user_id,event_type,details)
+    values(p_challenge_id,p_owner_user_id,p_owner_user_id,'challenge.note_added',
+      jsonb_build_object('note_type',v_note.note_type));
+    return jsonb_build_object('id',v_note.id,'challenge_id',v_note.challenge_id,
+      'note_type',v_note.note_type,'content',v_note.content,
+      'source_reference',v_note.source_reference,'created_at',v_note.created_at);
+  elsif p_action='add_evidence' then
+    insert into public.research_challenge_evidence(
+      challenge_id,owner_user_id,evidence_type,title,description,content_reference,sha256
+    ) values (
+      p_challenge_id,p_owner_user_id,p_payload->>'evidence_type',p_payload->>'title',
+      coalesce(p_payload->>'description',''),p_payload->>'content_reference',p_payload->>'sha256'
+    ) returning * into v_evidence;
+    insert into public.research_challenge_events(challenge_id,owner_user_id,actor_user_id,event_type,details)
+    values(p_challenge_id,p_owner_user_id,p_owner_user_id,'challenge.evidence_added',
+      jsonb_build_object('evidence_type',v_evidence.evidence_type));
+    return jsonb_build_object('id',v_evidence.id,'challenge_id',v_evidence.challenge_id,
+      'evidence_type',v_evidence.evidence_type,'title',v_evidence.title,
+      'description',v_evidence.description,'content_reference',v_evidence.content_reference,
+      'sha256',v_evidence.sha256,'created_at',v_evidence.created_at);
+  elsif p_action='set_result' then
+    v_ids := coalesce(p_payload->'evidence_ids','[]'::jsonb);
+    if jsonb_typeof(v_ids) <> 'array' then raise exception 'INVALID_CHALLENGE_EVIDENCE_IDS'; end if;
+    select count(*) into v_count from public.research_challenge_evidence e
+    where e.challenge_id=p_challenge_id and e.owner_user_id=p_owner_user_id
+      and e.id in (select value::uuid from jsonb_array_elements_text(v_ids) as x(value));
+    if v_count <> jsonb_array_length(v_ids) then raise exception 'CHALLENGE_EVIDENCE_NOT_OWNED'; end if;
+    update public.research_challenges set
+      result_state=p_payload->>'result_state',
+      limitations=coalesce(p_payload->>'limitations',''),
+      remediation=coalesce(p_payload->>'remediation',''),
+      acceptance_criteria=coalesce(p_payload->>'acceptance_criteria',''),
+      result_evidence_ids=v_ids,updated_at=now()
+    where id=p_challenge_id and owner_user_id=p_owner_user_id returning * into v_challenge;
+    insert into public.research_challenge_events(challenge_id,owner_user_id,actor_user_id,event_type,details)
+    values(p_challenge_id,p_owner_user_id,p_owner_user_id,'challenge.result_set',
+      jsonb_build_object('result_state',v_challenge.result_state,'evidence_count',jsonb_array_length(v_ids)));
+    return jsonb_build_object('id',v_challenge.id,'result_state',v_challenge.result_state,
+      'limitations',v_challenge.limitations,'remediation',v_challenge.remediation,
+      'acceptance_criteria',v_challenge.acceptance_criteria,'updated_at',v_challenge.updated_at);
+  elsif p_action='review_source' then
+    update public.research_challenges set
+      source_status=p_payload->>'source_status',
+      source_snapshot=p_payload->'source_snapshot',
+      source_checked_at=now(),updated_at=now()
+    where id=p_challenge_id and owner_user_id=p_owner_user_id returning * into v_challenge;
+    insert into public.research_challenge_events(challenge_id,owner_user_id,actor_user_id,event_type,details)
+    values(p_challenge_id,p_owner_user_id,p_owner_user_id,'challenge.source_reviewed',
+      jsonb_build_object('source_status',v_challenge.source_status));
+    return jsonb_build_object('id',v_challenge.id,'source_status',v_challenge.source_status,
+      'source_checked_at',v_challenge.source_checked_at);
+  elsif p_action='archive' then
+    update public.research_challenges set workflow_status='archived',
+      archived_at=coalesce(archived_at,now()),updated_at=now()
+    where id=p_challenge_id and owner_user_id=p_owner_user_id returning * into v_challenge;
+    insert into public.research_challenge_events(challenge_id,owner_user_id,actor_user_id,event_type)
+    values(p_challenge_id,p_owner_user_id,p_owner_user_id,'challenge.archived');
+    return jsonb_build_object('id',v_challenge.id,'workflow_status',v_challenge.workflow_status,
+      'archived_at',v_challenge.archived_at);
+  elsif p_action='export' then
+    insert into public.research_challenge_events(challenge_id,owner_user_id,actor_user_id,event_type)
+    values(p_challenge_id,p_owner_user_id,p_owner_user_id,'challenge.report_exported');
+    return jsonb_build_object('logged',true);
+  else
+    raise exception 'UNSUPPORTED_CHALLENGE_MUTATION';
+  end if;
+end;
+$function$;
+
+revoke all on function public.create_research_challenge_with_event(uuid,jsonb,uuid) from public,anon,authenticated;
+revoke all on function public.mutate_research_challenge_with_event(text,uuid,uuid,jsonb) from public,anon,authenticated;
+grant execute on function public.create_research_challenge_with_event(uuid,jsonb,uuid) to service_role;
+grant execute on function public.mutate_research_challenge_with_event(text,uuid,uuid,jsonb) to service_role;
