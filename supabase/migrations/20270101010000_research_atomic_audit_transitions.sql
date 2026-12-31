@@ -249,16 +249,20 @@ create or replace function public.decide_research_plan_approval_with_event(
 ) returns jsonb
 language plpgsql security invoker set search_path = pg_catalog
 as $function$
-declare v_approval public.research_case_approvals; v_case public.research_cases;
+declare v_approval public.research_case_approvals; v_case public.research_cases; v_case_id uuid;
 begin
   if p_decision not in ('approved','rejected') or p_notes is null or char_length(p_notes)>3000 then
     raise exception 'INVALID_RESEARCH_PLAN_DECISION';
   end if;
+  select case_id into v_case_id from public.research_case_approvals
+  where id=p_approval_id and reviewer_user_id=p_actor_user_id;
+  if not found then return null; end if;
+  select * into v_case from public.research_cases where id=v_case_id for update;
+  if not found then return null; end if;
   select * into v_approval from public.research_case_approvals
   where id=p_approval_id and reviewer_user_id=p_actor_user_id for update;
   if not found or v_approval.status <> 'pending' then return null; end if;
-  select * into v_case from public.research_cases where id=v_approval.case_id for update;
-  if not found or v_case.authorization_status <> 'authorized'
+  if v_case.authorization_status <> 'authorized'
      or v_case.scope_expires_at is null or v_case.scope_expires_at <= now()
      or not exists(select 1 from public.research_case_reviewers r
        where r.case_id=v_approval.case_id and r.reviewer_user_id=p_actor_user_id and r.status='active') then
@@ -282,11 +286,16 @@ create or replace function public.revoke_research_plan_approval_with_event(
 ) returns jsonb
 language plpgsql security invoker set search_path = pg_catalog
 as $function$
-declare v_approval public.research_case_approvals;
+declare v_approval public.research_case_approvals; v_case_id uuid;
 begin
   if p_notes is null or char_length(p_notes)>3000 then
     raise exception 'INVALID_RESEARCH_PLAN_REVOCATION';
   end if;
+  select case_id into v_case_id from public.research_case_approvals
+  where id=p_approval_id and reviewer_user_id=p_actor_user_id;
+  if not found then return null; end if;
+  perform 1 from public.research_cases where id=v_case_id for update;
+  if not found then return null; end if;
   select * into v_approval from public.research_case_approvals
   where id=p_approval_id and reviewer_user_id=p_actor_user_id for update;
   if not found or v_approval.status <> 'approved' then return null; end if;
