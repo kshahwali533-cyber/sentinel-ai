@@ -124,3 +124,70 @@ grant execute on function public.create_research_case_with_event(uuid,jsonb) to 
 grant execute on function public.revoke_research_case_with_event(uuid,uuid) to service_role;
 grant execute on function public.submit_research_case_for_review_with_event(uuid,uuid) to service_role;
 grant execute on function public.review_research_case_with_event(uuid,uuid,text) to service_role;
+
+create or replace function public.assign_research_reviewer_with_event(
+  p_case_id uuid, p_actor_user_id uuid, p_reviewer_user_id uuid
+) returns jsonb
+language plpgsql security invoker set search_path = pg_catalog
+as $function$
+declare v_assignment public.research_case_reviewers;
+begin
+  if p_actor_user_id is null or p_reviewer_user_id is null
+     or p_actor_user_id=p_reviewer_user_id then
+    raise exception 'INVALID_RESEARCH_REVIEWER_ASSIGNMENT';
+  end if;
+  if not exists (select 1 from public.research_cases c
+    where c.id=p_case_id and c.owner_user_id=p_actor_user_id for update) then
+    return null;
+  end if;
+  insert into public.research_case_reviewers(
+    case_id,reviewer_user_id,assigned_by,status
+  ) values (p_case_id,p_reviewer_user_id,p_actor_user_id,'active')
+  on conflict (case_id,reviewer_user_id) do update
+    set assigned_by=excluded.assigned_by,status='active',assigned_at=now()
+  returning * into v_assignment;
+  insert into public.research_case_events(case_id,actor_user_id,event_type,details)
+  values (p_case_id,p_actor_user_id,'reviewer.assigned',
+    jsonb_build_object('reviewer_user_id',p_reviewer_user_id));
+  return jsonb_build_object('case_id',v_assignment.case_id,
+    'reviewer_user_id',v_assignment.reviewer_user_id,'status',v_assignment.status);
+end;
+$function$;
+
+create or replace function public.revoke_research_reviewer_with_event(
+  p_case_id uuid, p_actor_user_id uuid, p_reviewer_user_id uuid
+) returns jsonb
+language plpgsql security invoker set search_path = pg_catalog
+as $function$
+declare v_assignment public.research_case_reviewers; v_count integer;
+begin
+  if p_actor_user_id is null or p_reviewer_user_id is null then
+    raise exception 'INVALID_RESEARCH_REVIEWER_REVOCATION';
+  end if;
+  if not exists (select 1 from public.research_cases c
+    where c.id=p_case_id and c.owner_user_id=p_actor_user_id for update) then
+    return null;
+  end if;
+  update public.research_case_reviewers set status='revoked'
+  where case_id=p_case_id and reviewer_user_id=p_reviewer_user_id and status='active'
+  returning * into v_assignment;
+  if not found then return null; end if;
+  update public.research_case_approvals
+  set status='revoked',reviewer_notes='Reviewer assignment revoked by the case owner.'
+  where case_id=p_case_id and reviewer_user_id=p_reviewer_user_id
+    and status in ('pending','approved');
+  get diagnostics v_count = row_count;
+  insert into public.research_case_events(case_id,actor_user_id,event_type,details)
+  values (p_case_id,p_actor_user_id,'reviewer.revoked',
+    jsonb_build_object('reviewer_user_id',p_reviewer_user_id,
+      'revoked_approval_count',v_count));
+  return jsonb_build_object('case_id',v_assignment.case_id,
+    'reviewer_user_id',v_assignment.reviewer_user_id,
+    'status',v_assignment.status,'revoked_approvals',v_count);
+end;
+$function$;
+
+revoke all on function public.assign_research_reviewer_with_event(uuid,uuid,uuid) from public,anon,authenticated;
+revoke all on function public.revoke_research_reviewer_with_event(uuid,uuid,uuid) from public,anon,authenticated;
+grant execute on function public.assign_research_reviewer_with_event(uuid,uuid,uuid) to service_role;
+grant execute on function public.revoke_research_reviewer_with_event(uuid,uuid,uuid) to service_role;
