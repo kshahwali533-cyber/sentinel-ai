@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { hasValidFrameProtection, hasRecognizedReferrerPolicy, hasRecognizedCrossOriginPolicy } from "../api/_lib/security-header-analysis.js";
+import { hasValidFrameProtection, hasRecognizedReferrerPolicy, hasRestrictiveReferrerPolicy, hasRecognizedCrossOriginPolicy } from "../api/_lib/security-header-analysis.js";
 
 test("accepts supported X-Frame-Options values", () => {
   assert.equal(hasValidFrameProtection({ xFrameOptions: "DENY" }), true);
@@ -40,6 +40,10 @@ test("recognizes valid Referrer-Policy values and rejects arbitrary text", () =>
   assert.equal(hasRecognizedReferrerPolicy("invalid-policy"), false);
   assert.equal(hasRecognizedReferrerPolicy("invalid-policy, origin"), true);
   assert.equal(hasRecognizedReferrerPolicy(""), false);
+  assert.equal(hasRestrictiveReferrerPolicy("strict-origin-when-cross-origin"), true);
+  assert.equal(hasRestrictiveReferrerPolicy("unsafe-url"), false);
+  assert.equal(hasRestrictiveReferrerPolicy("strict-origin, unsafe-url"), false);
+  assert.equal(hasRestrictiveReferrerPolicy("unsafe-url, strict-origin"), true);
 });
 
 test("recognizes only supported COOP, CORP, and COEP values", () => {
