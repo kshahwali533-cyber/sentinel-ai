@@ -51,6 +51,7 @@ test("isolated Supabase enforces workspace membership, invitations, roles, polic
   const invited = await createTestUser("invited");
   const outsider = await createTestUser("outsider");
   let organizationId = null;
+  const extraOrganizationIds = [];
   let monitoringSiteId = null;
 
   try {
@@ -244,7 +245,40 @@ test("isolated Supabase enforces workspace membership, invitations, roles, polic
     const removedMemberDashboard = await invoke(organizationsHandler, "GET", invited.token);
     assert.equal(removedMemberDashboard.statusCode, 200);
     assert.equal(removedMemberDashboard.payload.organizations.length, 0);
+
+    const secondWorkspace = await invoke(organizationsHandler, "POST", owner.token, {
+      action: "create", name: "Sentinel Isolated E2E Second Team"
+    });
+    assert.equal(secondWorkspace.statusCode, 201);
+    extraOrganizationIds.push(secondWorkspace.payload.organization.id);
+
+    const concurrentCreates = await Promise.all([
+      admin.rpc("create_organization_with_owner", {
+        p_user_id: owner.user.id,
+        p_name: "Concurrent Workspace A",
+        p_slug: "concurrent-workspace-" + randomUUID().replace(/-/g, "").slice(0, 8) + "a"
+      }),
+      admin.rpc("create_organization_with_owner", {
+        p_user_id: owner.user.id,
+        p_name: "Concurrent Workspace B",
+        p_slug: "concurrent-workspace-" + randomUUID().replace(/-/g, "").slice(0, 8) + "b"
+      })
+    ]);
+    const createdInRace = concurrentCreates.filter(result => !result.error);
+    const rejectedInRace = concurrentCreates.filter(result => result.error);
+    assert.equal(createdInRace.length, 1, "only one concurrent create may claim the final workspace slot");
+    assert.equal(rejectedInRace.length, 1);
+    assert.match(rejectedInRace[0].error.message, /WORKSPACE_LIMIT_REACHED/);
+    extraOrganizationIds.push(createdInRace[0].data.id);
+
+    const beyondLimit = await invoke(organizationsHandler, "POST", owner.token, {
+      action: "create", name: "Sentinel Isolated E2E Fourth Team"
+    });
+    assert.equal(beyondLimit.statusCode, 429);
   } finally {
+    for (const extraId of extraOrganizationIds) {
+      await admin.from("organizations").delete().eq("id", extraId);
+    }
     if (organizationId) await admin.from("organizations").delete().eq("id", organizationId);
     if (monitoringSiteId) await admin.from("monitoring_sites").delete().eq("id", monitoringSiteId);
     await admin.auth.admin.deleteUser(owner.user.id);
