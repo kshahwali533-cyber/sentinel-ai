@@ -298,3 +298,22 @@ test("feature action endpoint stores safe labels and excludes authentication act
     feature: "home"
   });
 });
+
+
+test("product event endpoint preserves Command Center feature analytics", async () => {
+  const admin = createAdmin();
+  const handler = createUsageHandler({ admin, now: () => NOW });
+  const res = responseRecorder();
+  await handler({
+    method: "POST",
+    headers: { host: "sentinel.example", origin: "https://sentinel.example" },
+    body: {
+      event_name: "section_view",
+      session_id: "session-command-center-01",
+      path: "/#command-center",
+      feature: "command-center"
+    }
+  }, res);
+  assert.equal(res.statusCode, 202);
+  assert.equal(admin.inserts[0].row.event_data.feature, "command-center");
+});
