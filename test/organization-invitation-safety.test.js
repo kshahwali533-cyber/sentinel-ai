@@ -64,8 +64,8 @@ test("workspace audit failures are surfaced as a refresh-before-retry response",
 
 
 test("workspace policy and audit-export APIs fail closed when audit writes fail", () => {
-  assert.equal((adminApi.match(/requireAuditWrite\\(auditError\\)/g) || []).length, 2);
+  assert.equal((adminApi.match(/requireAuditWrite\(auditError\)/g) || []).length, 2);
   assert.match(adminApi, /ORGANIZATION_AUDIT_WRITE_FAILED/);
   assert.match(adminApi, /Refresh before retrying/);
-  assert.doesNotMatch(adminApi, /if \\(auditError\\) console\\.error/);
+  assert.doesNotMatch(adminApi, /if \(auditError\) console\.error/);
 });
