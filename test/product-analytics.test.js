@@ -298,3 +298,39 @@ test("feature action endpoint stores safe labels and excludes authentication act
     feature: "home"
   });
 });
+
+
+test("product event endpoint enforces a network rate limit when session IDs rotate", async () => {
+  const admin = createAdmin();
+  const handler = createUsageHandler({ admin, now: () => NOW });
+  const headers = {
+    host: "sentinel.example",
+    origin: "https://sentinel.example",
+    "x-real-ip": "203.0.113.222"
+  };
+  for (let index = 0; index < 600; index += 1) {
+    const res = responseRecorder();
+    await handler({
+      method: "POST",
+      headers,
+      body: {
+        event_name: "section_view",
+        session_id: "rotating-session-" + String(index).padStart(8, "0"),
+        feature: "scanner"
+      }
+    }, res);
+    assert.equal(res.statusCode, 202);
+  }
+  const blocked = responseRecorder();
+  await handler({
+    method: "POST",
+    headers,
+    body: {
+      event_name: "section_view",
+      session_id: "rotating-session-00000600",
+      feature: "scanner"
+    }
+  }, blocked);
+  assert.equal(blocked.statusCode, 429);
+  assert.equal(admin.inserts.length, 600);
+});
