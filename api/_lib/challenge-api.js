@@ -105,22 +105,14 @@ export async function handleChallengeRequest(req, res, user, supabaseAdmin, body
         if (!linkedCase) return send(res, 404, { error: "The linked authorization case was not found in your account." });
         authorizationCaseId = linkedCase.id;
       }
-      const { data, error } = await supabaseAdmin.from("research_challenges")
-        .insert({
-          ...record,
-          authorization_case_id: authorizationCaseId,
-          owner_user_id: user.id,
-          source_status: "unknown",
-          workflow_status: "open",
-          result_state: "INCONCLUSIVE",
-          confidence: "low"
-        })
-        .select("id,title,challenge_type,source_name,source_url,source_status,workflow_status,result_state,confidence,created_at")
-        .single();
+      const { data, error } = await supabaseAdmin.rpc("create_research_challenge_with_event", {
+        p_owner_user_id: user.id, p_record: record, p_authorization_case_id: authorizationCaseId
+      });
       if (isChallengeTableMissing(error)) return unavailable(res);
+      if (error?.code === "42501") return send(res, 403, { error: "The linked authorization case is not available in your account." });
       if (error) throw error;
-      await recordEvent(supabaseAdmin, { challengeId: data.id, userId: user.id, eventType: "challenge.created", details: { challenge_type: data.challenge_type } });
-      return send(res, 201, { challenge: data, mode: "analysis_only" });
+
+          return send(res, 201, { challenge: data, mode: "analysis_only" });
     }
 
     if (!isValidId(body.challengeId)) return send(res, 400, { error: "Choose a valid challenge." });
@@ -154,7 +146,11 @@ export async function handleChallengeRequest(req, res, user, supabaseAdmin, body
           evidence_reference_ids_included: true
         }
       };
-      await recordEvent(supabaseAdmin, { challengeId: owned.id, userId: user.id, eventType: "challenge.report_exported" });
+      const { error: auditError } = await supabaseAdmin.rpc("mutate_research_challenge_with_event", {
+        p_action: "export", p_challenge_id: owned.id, p_owner_user_id: user.id, p_payload: {}
+      });
+      if (isChallengeTableMissing(auditError)) return unavailable(res);
+      if (auditError) throw auditError;
       return send(res, 200, { report });
     }
 
@@ -190,7 +186,6 @@ export async function handleChallengeRequest(req, res, user, supabaseAdmin, body
       if (isChallengeTableMissing(error)) return unavailable(res);
       if (error) throw error;
       if (!data) return send(res, 404, { error: "Challenge not found." });
-      await recordEvent(supabaseAdmin, { challengeId: owned.id, userId: user.id, eventType: "challenge.updated" });
       return send(res, 200, { challenge: data });
     }
 
@@ -202,7 +197,6 @@ export async function handleChallengeRequest(req, res, user, supabaseAdmin, body
         .select("id,challenge_id,note_type,content,source_reference,created_at").single();
       if (isChallengeTableMissing(error)) return unavailable(res);
       if (error) throw error;
-      await recordEvent(supabaseAdmin, { challengeId: owned.id, userId: user.id, eventType: "challenge.note_added", details: { note_type: note.note_type } });
       return send(res, 201, { note: data });
     }
 
@@ -214,7 +208,6 @@ export async function handleChallengeRequest(req, res, user, supabaseAdmin, body
         .select("id,challenge_id,evidence_type,title,description,content_reference,sha256,created_at").single();
       if (isChallengeTableMissing(error)) return unavailable(res);
       if (error) throw error;
-      await recordEvent(supabaseAdmin, { challengeId: owned.id, userId: user.id, eventType: "challenge.evidence_added", details: { evidence_type: evidence.evidence_type } });
       return send(res, 201, { evidence: data });
     }
 
@@ -244,7 +237,6 @@ export async function handleChallengeRequest(req, res, user, supabaseAdmin, body
       if (isChallengeTableMissing(error)) return unavailable(res);
       if (error) throw error;
       if (!data) return send(res, 404, { error: "Challenge not found." });
-      await recordEvent(supabaseAdmin, { challengeId: owned.id, userId: user.id, eventType: "challenge.result_set", details: { result_state: result.result_state, evidence_count: result.evidence_ids.length } });
       return send(res, 200, { challenge: data });
     }
 
@@ -267,7 +259,6 @@ export async function handleChallengeRequest(req, res, user, supabaseAdmin, body
       if (isChallengeTableMissing(error)) return unavailable(res);
       if (error) throw error;
       if (!data) return send(res, 404, { error: "Challenge not found." });
-      await recordEvent(supabaseAdmin, { challengeId: owned.id, userId: user.id, eventType: "challenge.source_reviewed", details: { source_status: sourceStatus } });
       return send(res, 200, { challenge: data, source_fetch_performed: false });
     }
 
@@ -279,7 +270,6 @@ export async function handleChallengeRequest(req, res, user, supabaseAdmin, body
       if (isChallengeTableMissing(error)) return unavailable(res);
       if (error) throw error;
       if (!data) return send(res, 404, { error: "Challenge not found." });
-      await recordEvent(supabaseAdmin, { challengeId: owned.id, userId: user.id, eventType: "challenge.archived" });
       return send(res, 200, { challenge: data });
     }
 
