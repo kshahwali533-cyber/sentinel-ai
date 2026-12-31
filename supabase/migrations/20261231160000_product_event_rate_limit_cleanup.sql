@@ -1,4 +1,4 @@
--- Keep the shared product-event IP limiter bounded without storing raw event payloads.
+-- Keep keyed product-event rate-limit scopes short-lived and indexed for cleanup.
 create index if not exists intelligence_rate_limits_updated_at_idx
   on public.intelligence_rate_limits (updated_at);
 
