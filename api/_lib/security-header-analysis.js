@@ -5,8 +5,9 @@
  */
 
 function isValidFrameAncestorSource(source) {
-  if (/^(?:\*|'self'|'none')$/i.test(source)) return true;
-  if (/^[a-z][a-z0-9+.-]*:$/i.test(source)) return true;
+  // Wildcard and scheme-only sources allow arbitrary framing origins.
+  if (/^(?:\\*|[a-z][a-z0-9+.-]*:)$/i.test(source)) return false;
+  if (/^(?:'self'|'none')$/i.test(source)) return true;
 
   // CSP host-source: optional scheme, optional wildcard subdomain, host,
   // optional port, and optional path. Deliberately reject unknown keywords.
