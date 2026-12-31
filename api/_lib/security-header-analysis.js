@@ -84,7 +84,7 @@ export function hasRecognizedCrossOriginPolicy(value, kind) {
 
 
 const PROTECTIVE_CROSS_ORIGIN_POLICIES = {
-  coop: new Set(["same-origin", "same-origin-allow-popups", "noopener-allow-popups"]),
+  coop: new Set(["same-origin", "noopener-allow-popups"]),
   corp: new Set(["same-site", "same-origin"]),
   coep: new Set(["require-corp", "credentialless"])
 };
