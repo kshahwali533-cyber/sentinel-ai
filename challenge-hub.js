@@ -229,8 +229,8 @@
         '<input data-evidence-hash aria-label="Evidence SHA-256 hash" maxlength="64" placeholder="Optional; leave blank if unavailable">' +
         '</details>' +
         '<button type="button" data-challenge-action="add-evidence" data-id="' + id + '">Add evidence</button></div>' +
-        '<div class="challenge-tool"><h4>Set research outcome</h4>' +
-        '<select data-result-state aria-label="Research outcome"><option value="INCONCLUSIVE">INCONCLUSIVE</option><option value="VERIFIED">VERIFIED</option><option value="REFUTED">REFUTED</option><option value="SOLVED">SOLVED</option></select>' +
+        '<div class="challenge-tool"><h4>Record research outcome</h4>' +
+        '<select data-result-state aria-label="Research outcome (self-reported)"><option value="INCONCLUSIVE">INCONCLUSIVE</option><option value="VERIFIED">VERIFIED</option><option value="REFUTED">REFUTED</option><option value="SOLVED">SOLVED</option></select>' +
         '<input data-result-evidence aria-label="Outcome evidence IDs" maxlength="800" placeholder="Evidence IDs, comma-separated">' +
         '<textarea data-result-limitations aria-label="Outcome limitations" rows="2" maxlength="5000" placeholder="Limitations (required for VERIFIED / REFUTED)"></textarea>' +
         '<textarea data-result-acceptance aria-label="Challenge acceptance criteria" rows="2" maxlength="3000" placeholder="Acceptance criteria (required for SOLVED)"></textarea>' +
