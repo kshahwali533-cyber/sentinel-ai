@@ -13,6 +13,7 @@ test("INFO checks do not dilute the security score", () => {
     totalChecks: 20,
     passed: 7,
     warnings: 3,
+    failed: 0,
     informational: 10,
     score: 70,
     riskLevel: "Medium"
