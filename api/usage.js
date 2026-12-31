@@ -320,8 +320,9 @@ export function summarizePlatformActivity({ users = [], usageEvents = [], scanRo
 
 export function createUsageHandler({
   admin = createSupabaseAdmin(),
+  env = process.env,
   now = () => new Date(),
-  platformOwnerUserId = process.env.SENTINEL_PLATFORM_OWNER_USER_ID
+  platformOwnerUserId = env.SENTINEL_PLATFORM_OWNER_USER_ID
 } = {}) {
   return async function handler(req, res) {
     if (req.method === "POST") {
