@@ -1,6 +1,7 @@
 import { timingSafeEqual } from "node:crypto";
 
 import net from "node:net";
+import { readTextLimited } from "./read-limited.js";
 
 export function normalizeMonitoringTarget(value) {
   if (typeof value !== "string" || value.length > 2048) {
