@@ -142,13 +142,20 @@ async function recordProductEvent(req, res, admin, now, env) {
   }
   const clientScopeHash = createHmac("sha256", rateLimitSecret).update(clientIp).digest("hex");
   const windowStart = new Date(Math.floor(timestamp / PRODUCT_EVENT_WINDOW_MS) * PRODUCT_EVENT_WINDOW_MS).toISOString();
-  const { data: networkAllowed, error: networkRateError } = await admin.rpc("check_intelligence_rate_limit", {
-    p_scope_key: "product-events:" + clientScopeHash,
-    p_window_start: windowStart,
-    p_rate_limit: PRODUCT_EVENT_IP_LIMIT
-  });
-  if (networkRateError) {
-    console.error("Product analytics network rate limit failed:", networkRateError);
+  let networkAllowed = false;
+  try {
+    const { data, error } = await admin.rpc("check_intelligence_rate_limit", {
+      p_scope_key: "product-events:" + clientScopeHash,
+      p_window_start: windowStart,
+      p_rate_limit: PRODUCT_EVENT_IP_LIMIT
+    });
+    if (error) {
+      console.error("Product analytics network rate limit failed:", error);
+      return replyProductEvent(res, 503, { error: "Analytics event service is temporarily unavailable." });
+    }
+    networkAllowed = data === true;
+  } catch (error) {
+    console.error("Product analytics network rate limit failed:", error);
     return replyProductEvent(res, 503, { error: "Analytics event service is temporarily unavailable." });
   }
   if (!networkAllowed) {
