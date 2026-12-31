@@ -232,48 +232,26 @@ export function createResearchHandler({ supabaseAdmin = createSupabaseAdmin() } 
       if (!validId(body.caseId) || !validId(body.reviewerUserId) || body.reviewerUserId === user.id) {
         return send(res, 400, { error: "Choose a valid case and a different reviewer account." });
       }
-      const { data: researchCase, error: caseError } = await supabaseAdmin.from("research_cases")
-        .select("id").eq("id", body.caseId).eq("owner_user_id", user.id).maybeSingle();
-      if (caseError) throw caseError;
-      if (!researchCase) return send(res, 404, { error: "Research case not found." });
       const reviewer = await supabaseAdmin.auth.admin.getUserById(body.reviewerUserId);
       if (reviewer.error || !reviewer.data?.user?.id) return send(res, 404, { error: "Reviewer account not found." });
-      const { error } = await supabaseAdmin.from("research_case_reviewers").upsert({
-        case_id: researchCase.id, reviewer_user_id: body.reviewerUserId,
-        assigned_by: user.id, status: "active"
-      }, { onConflict: "case_id,reviewer_user_id" });
-      if (error) throw error;
-      await recordResearchCaseEvent(supabaseAdmin, {
-        caseId: researchCase.id, actorUserId: user.id,
-        eventType: "reviewer.assigned", details: { reviewer_user_id: body.reviewerUserId }
+      const { data, error } = await supabaseAdmin.rpc("assign_research_reviewer_with_event", {
+        p_case_id: body.caseId, p_actor_user_id: user.id, p_reviewer_user_id: body.reviewerUserId
       });
-      return send(res, 200, { assigned: true });
+      if (error) throw error;
+      if (!data) return send(res, 404, { error: "Research case not found." });
+      return send(res, 200, { assigned: true, assignment: data });
     }
 
     if (action === "revoke_reviewer") {
       if (!validId(body.caseId) || !validId(body.reviewerUserId)) {
         return send(res, 400, { error: "Choose a valid case and reviewer account." });
       }
-      const { data: researchCase, error: caseError } = await supabaseAdmin.from("research_cases")
-        .select("id").eq("id", body.caseId).eq("owner_user_id", user.id).maybeSingle();
-      if (caseError) throw caseError;
-      if (!researchCase) return send(res, 404, { error: "Research case not found." });
-      const { data: assignment, error: assignmentError } = await supabaseAdmin.from("research_case_reviewers")
-        .update({ status: "revoked" })
-        .eq("case_id", researchCase.id).eq("reviewer_user_id", body.reviewerUserId).eq("status", "active")
-        .select("case_id,reviewer_user_id,status").maybeSingle();
-      if (assignmentError) throw assignmentError;
-      if (!assignment) return send(res, 404, { error: "Active reviewer assignment not found." });
-      const { data: revokedApprovals, error: approvalError } = await supabaseAdmin.from("research_case_approvals")
-        .update({ status: "revoked", reviewer_notes: "Reviewer assignment revoked by the case owner." })
-        .eq("case_id", researchCase.id).eq("reviewer_user_id", body.reviewerUserId)
-        .in("status", ["pending", "approved"]).select("id");
-      if (approvalError) throw approvalError;
-      await recordResearchCaseEvent(supabaseAdmin, {
-        caseId: researchCase.id, actorUserId: user.id, eventType: "reviewer.revoked",
-        details: { reviewer_user_id: body.reviewerUserId, revoked_approval_count: (revokedApprovals || []).length }
+      const { data, error } = await supabaseAdmin.rpc("revoke_research_reviewer_with_event", {
+        p_case_id: body.caseId, p_actor_user_id: user.id, p_reviewer_user_id: body.reviewerUserId
       });
-      return send(res, 200, { assignment, revoked_approvals: (revokedApprovals || []).length });
+      if (error) throw error;
+      if (!data) return send(res, 404, { error: "Active reviewer assignment not found." });
+      return send(res, 200, { assignment: data, revoked_approvals: data.revoked_approvals });
     }
 
     if (action === "submit_case_for_review") {
