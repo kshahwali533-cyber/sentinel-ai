@@ -112,6 +112,7 @@ test("report API creates accurate summaries and normalized evidence", async () =
     totalChecks: 3,
     passed: 1,
     warnings: 1,
+    failed: 0,
     informational: 1,
     priorityIssues: 1,
     evidenceBackedFindings: 1
@@ -154,4 +155,34 @@ test("report API rejects a payload above the 512 KiB application byte limit", as
 
   assert.equal(result.statusCode, 413);
   assert.match(result.payload.error, /too large/i);
+});
+
+
+test("report API counts FAIL and FAILED checks and prioritizes them above warnings", async () => {
+  const result = await invoke({
+    website: "https://example.com",
+    securityScore: 100,
+    checks: [
+      { name: "Missing CSP", status: "WARN", message: "CSP is missing.", fix: "Add CSP." },
+      { name: "Exposed admin route", status: "FAIL", message: "Route is exposed.", fix: "Restrict access." },
+      { name: "Weak TLS setting", status: "FAILED", message: "TLS setting failed.", fix: "Harden TLS." },
+      { name: "HTTPS", status: "PASS" }
+    ]
+  });
+
+  assert.equal(result.statusCode, 200);
+  assert.deepEqual(result.payload.report.executiveSummary, {
+    totalChecks: 4,
+    passed: 1,
+    warnings: 1,
+    failed: 2,
+    informational: 0,
+    priorityIssues: 3,
+    evidenceBackedFindings: 0
+  });
+  assert.deepEqual(
+    result.payload.report.priorityFindings.map((finding) => finding.status),
+    ["FAIL", "FAILED", "WARN"]
+  );
+  assert.equal(result.payload.report.priorityFindings[0].title, "Exposed admin route");
 });
