@@ -11,7 +11,7 @@ function unique(values) {
 }
 
 function isNonPublicHostname(value) {
-  const hostname = String(value || "").replace(/^\\[|\\]$/g, "").replace(/\\.$/, "").toLowerCase();
+  const hostname = String(value || "").replace(/^\[|\]$/g, "").replace(/\.$/, "").toLowerCase();
   return isIP(hostname) !== 0 ||
     hostname === "localhost" ||
     hostname.endsWith(".localhost") ||
