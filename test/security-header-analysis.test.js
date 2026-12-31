@@ -54,6 +54,8 @@ test("recognizes only supported COOP, CORP, and COEP values", () => {
   assert.equal(hasRecognizedCrossOriginPolicy("credentialless", "coep"), true);
   assert.equal(hasRecognizedCrossOriginPolicy("invalid", "coep"), false);
   assert.equal(hasProtectiveCrossOriginPolicy("same-origin", "coop"), true);
+  assert.equal(hasProtectiveCrossOriginPolicy("same-origin-allow-popups", "coop"), false);
+  assert.equal(hasProtectiveCrossOriginPolicy("noopener-allow-popups", "coop"), true);
   assert.equal(hasProtectiveCrossOriginPolicy("unsafe-none", "coop"), false);
   assert.equal(hasProtectiveCrossOriginPolicy("cross-origin", "corp"), false);
   assert.equal(hasProtectiveCrossOriginPolicy("same-site", "corp"), true);
