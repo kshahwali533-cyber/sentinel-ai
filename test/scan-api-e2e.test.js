@@ -26,7 +26,7 @@ function createSupabase({ rateAllowed = true } = {}) {
   };
 }
 
-function createHandler({ rateAllowed = true, addresses = [{ address: "93.184.216.34", family: 4 }], dnsError = null } = {}) {
+function createHandler({ rateAllowed = true, addresses = [{ address: "93.184.216.34", family: 4 }], dnsError = null, initialResponse = null } = {}) {
   const supabaseAdmin = createSupabase({ rateAllowed });
   const requests = [];
   const handler = createScanHandler({
@@ -41,6 +41,7 @@ function createHandler({ rateAllowed = true, addresses = [{ address: "93.184.216
     },
     createPinnedRequestImpl: () => async (url, validatedAddresses, options) => {
       requests.push({ url: url.href, validatedAddresses, options });
+      if (url.pathname === "/" && initialResponse) return initialResponse;
       if (url.pathname === "/") {
         const html = "<!doctype html><html><head><title>Scanner fixture</title></head><body><h1>Authorized test fixture</h1></body></html>";
         return new Response(html, {
@@ -198,4 +199,39 @@ test("scanner API fails closed when DNS resolution throws", async () => {
   assert.equal(res.statusCode, 400);
   assert.match(res.body.error, /resolved/i);
   assert.equal(requests.length, 0);
+});
+
+
+test("scanner cancels an oversized upstream response body before returning 413", async () => {
+  let cancelled = false;
+  const body = new ReadableStream({
+    start(controller) {
+      controller.enqueue(new TextEncoder().encode("oversized response"));
+    },
+    cancel() {
+      cancelled = true;
+    }
+  });
+  const initialResponse = new Response(body, {
+    status: 200,
+    headers: {
+      "content-type": "text/html",
+      "content-length": String(5 * 1024 * 1024 + 1)
+    }
+  });
+  const { handler, requests } = createHandler({ initialResponse });
+  const res = responseRecorder();
+
+  await handler({
+    method: "POST",
+    headers: { host: "localhost" },
+    socket: { remoteAddress: "203.0.113.10" },
+    body: { url: "https://scanner-test.example" },
+    query: {}
+  }, res);
+
+  assert.equal(res.statusCode, 413);
+  assert.match(res.body.error, /too large/i);
+  assert.equal(cancelled, true);
+  assert.equal(requests.length, 1);
 });

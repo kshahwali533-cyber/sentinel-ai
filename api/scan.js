@@ -472,6 +472,11 @@ const MAX_RESPONSE_SIZE = 5 * 1024 * 1024;
 if (
   contentLength > MAX_RESPONSE_SIZE
 ) {
+  try {
+    await response.body?.cancel();
+  } catch {
+    // Preserve the oversized-response decision if stream cleanup fails.
+  }
   return res.status(413).json({
     error:
       "The website response is too large to scan safely."
