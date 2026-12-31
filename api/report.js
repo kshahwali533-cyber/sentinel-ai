@@ -91,7 +91,8 @@ export default async function handler(req, res) {
 
     if (checks.some(check =>
       typeof check.status !== "string" ||
-      !REPORT_CHECK_STATUSES.has(check.status.trim().toUpperCase())
+      check.status !== check.status.trim() ||
+      !REPORT_CHECK_STATUSES.has(check.status.toUpperCase())
     )) {
       return res.status(400).json({
         error: "Each security check must use a recognized PASS, WARNING, or INFO status."
