@@ -1,4 +1,5 @@
 import { createSupabaseAdmin } from "./_lib/supabase-admin.js";
+import { getTrustedClientIp } from "./_lib/client-ip.js";
 import { getUsageMonthStart } from "./_lib/usage-metering.js";
 
 function reply(res, status, body) {
@@ -25,6 +26,34 @@ const PRODUCT_IGNORED_ACTIONS = new Set([
 ]);
 const GENERIC_PRODUCT_ACTIONS = new Set(["button", "link", "navigation"]);
 const PRODUCT_EVENT_RATES = new Map();
+const PRODUCT_EVENT_WINDOW_MS = 60_000;
+const PRODUCT_EVENT_SESSION_LIMIT = 90;
+const PRODUCT_EVENT_IP_LIMIT = 600;
+const PRODUCT_EVENT_RATE_MAP_MAX = 5000;
+
+function recordProductEventRate(key, timestamp, limit) {
+  const current = PRODUCT_EVENT_RATES.get(key);
+  if (!current || timestamp - current.startedAt >= PRODUCT_EVENT_WINDOW_MS) {
+    PRODUCT_EVENT_RATES.set(key, { startedAt: timestamp, count: 1 });
+  } else {
+    current.count += 1;
+  }
+
+  if (PRODUCT_EVENT_RATES.size > PRODUCT_EVENT_RATE_MAP_MAX) {
+    for (const [entryKey, entry] of PRODUCT_EVENT_RATES) {
+      if (timestamp - entry.startedAt >= PRODUCT_EVENT_WINDOW_MS) {
+        PRODUCT_EVENT_RATES.delete(entryKey);
+      }
+    }
+    while (PRODUCT_EVENT_RATES.size > PRODUCT_EVENT_RATE_MAP_MAX) {
+      const oldestKey = PRODUCT_EVENT_RATES.keys().next().value;
+      if (oldestKey === undefined) break;
+      PRODUCT_EVENT_RATES.delete(oldestKey);
+    }
+  }
+
+  return PRODUCT_EVENT_RATES.get(key)?.count > limit;
+}
 
 function cleanProductPath(value) {
   if (typeof value !== "string") return "/";
@@ -105,17 +134,12 @@ async function recordProductEvent(req, res, admin, now) {
   }
 
   const timestamp = new Date(now()).getTime();
-  const rate = PRODUCT_EVENT_RATES.get(sessionId);
-  if (!rate || timestamp - rate.startedAt >= 60_000) {
-    PRODUCT_EVENT_RATES.set(sessionId, { startedAt: timestamp, count: 1 });
-  } else {
-    rate.count += 1;
-    if (rate.count > 90) return replyProductEvent(res, 429, { error: "Too many analytics events. Try again shortly." });
+  const clientIp = getTrustedClientIp(req.headers, req.socket?.remoteAddress);
+  if (recordProductEventRate("ip:" + clientIp, timestamp, PRODUCT_EVENT_IP_LIMIT)) {
+    return replyProductEvent(res, 429, { error: "Too many analytics events from this network. Try again shortly." });
   }
-  if (PRODUCT_EVENT_RATES.size > 5000) {
-    for (const [key, value] of PRODUCT_EVENT_RATES) {
-      if (timestamp - value.startedAt >= 60_000) PRODUCT_EVENT_RATES.delete(key);
-    }
+  if (recordProductEventRate("session:" + sessionId, timestamp, PRODUCT_EVENT_SESSION_LIMIT)) {
+    return replyProductEvent(res, 429, { error: "Too many analytics events. Try again shortly." });
   }
 
   let userId = null;
