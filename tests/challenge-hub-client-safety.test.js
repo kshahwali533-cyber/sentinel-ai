@@ -109,6 +109,6 @@ test("Challenge Hub clearly labels outcomes as user-reported rather than indepen
   assert.doesNotMatch(index, /verified outcomes/);
   assert.match(index, /Outcome labels are self-reported and linked to evidence IDs/);
   assert.match(client, /Record research outcome/);
-  assert.match(client, /Research outcome \\(self-reported\\)/);
+  assert.ok(client.includes('aria-label="Research outcome (self-reported)"'));
   assert.match(design, /does not independently adjudicate the finding or determine bounty acceptance/);
 });
