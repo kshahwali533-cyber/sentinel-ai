@@ -40,8 +40,8 @@ test("result updates verify evidence ownership inside the atomic database mutati
 });
 
 test("new challenges start unreviewed and archive only through the archive action", () => {
-  assert.match(api, /source_status: "unknown"/);
-  assert.match(api, /workflow_status: "open"/);
+  assert.match(migration, /'unknown','open'/);
+  assert.match(migration, /'INCONCLUSIVE'/);
   assert.match(api, /Use the archive action to archive a challenge/);
 });
 
