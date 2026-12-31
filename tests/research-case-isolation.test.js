@@ -24,8 +24,8 @@ test("audit events are only fetched for owned or actively assigned case IDs", ()
 
 test("API loads the tested workspace access boundary and blocks self-approval", () => {
   assert.match(api, /loadResearchCaseWorkspace\(supabaseAdmin, user\.id\)/);
-  assert.match(api, /researchCase\.owner_user_id === user\.id/);
-  assert.match(api, /eq\("reviewer_user_id", user\.id\)\.eq\("status", "active"\)/);
+  assert.match(api, /rpc\("review_research_case_with_event"/);
+  assert.match(api, /p_actor_user_id: user\.id/);
 });
 
 test("research authorization tables remain RLS enabled and client-inaccessible", () => {
