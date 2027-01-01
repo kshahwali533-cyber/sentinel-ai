@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { hasValidFrameProtection, hasRecognizedReferrerPolicy, hasRecognizedCrossOriginPolicy } from "../api/_lib/security-header-analysis.js";
+import { hasValidFrameProtection, hasRecognizedReferrerPolicy, hasRecognizedCrossOriginPolicy, hasRestrictiveCrossOriginPolicy } from "../api/_lib/security-header-analysis.js";
 
 test("accepts supported X-Frame-Options values", () => {
   assert.equal(hasValidFrameProtection({ xFrameOptions: "DENY" }), true);
@@ -47,4 +47,15 @@ test("recognizes only supported COOP, CORP, and COEP values", () => {
   assert.equal(hasRecognizedCrossOriginPolicy("public", "corp"), false);
   assert.equal(hasRecognizedCrossOriginPolicy("credentialless", "coep"), true);
   assert.equal(hasRecognizedCrossOriginPolicy("invalid", "coep"), false);
+});
+
+
+test("cross-origin policy passes require restrictive rather than merely recognized values", () => {
+  assert.equal(hasRestrictiveCrossOriginPolicy("same-origin", "coop"), true);
+  assert.equal(hasRestrictiveCrossOriginPolicy("unsafe-none", "coop"), false);
+  assert.equal(hasRestrictiveCrossOriginPolicy("cross-origin", "corp"), false);
+  assert.equal(hasRestrictiveCrossOriginPolicy("same-site", "corp"), true);
+  assert.equal(hasRestrictiveCrossOriginPolicy("unsafe-none", "coep"), false);
+  assert.equal(hasRestrictiveCrossOriginPolicy("credentialless", "coep"), true);
+  assert.equal(hasRestrictiveCrossOriginPolicy("require-corp", "coep"), true);
 });

@@ -62,3 +62,21 @@ export function hasRecognizedCrossOriginPolicy(value, kind) {
   };
   return (allowed[kind] || []).includes(value.trim().toLowerCase());
 }
+
+
+const RESTRICTIVE_CROSS_ORIGIN_POLICIES = Object.freeze({
+  coop: new Set(["same-origin", "same-origin-allow-popups", "noopener-allow-popups"]),
+  corp: new Set(["same-origin", "same-site"]),
+  coep: new Set(["require-corp", "credentialless"])
+});
+
+/**
+ * Distinguish valid syntax from a policy that actually restricts cross-origin
+ * interactions. Defaults such as COOP unsafe-none, CORP cross-origin, and
+ * COEP unsafe-none are valid but not protective baselines.
+ */
+export function hasRestrictiveCrossOriginPolicy(value, kind) {
+  if (typeof value !== "string") return false;
+  return (RESTRICTIVE_CROSS_ORIGIN_POLICIES[kind] || new Set())
+    .has(value.trim().toLowerCase());
+}

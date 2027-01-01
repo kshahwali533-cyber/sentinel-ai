@@ -6,7 +6,7 @@ import { isPublicIP } from "./_lib/public-ip.js";
 import { readTextLimited } from "./_lib/read-limited.js";
 import { calculateScanScore } from "./_lib/scan-score.js";
 import { createCheckEvidence } from "./_lib/finding-validation.js";
-import { hasValidFrameProtection, hasRecognizedReferrerPolicy, hasRecognizedCrossOriginPolicy } from "./_lib/security-header-analysis.js";
+import { hasValidFrameProtection, hasRecognizedReferrerPolicy, hasRecognizedCrossOriginPolicy, hasRestrictiveCrossOriginPolicy } from "./_lib/security-header-analysis.js";
 import { createSupabaseAdmin } from "./_lib/supabase-admin.js";
 import { isValidMonitoringWorkerSecret } from "./_lib/monitoring.js";
 import { getTrustedClientIp } from "./_lib/client-ip.js";
@@ -862,10 +862,17 @@ if (
         "cross-origin-opener-policy"
       );
 
-    if (hasRecognizedCrossOriginPolicy(coop, "coop")) {
-      addCheck("Cross-Origin-Opener-Policy", "PASS", "A recognized COOP value was detected.");
+    if (hasRestrictiveCrossOriginPolicy(coop, "coop")) {
+      addCheck("Cross-Origin-Opener-Policy", "PASS", "A restrictive COOP policy was detected.");
+    } else if (hasRecognizedCrossOriginPolicy(coop, "coop")) {
+      addCheck(
+        "Cross-Origin-Opener-Policy",
+        "INFO",
+        "A recognized COOP value is present, but it does not provide the scanner's isolation baseline.",
+        "Prefer same-origin or same-origin-allow-popups where compatible."
+      );
     } else if (coop) {
-      addCheck("Cross-Origin-Opener-Policy", "WARNING", "The COOP header value is not recognized.", "Use a valid COOP value such as same-origin or same-origin-allow-popups.");
+      addCheck("Cross-Origin-Opener-Policy", "WARNING", "The COOP header value is not recognized.", "Use a valid COOP value appropriate for the application.");
     } else {
       addCheck("Cross-Origin-Opener-Policy", "INFO", "Cross-Origin-Opener-Policy was not detected.", "Consider COOP where appropriate.");
     }
@@ -876,10 +883,17 @@ if (
         "cross-origin-resource-policy"
       );
 
-    if (hasRecognizedCrossOriginPolicy(corp, "corp")) {
-      addCheck("Cross-Origin-Resource-Policy", "PASS", "A recognized CORP value was detected.");
+    if (hasRestrictiveCrossOriginPolicy(corp, "corp")) {
+      addCheck("Cross-Origin-Resource-Policy", "PASS", "A restrictive CORP policy was detected.");
+    } else if (hasRecognizedCrossOriginPolicy(corp, "corp")) {
+      addCheck(
+        "Cross-Origin-Resource-Policy",
+        "INFO",
+        "A recognized CORP value is present, but it does not restrict cross-origin resource access.",
+        "Prefer same-origin or same-site where compatible."
+      );
     } else if (corp) {
-      addCheck("Cross-Origin-Resource-Policy", "WARNING", "The CORP header value is not recognized.", "Use same-origin, same-site, or cross-origin as appropriate.");
+      addCheck("Cross-Origin-Resource-Policy", "WARNING", "The CORP header value is not recognized.", "Use a valid CORP value appropriate for the application.");
     } else {
       addCheck("Cross-Origin-Resource-Policy", "INFO", "Cross-Origin-Resource-Policy was not detected.", "Consider CORP where appropriate.");
     }
@@ -890,10 +904,17 @@ if (
         "cross-origin-embedder-policy"
       );
 
-    if (hasRecognizedCrossOriginPolicy(coep, "coep")) {
-      addCheck("Cross-Origin-Embedder-Policy", "PASS", "A recognized COEP value was detected.");
+    if (hasRestrictiveCrossOriginPolicy(coep, "coep")) {
+      addCheck("Cross-Origin-Embedder-Policy", "PASS", "A restrictive COEP policy was detected.");
+    } else if (hasRecognizedCrossOriginPolicy(coep, "coep")) {
+      addCheck(
+        "Cross-Origin-Embedder-Policy",
+        "INFO",
+        "A recognized COEP value is present, but it does not establish cross-origin embedder isolation.",
+        "Prefer require-corp or credentialless where compatible."
+      );
     } else if (coep) {
-      addCheck("Cross-Origin-Embedder-Policy", "WARNING", "The COEP header value is not recognized.", "Use require-corp or credentialless where appropriate.");
+      addCheck("Cross-Origin-Embedder-Policy", "WARNING", "The COEP header value is not recognized.", "Use a valid COEP value appropriate for the application.");
     } else {
       addCheck("Cross-Origin-Embedder-Policy", "INFO", "Cross-Origin-Embedder-Policy was not detected.", "Consider COEP where appropriate.");
     }
