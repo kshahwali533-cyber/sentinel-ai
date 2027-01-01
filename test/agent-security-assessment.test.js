@@ -89,6 +89,19 @@ test("flags network, write, messaging, and browser risks when their controls are
   assert.equal(result.riskLevel, "Critical");
 });
 
+test("browser automation requires a destination allowlist even if network access is declared false", () => {
+  const result = assessAgentSecurity({
+    ...safeConfig,
+    capabilities: { ...safeConfig.capabilities, browserAutomation: true, networkAccess: false },
+    controls: { ...safeConfig.controls, toolAllowlist: false }
+  });
+  assert.ok(result.findings.some((finding) =>
+    finding.id === "browser-automation-without-destination-allowlist" &&
+    finding.severity === "high"
+  ));
+  assert.equal(result.riskLevel, "High");
+});
+
 test("unknown declarations remain incomplete and never become a low-risk result", () => {
   const partial = {
     capabilities: { ...safeConfig.capabilities, networkAccess: undefined },
