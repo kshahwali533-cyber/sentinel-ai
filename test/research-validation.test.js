@@ -51,3 +51,22 @@ test("research identifiers must be UUIDs", () => {
   assert.equal(isValidResearchId("a3a3b3c3-d4d4-4e4e-8f8f-0123456789ab"), true);
   assert.equal(isValidResearchId("not-an-id"), false);
 });
+
+
+test("research evidence rejects bearer tokens and credential assignments", () => {
+  for (const observed of [
+    "Bearer abcdefghijklmnop",
+    "api_key=supersecret",
+    "refresh_token: abcdefghijklmnop",
+    "cookie=sessionid123",
+    "password = hunter2",
+    "-----BEGIN RSA PRIVATE KEY-----"
+  ]) {
+    assert.equal(normalizeResearchEvidence([{
+      source: "HTTP response",
+      signal: "Observed value",
+      observed,
+      expected: "No credential should be exposed"
+    }]), null, observed);
+  }
+});
