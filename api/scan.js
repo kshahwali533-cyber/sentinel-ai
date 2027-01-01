@@ -531,12 +531,12 @@ if (
 
     // HTTPS
     if (
-      finalTarget.protocol === "https:"
+      target.protocol === "https:"
     ) {
       addCheck(
         "HTTPS",
-        "PASS",
-        "The website uses HTTPS."
+        "INFO",
+        "The requested URL starts with HTTPS; final-destination security is assessed separately."
       );
     } else {
       addCheck(
@@ -759,8 +759,8 @@ if (
     } else {
       addCheck(
         "Server Information Exposure",
-        "PASS",
-        "No Server header was detected."
+        "INFO",
+        "No Server header was detected; header absence is not a security control."
       );
     }
 
@@ -844,8 +844,8 @@ if (
     if (cacheControl) {
       addCheck(
         "Cache-Control",
-        "PASS",
-        "A Cache-Control policy was detected."
+        "INFO",
+        "A Cache-Control policy was detected; its suitability depends on the response content and application context."
       );
     } else {
       addCheck(
@@ -905,8 +905,8 @@ if (
     ) {
       addCheck(
         "HTTP Response Status",
-        "PASS",
-        `The website returned HTTP status ${response.status}.`
+        "INFO",
+        `The website returned HTTP status ${response.status}; this is an availability observation, not a security control.`
       );
     } else if (
       response.status === 404 ||
@@ -975,8 +975,8 @@ if (
     ) {
       addCheck(
         "Content-Type",
-        "PASS",
-        "The response identifies itself as HTML content."
+        "INFO",
+        "The response identifies itself as HTML content; MIME-sniffing protection is assessed separately."
       );
     } else {
       addCheck(
@@ -991,7 +991,7 @@ if (
     // Hostname
     addCheck(
       "Hostname Configuration",
-      "PASS",
+      "INFO",
       `Public hostname detected: ${finalTarget.hostname}.`
     );
     /*
@@ -2623,8 +2623,8 @@ for (
       ) {
         addCheck(
           "Security.txt",
-          "PASS",
-          "A security.txt resource was detected."
+          "INFO",
+          "A security.txt resource was detected; this is disclosure readiness, not a direct security control."
         );
       } else {
         addCheck(
@@ -2680,8 +2680,8 @@ for (
       ) {
         addCheck(
           "Robots.txt",
-          "PASS",
-          "A robots.txt resource was detected."
+          "INFO",
+          "A robots.txt resource was detected; this is crawler guidance, not a security control."
         );
       } else {
         addCheck(

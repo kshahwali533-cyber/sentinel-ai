@@ -26,7 +26,7 @@ function createSupabase({ rateAllowed = true } = {}) {
   };
 }
 
-function createHandler({ rateAllowed = true, addresses = [{ address: "93.184.216.34", family: 4 }], dnsError = null } = {}) {
+function createHandler({ rateAllowed = true, addresses = [{ address: "93.184.216.34", family: 4 }], dnsError = null, redirectToHttps = false } = {}) {
   const supabaseAdmin = createSupabase({ rateAllowed });
   const requests = [];
   const handler = createScanHandler({
@@ -41,6 +41,9 @@ function createHandler({ rateAllowed = true, addresses = [{ address: "93.184.216
     },
     createPinnedRequestImpl: () => async (url, validatedAddresses, options) => {
       requests.push({ url: url.href, validatedAddresses, options });
+      if (redirectToHttps && url.protocol === "http:" && url.pathname === "/") {
+        return new Response(null, { status: 301, headers: { location: "https://scanner-test.example/" } });
+      }
       if (url.pathname === "/") {
         const html = "<!doctype html><html><head><title>Scanner fixture</title></head><body><h1>Authorized test fixture</h1></body></html>";
         return new Response(html, {
@@ -81,6 +84,22 @@ test("scanner API completes a full isolated public-target scan without external 
   assert.equal(res.body.finalUrl, "https://scanner-test.example/");
   assert.ok(Number.isInteger(res.body.score));
   assert.ok(Array.isArray(res.body.checks));
+  for (const name of [
+    "HTTPS",
+    "HTTP Response Status",
+    "Content-Type",
+    "Hostname Configuration",
+    "Security.txt",
+    "Robots.txt",
+    "Server Information Exposure",
+    "Cache-Control"
+  ]) {
+    assert.equal(
+      res.body.checks.find(check => check.name === name)?.status,
+      "INFO",
+      name + " must not inflate the security score"
+    );
+  }
   assert.ok(res.body.checks.length >= 15);
   assert.equal(res.body.summary.totalChecks, res.body.checks.length);
   assert.equal(supabaseAdmin.calls[0].name, "check_scan_rate_limit");
@@ -198,4 +217,21 @@ test("scanner API fails closed when DNS resolution throws", async () => {
   assert.equal(res.statusCode, 400);
   assert.match(res.body.error, /resolved/i);
   assert.equal(requests.length, 0);
+});
+
+
+test("scanner distinguishes an HTTP request URL from its HTTPS final destination", async () => {
+  const { handler } = createHandler({ redirectToHttps: true });
+  const res = responseRecorder();
+  await handler({
+    method: "POST",
+    headers: { host: "localhost", "content-type": "application/json" },
+    socket: { remoteAddress: "203.0.113.10" },
+    body: { url: "http://scanner-test.example" },
+    query: {}
+  }, res);
+
+  assert.equal(res.statusCode, 200, JSON.stringify(res.body));
+  assert.equal(res.body.checks.find(check => check.name === "HTTPS").status, "WARNING");
+  assert.equal(res.body.checks.find(check => check.name === "Secure Final Destination").status, "PASS");
 });
