@@ -199,3 +199,22 @@ test("scanner API fails closed when DNS resolution throws", async () => {
   assert.match(res.body.error, /resolved/i);
   assert.equal(requests.length, 0);
 });
+
+
+test("scanner does not report HSTS as effective when a target sends it over HTTP", async () => {
+  const { handler } = createHandler();
+  const res = responseRecorder();
+  await handler({
+    method: "POST",
+    headers: { host: "localhost", "content-type": "application/json" },
+    socket: { remoteAddress: "203.0.113.10" },
+    body: { url: "http://scanner-test.example" },
+    query: {}
+  }, res);
+
+  assert.equal(res.statusCode, 200, JSON.stringify(res.body));
+  const hsts = res.body.checks.find(check => check.name === "HSTS");
+  assert.equal(hsts.status, "WARNING");
+  assert.match(hsts.message, /over HTTP/i);
+  assert.match(hsts.evidence.observed, /not an effective HSTS policy/i);
+});
