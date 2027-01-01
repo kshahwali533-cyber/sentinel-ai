@@ -321,8 +321,7 @@ begin
   end if;
 
   insert into public.organization_members (organization_id, user_id, role)
-  values (invite.organization_id, p_user_id, invite.role)
-  on conflict (organization_id, user_id) do nothing;
+  values (invite.organization_id, p_user_id, invite.role);
 
   update public.organization_invitations
      set accepted_at = pg_catalog.now()
