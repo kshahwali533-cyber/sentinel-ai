@@ -307,8 +307,7 @@ export function createUsageHandler({
         if (typeof admin.auth.admin?.listUsers !== "function") {
           return reply(res, 503, { error: "Platform activity service is not configured." });
         }
-        const [usersResult, eventsResult, scansResult, productEventsResult] = await Promise.all([
-          admin.auth.admin.listUsers({ page: 1, perPage: 1000 }),
+        const [eventsResult, scansResult, productEventsResult] = await Promise.all([
           admin.from("usage_events")
             .select("user_id,event_type,occurred_at")
             .order("occurred_at", { ascending: false })
@@ -322,9 +321,21 @@ export function createUsageHandler({
             .order("created_at", { ascending: false })
             .limit(1000)
         ]);
-        const failure = usersResult?.error || eventsResult?.error || scansResult?.error || productEventsResult?.error;
+        const failure = eventsResult?.error || scansResult?.error || productEventsResult?.error;
         if (failure) throw failure;
-        const users = usersResult?.data?.users || [];
+
+        // Supabase Auth admin.listUsers is paginated (maximum 1,000 per page).
+        // Fetch every page so registered-account and signup totals are not
+        // silently capped at the first 1,000 accounts.
+        const users = [];
+        for (let page = 1; ; page += 1) {
+          const usersResult = await admin.auth.admin.listUsers({ page, perPage: 1000 });
+          if (usersResult?.error) throw usersResult.error;
+          const pageUsers = usersResult?.data?.users;
+          if (!Array.isArray(pageUsers)) throw new Error("Platform account page was invalid.");
+          users.push(...pageUsers);
+          if (pageUsers.length < 1000) break;
+        }
         return reply(res, 200, {
           success: true,
           scope: "platform_owner",
