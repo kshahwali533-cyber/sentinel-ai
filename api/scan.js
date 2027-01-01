@@ -6,7 +6,7 @@ import { isPublicIP } from "./_lib/public-ip.js";
 import { readTextLimited } from "./_lib/read-limited.js";
 import { calculateScanScore } from "./_lib/scan-score.js";
 import { createCheckEvidence } from "./_lib/finding-validation.js";
-import { hasValidFrameProtection, hasRecognizedReferrerPolicy, hasRecognizedCrossOriginPolicy } from "./_lib/security-header-analysis.js";
+import { hasValidFrameProtection, hasRecognizedReferrerPolicy, hasRecognizedCrossOriginPolicy, hasRestrictivePermissionsPolicy } from "./_lib/security-header-analysis.js";
 import { createSupabaseAdmin } from "./_lib/supabase-admin.js";
 import { isValidMonitoringWorkerSecret } from "./_lib/monitoring.js";
 import { getTrustedClientIp } from "./_lib/client-ip.js";
@@ -710,18 +710,25 @@ if (
         "permissions-policy"
       );
 
-    if (permissionsPolicy) {
+    if (permissionsPolicy && hasRestrictivePermissionsPolicy(permissionsPolicy)) {
       addCheck(
         "Permissions-Policy",
         "PASS",
-        "Permissions-Policy was detected."
+        "A restrictive Permissions-Policy was detected with explicit self-only or disabled feature allowlists."
+      );
+    } else if (permissionsPolicy) {
+      addCheck(
+        "Permissions-Policy",
+        "INFO",
+        "A Permissions-Policy header was detected, but Sentinel AI could not confirm that its feature allowlists are restrictive.",
+        "Disable unused browser capabilities with empty allowlists or restrict required features to self. Review any wildcard or external-origin entries."
       );
     } else {
       addCheck(
         "Permissions-Policy",
         "INFO",
         "Permissions-Policy was not detected.",
-        "Consider adding Permissions-Policy."
+        "Consider disabling unused browser capabilities and restricting required features."
       );
     }
 
