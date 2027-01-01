@@ -215,13 +215,15 @@ export function assessAgentSecurity(input) {
   ]));
   const complete = unknownFields.length === 0;
   const hasCriticalFinding = findings.some((finding) => finding.severity === "critical");
+  const hasHighFinding = findings.some((finding) => finding.severity === "high");
+  const hasMediumFinding = findings.some((finding) => finding.severity === "medium");
   const riskLevel = !complete
     ? "Unknown"
     : hasCriticalFinding || riskScore >= 70
       ? "Critical"
-      : riskScore >= 40
+      : hasHighFinding || riskScore >= 40
         ? "High"
-        : riskScore >= 20
+        : hasMediumFinding || riskScore >= 20
           ? "Medium"
           : "Low";
 
