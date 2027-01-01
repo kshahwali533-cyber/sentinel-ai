@@ -26,7 +26,7 @@ function createSupabase({ rateAllowed = true } = {}) {
   };
 }
 
-function createHandler({ rateAllowed = true, addresses = [{ address: "93.184.216.34", family: 4 }], dnsError = null } = {}) {
+function createHandler({ rateAllowed = true, addresses = [{ address: "93.184.216.34", family: 4 }], dnsError = null, setCookie = "session=abc; Secure; HttpOnly; SameSite=Lax" } = {}) {
   const supabaseAdmin = createSupabase({ rateAllowed });
   const requests = [];
   const handler = createScanHandler({
@@ -53,7 +53,8 @@ function createHandler({ rateAllowed = true, addresses = [{ address: "93.184.216
             "x-frame-options": "DENY",
             "referrer-policy": "strict-origin-when-cross-origin",
             "content-security-policy": "default-src 'self'",
-            "permissions-policy": "camera=(), microphone=(), geolocation=()"
+            "permissions-policy": "camera=(), microphone=(), geolocation=()",
+            "set-cookie": setCookie
           }
         });
       }
@@ -198,4 +199,22 @@ test("scanner API fails closed when DNS resolution throws", async () => {
   assert.equal(res.statusCode, 400);
   assert.match(res.body.error, /resolved/i);
   assert.equal(requests.length, 0);
+});
+
+
+test("scanner rejects a cookie with an invalid SameSite value", async () => {
+  const { handler } = createHandler({ setCookie: "session=abc; Secure; HttpOnly; SameSite=bogus" });
+  const res = responseRecorder();
+  await handler({
+    method: "POST",
+    headers: { host: "localhost", "content-type": "application/json" },
+    socket: { remoteAddress: "203.0.113.10" },
+    body: { url: "https://scanner-test.example" },
+    query: {}
+  }, res);
+
+  assert.equal(res.statusCode, 200, JSON.stringify(res.body));
+  const cookie = res.body.checks.find(check => check.name === "Cookie Security");
+  assert.equal(cookie.status, "WARNING");
+  assert.match(cookie.message, /invalid SameSite/i);
 });
