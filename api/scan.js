@@ -531,7 +531,7 @@ if (
 
     // HTTPS
     if (
-      finalTarget.protocol === "https:"
+      target.protocol === "https:"
     ) {
       addCheck(
         "HTTPS",
