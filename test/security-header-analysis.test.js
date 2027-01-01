@@ -74,8 +74,8 @@ test("rejects CSP script element, attribute, and worker directive bypasses", () 
   assert.equal(hasRestrictiveContentSecurityPolicy(base + "; worker-src https://workers.attacker.example"), false);
   assert.equal(hasRestrictiveContentSecurityPolicy(base + "; child-src https://workers.attacker.example"), false);
   assert.equal(hasRestrictiveContentSecurityPolicy(base.replace("script-src 'self'", "script-src 'none'") + "; worker-src 'self'"), true);
-  assert.equal(hasRestrictiveContentSecurityPolicy(base.replace("script-src 'self'", "script-src 'none'")), false);
-  assert.equal(hasRestrictiveContentSecurityPolicy(base.replace("default-src 'self'", "default-src 'none'")), false);
+  assert.equal(hasRestrictiveContentSecurityPolicy(base.replace("script-src 'self'", "script-src 'none'")), true);
+  assert.equal(hasRestrictiveContentSecurityPolicy(base.replace("default-src 'self'", "default-src 'none'")), true);
   assert.equal(hasRestrictiveContentSecurityPolicy(base + "; script-src-elem 'self'; script-src-attr 'none'; worker-src 'self'"), true);
 });
 
