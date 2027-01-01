@@ -35,6 +35,8 @@ export function normalizeResearchEndpointPath(value, assetUrl) {
   }
 }
 
+const CREDENTIAL_LIKE_EVIDENCE = /(?:\\bbearer\\s+[a-z0-9._~+\\/-]{8,}|-----BEGIN[^-]*PRIVATE KEY-----|(?:password|api[_-]?key|access_token|refresh_token|authorization|cookie|secret|token)\\s*[:=]\\s*[^\\s,;]+)/i;
+
 export function normalizeResearchEvidence(value) {
   if (value == null) return [];
   if (!Array.isArray(value) || value.length > 10) return null;
@@ -46,6 +48,7 @@ export function normalizeResearchEvidence(value) {
     const observed = normalizeResearchText(item.observed, 2000);
     const expected = normalizeResearchText(item.expected, 1000);
     if (source === null || signal === null || observed === null || expected === null) return null;
+    if ([source, signal, observed, expected].some(text => CREDENTIAL_LIKE_EVIDENCE.test(text))) return null;
     evidence.push({ source, signal, observed, expected });
   }
   return evidence;
