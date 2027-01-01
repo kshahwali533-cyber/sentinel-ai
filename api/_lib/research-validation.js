@@ -35,7 +35,7 @@ export function normalizeResearchEndpointPath(value, assetUrl) {
   }
 }
 
-const CREDENTIAL_LIKE_EVIDENCE = /(?:\\bbearer\\s+[a-z0-9._~+\\/-]{8,}|-----BEGIN[^-]*PRIVATE KEY-----|(?:password|api[_-]?key|access_token|refresh_token|authorization|cookie|secret|token)\\s*[:=]\\s*[^\\s,;]+)/i;
+const CREDENTIAL_LIKE_EVIDENCE = /(?:\bbearer\s+[a-z0-9._~+\/-]{8,}|-----BEGIN[^-]*PRIVATE KEY-----|(?:password|api[_-]?key|access_token|refresh_token|authorization|cookie|secret|token)\s*[:=]\s*[^\s,;]+)/i;
 
 export function normalizeResearchEvidence(value) {
   if (value == null) return [];
