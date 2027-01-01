@@ -39,8 +39,12 @@ export function hasValidFrameProtection({
   if (!match?.[1]) return false;
   const sources = match[1].trim().split(/\s+/).filter(Boolean);
   if (!sources.length) return false;
+  // A syntactically valid allowlist is not automatically protective: wildcard,
+  // scheme-wide, and arbitrary external origins can still permit hostile framing.
+  // Only same-origin or explicit deny is treated as a verified safe baseline.
   if (sources.some(source => /^'none'$/i.test(source)) && sources.length !== 1) return false;
-  return sources.every(isValidFrameAncestorSource);
+  return sources.length === 1 &&
+    (/^'none'$/i.test(sources[0]) || /^'self'$/i.test(sources[0]));
 }
 
 const REFERRER_POLICIES = new Set([
