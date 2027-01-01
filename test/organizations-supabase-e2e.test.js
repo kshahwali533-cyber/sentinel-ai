@@ -73,11 +73,25 @@ test("isolated Supabase enforces workspace membership, invitations, roles, polic
       allow_member_invites: true, allow_asset_sharing: true, audit_export_enabled: true
     });
 
-    const invitation = await invoke(organizationsHandler, "POST", owner.token, {
-      action: "invite", organizationId, email: invited.user.email, role: "analyst"
-    });
-    assert.equal(invitation.statusCode, 201);
+    const duplicateInviteResults = await Promise.all([
+      invoke(organizationsHandler, "POST", owner.token, {
+        action: "invite", organizationId, email: invited.user.email, role: "analyst"
+      }),
+      invoke(organizationsHandler, "POST", owner.token, {
+        action: "invite", organizationId, email: invited.user.email, role: "analyst"
+      })
+    ]);
+    assert.deepEqual(duplicateInviteResults.map((result) => result.statusCode).sort(), [201, 409],
+      "concurrent duplicate invitations must serialize to one creation and one conflict");
+    const invitation = duplicateInviteResults.find((result) => result.statusCode === 201);
     assert.equal(invitation.payload.invitation.role, "analyst");
+    const duplicateInviteAudit = await admin.from("organization_audit_events")
+      .select("id,details").eq("organization_id", organizationId)
+      .eq("event_type", "member.invited")
+      .eq("details->>email", invited.user.email.toLowerCase());
+    assert.ifError(duplicateInviteAudit.error);
+    assert.equal(duplicateInviteAudit.data.length, 1,
+      "the rejected duplicate must not create a second audit event");
     assert.equal(invitation.payload.delivery, "manual_share");
     assert.match(invitation.payload.token, /^[a-f0-9]{64}$/);
 
