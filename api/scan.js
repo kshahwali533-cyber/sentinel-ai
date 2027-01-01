@@ -569,7 +569,7 @@ if (
     } else if (hsts) {
       const match =
         hsts.match(
-          /(?:^|;)\\s*max-age\\s*=\\s*(\\d+)/i
+          /(?:^|;)\s*max-age\s*=\s*(\d+)/i
         );
 
       const maxAge =
