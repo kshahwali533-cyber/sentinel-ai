@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { hasValidFrameProtection, hasRecognizedReferrerPolicy, hasRecognizedCrossOriginPolicy } from "../api/_lib/security-header-analysis.js";
+import { hasValidFrameProtection, hasRecognizedReferrerPolicy, hasRecognizedCrossOriginPolicy, hasRestrictiveContentSecurityPolicy } from "../api/_lib/security-header-analysis.js";
 
 test("accepts supported X-Frame-Options values", () => {
   assert.equal(hasValidFrameProtection({ xFrameOptions: "DENY" }), true);
@@ -47,4 +47,23 @@ test("recognizes only supported COOP, CORP, and COEP values", () => {
   assert.equal(hasRecognizedCrossOriginPolicy("public", "corp"), false);
   assert.equal(hasRecognizedCrossOriginPolicy("credentialless", "coep"), true);
   assert.equal(hasRecognizedCrossOriginPolicy("invalid", "coep"), false);
+});
+
+
+test("recognizes only a conservative, explicit CSP baseline as restrictive", () => {
+  assert.equal(hasRestrictiveContentSecurityPolicy(
+    "default-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'"
+  ), true);
+  assert.equal(hasRestrictiveContentSecurityPolicy(
+    "default-src 'none'; object-src 'none'; base-uri 'none'"
+  ), true);
+});
+
+test("does not treat permissive or incomplete CSP headers as restrictive", () => {
+  assert.equal(hasRestrictiveContentSecurityPolicy("default-src *; object-src 'none'; base-uri 'self'"), false);
+  assert.equal(hasRestrictiveContentSecurityPolicy("default-src 'self'; script-src 'unsafe-inline'; object-src 'none'; base-uri 'self'"), false);
+  assert.equal(hasRestrictiveContentSecurityPolicy("default-src 'self'; script-src 'self'; base-uri 'self'"), false);
+  assert.equal(hasRestrictiveContentSecurityPolicy("default-src 'self'; script-src 'self'; object-src 'none'"), false);
+  assert.equal(hasRestrictiveContentSecurityPolicy("default-src *; default-src 'self'; object-src 'none'; base-uri 'self'"), false);
+  assert.equal(hasRestrictiveContentSecurityPolicy("x".repeat(16001)), false);
 });
