@@ -57,9 +57,11 @@ test("invitation acceptance RPC is unavailable to anon and authenticated clients
   assert.match(migration, /grant execute on function public\.accept_organization_invitation\(uuid,text,text\) to service_role/);
 });
 
-test("workspace audit failures are surfaced as a refresh-before-retry response", () => {
-  assert.match(api, /ORGANIZATION_AUDIT_WRITE_FAILED/);
-  assert.match(api, /Refresh before retrying/);
+test("workspace mutations no longer use a separate best-effort audit write", () => {
+  assert.doesNotMatch(api, /ORGANIZATION_AUDIT_WRITE_FAILED/);
+  assert.doesNotMatch(api, /Refresh before retrying/);
+  assert.doesNotMatch(api, /async function audit\(/);
+  assert.match(api, /rpc\("mutate_organization_with_event"/);
 });
 
 
