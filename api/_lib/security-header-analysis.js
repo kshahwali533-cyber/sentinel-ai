@@ -75,7 +75,7 @@ export function hasRestrictivePermissionsPolicy(value) {
   if (!directives.length || directives.length > 100) return false;
   const seen = new Set();
   for (const raw of directives) {
-    const match = raw.trim().match(/^([a-z][a-z0-9-]*)\s*=\s*\\(([^()]*)\\)$/i);
+    const match = raw.trim().match(/^([a-z][a-z0-9-]*)\s*=\s*\(([^()]*)\)$/i);
     if (!match) return false;
     const name = match[1].toLowerCase();
     if (seen.has(name)) return false;
