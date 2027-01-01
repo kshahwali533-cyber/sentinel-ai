@@ -74,7 +74,8 @@ declare
   changed_member public.organization_members;
   removed_id uuid;
 begin
-  if p_action not in ('invite', 'change_role', 'remove_member', 'revoke_invitation')
+  if p_action is null
+     or p_action not in ('invite', 'change_role', 'remove_member', 'revoke_invitation')
      or p_organization_id is null
      or p_actor_user_id is null then
     raise exception 'INVALID_ORGANIZATION_ACTION' using errcode = '22023';
@@ -103,7 +104,8 @@ begin
     if actor_role not in ('owner', 'admin') then
       raise exception 'INVITE_ROLE_FORBIDDEN' using errcode = '42501';
     end if;
-    if p_role not in ('admin', 'member', 'analyst')
+    if p_role is null
+       or p_role not in ('admin', 'member', 'analyst')
        or (actor_role = 'admin' and p_role = 'admin') then
       raise exception 'INVITE_ROLE_FORBIDDEN' using errcode = '42501';
     end if;
@@ -172,7 +174,9 @@ begin
     if actor_role <> 'owner' then
       raise exception 'ROLE_CHANGE_FORBIDDEN' using errcode = '42501';
     end if;
-    if p_target_user_id is null or p_role not in ('admin', 'member', 'analyst') then
+    if p_target_user_id is null
+       or p_role is null
+       or p_role not in ('admin', 'member', 'analyst') then
       raise exception 'ROLE_CHANGE_INPUT_INVALID' using errcode = '22023';
     end if;
 
@@ -272,7 +276,74 @@ declare
   invite_org_id uuid;
   member_count integer;
 begin
-  if p_user_id is null or p_email is null or p_token_hash is null then
+  if p_user_id is null or p_email is null or p_token_hash is null
+     or p_token_hash !~ '^[a-f0-9]{64}
+
+  select organization_id into invite_org_id
+    from public.organization_invitations
+   where token_hash = p_token_hash
+     and lower(email) = lower(p_email)
+     and accepted_at is null
+     and expires_at > pg_catalog.now();
+  if invite_org_id is null then
+    raise exception 'INVITATION_INVALID_OR_EXPIRED' using errcode = 'P0002';
+  end if;
+
+  perform 1 from public.organizations where id = invite_org_id for update;
+  if not found then
+    raise exception 'ORGANIZATION_NOT_FOUND' using errcode = 'P0002';
+  end if;
+
+  select * into invite
+    from public.organization_invitations
+   where token_hash = p_token_hash
+     and lower(email) = lower(p_email)
+     and accepted_at is null
+     and expires_at > pg_catalog.now()
+   for update;
+  if not found then
+    raise exception 'INVITATION_INVALID_OR_EXPIRED' using errcode = 'P0002';
+  end if;
+
+  if exists (
+    select 1 from public.organization_members
+     where organization_id = invite.organization_id
+       and user_id = p_user_id
+  ) then
+    raise exception 'USER_ALREADY_IN_ORGANIZATION' using errcode = '23505';
+  end if;
+
+  select count(*)::integer into member_count
+    from public.organization_members
+   where organization_id = invite.organization_id;
+  if member_count >= 20 then
+    raise exception 'ORGANIZATION_MEMBER_LIMIT_REACHED' using errcode = '23514';
+  end if;
+
+  insert into public.organization_members (organization_id, user_id, role)
+  values (invite.organization_id, p_user_id, invite.role)
+  on conflict (organization_id, user_id) do nothing;
+
+  update public.organization_invitations
+     set accepted_at = pg_catalog.now()
+   where id = invite.id;
+
+  insert into public.organization_audit_events (organization_id, actor_user_id, event_type)
+  values (invite.organization_id, p_user_id, 'member.invitation_accepted');
+
+  return invite.organization_id;
+end;
+$function$;
+
+revoke all on function public.mutate_organization_with_event(text,uuid,uuid,uuid,text,text,uuid,text,timestamptz)
+  from public, anon, authenticated;
+grant execute on function public.mutate_organization_with_event(text,uuid,uuid,uuid,text,text,uuid,text,timestamptz)
+  to service_role;
+revoke all on function public.accept_organization_invitation(uuid,text,text)
+  from public, anon, authenticated;
+grant execute on function public.accept_organization_invitation(uuid,text,text)
+  to service_role;
+ then
     raise exception 'INVALID_INVITATION' using errcode = '22023';
   end if;
 
