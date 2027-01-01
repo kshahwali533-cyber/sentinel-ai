@@ -6,7 +6,7 @@ import { isPublicIP } from "./_lib/public-ip.js";
 import { readTextLimited } from "./_lib/read-limited.js";
 import { calculateScanScore } from "./_lib/scan-score.js";
 import { createCheckEvidence } from "./_lib/finding-validation.js";
-import { hasValidFrameProtection, hasRecognizedReferrerPolicy, hasRecognizedCrossOriginPolicy } from "./_lib/security-header-analysis.js";
+import { hasValidFrameProtection, hasRecognizedReferrerPolicy, hasRecognizedCrossOriginPolicy, hasRestrictiveContentSecurityPolicy } from "./_lib/security-header-analysis.js";
 import { createSupabaseAdmin } from "./_lib/supabase-admin.js";
 import { isValidMonitoringWorkerSecret } from "./_lib/monitoring.js";
 import { getTrustedClientIp } from "./_lib/client-ip.js";
@@ -610,21 +610,18 @@ if (
           expected: "A site-specific Content-Security-Policy header"
         }
       );
-    } else if (
-      /'unsafe-inline'/i.test(csp) ||
-      /'unsafe-eval'/i.test(csp)
-    ) {
+    } else if (hasRestrictiveContentSecurityPolicy(csp)) {
       addCheck(
         "Content Security Policy",
-        "INFO",
-        "A Content-Security-Policy was detected with potentially weaker directives.",
-        "Review unsafe-inline and unsafe-eval usage."
+        "PASS",
+        "A restrictive CSP baseline was detected: default-src and script sources are limited, object-src is disabled, and base-uri is constrained."
       );
     } else {
       addCheck(
         "Content Security Policy",
-        "PASS",
-        "A Content-Security-Policy header was detected."
+        "INFO",
+        "A Content-Security-Policy header was detected, but its directive strength is not confirmed by Sentinel AI's conservative baseline check.",
+        "Review default-src, script-src, object-src, and base-uri. Prefer self/none or narrowly scoped sources; avoid wildcard, unsafe-inline, and unsafe-eval directives."
       );
     }
 
