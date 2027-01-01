@@ -43,7 +43,8 @@ function handleOrganizationRpcError(res, error) {
     "22023": [400, "The workspace action input is invalid."]
   };
   const mapped = mapping[error?.code];
-  return mapped ? send(res, mapped[0], { error: mapped[1] }) : null;
+  if (!mapped) throw error;
+  return send(res, mapped[0], { error: mapped[1] });
 }
 
 export default async function handler(req, res) {
@@ -187,7 +188,7 @@ export default async function handler(req, res) {
         p_token_hash: hashOrganizationInviteToken(token),
         p_expires_at: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString()
       });
-      if (error) return handleOrganizationRpcError(res, error) || (() => { throw error; })();
+      if (error) return handleOrganizationRpcError(res, error);
       return send(res, 201, { invitation: data, token, delivery: "manual_share" });
     }
 
