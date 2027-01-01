@@ -53,6 +53,7 @@ test("recognizes only supported COOP, CORP, and COEP values", () => {
 test("recognizes explicit self-only and disabled Permissions-Policy directives", () => {
   assert.equal(hasRestrictivePermissionsPolicy("camera=(), microphone=(), geolocation=()"), true);
   assert.equal(hasRestrictivePermissionsPolicy("camera=(self), microphone=()"), true);
+  assert.equal(hasRestrictivePermissionsPolicy("camera=('self')"), false);
 });
 
 test("rejects wildcard, external-origin, duplicate, malformed, and oversized Permissions-Policy", () => {
