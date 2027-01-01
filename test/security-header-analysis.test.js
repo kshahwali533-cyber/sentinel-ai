@@ -13,12 +13,9 @@ test("rejects unsupported or malformed X-Frame-Options values", () => {
   assert.equal(hasValidFrameProtection({ xFrameOptions: "DENY, SAMEORIGIN" }), false);
 });
 
-test("accepts valid CSP frame-ancestors source expressions", () => {
+test("accepts only same-origin or deny CSP frame-ancestors baselines", () => {
   assert.equal(hasValidFrameProtection({ contentSecurityPolicy: "default-src 'self'; frame-ancestors 'none'" }), true);
-  assert.equal(hasValidFrameProtection({ contentSecurityPolicy: "frame-ancestors 'self' https://trusted.example" }), true);
-  assert.equal(hasValidFrameProtection({ contentSecurityPolicy: "frame-ancestors *" }), true);
-  assert.equal(hasValidFrameProtection({ contentSecurityPolicy: "frame-ancestors https:" }), true);
-  assert.equal(hasValidFrameProtection({ contentSecurityPolicy: "frame-ancestors https://*.trusted.example:443/app" }), true);
+  assert.equal(hasValidFrameProtection({ contentSecurityPolicy: "frame-ancestors 'self'" }), true);
 });
 
 test("rejects missing, malformed, arbitrary, or out-of-range CSP sources", () => {
@@ -77,4 +74,17 @@ test("rejects CSP script element, attribute, and worker directive bypasses", () 
   assert.equal(hasRestrictiveContentSecurityPolicy(base + "; worker-src https://workers.attacker.example"), false);
   assert.equal(hasRestrictiveContentSecurityPolicy(base + "; child-src https://workers.attacker.example"), false);
   assert.equal(hasRestrictiveContentSecurityPolicy(base + "; script-src-elem 'self'; script-src-attr 'none'; worker-src 'self'"), true);
+});
+
+
+test("does not report wildcard, scheme-wide, or external framing allowlists as clickjacking protection", () => {
+  for (const policy of [
+    "frame-ancestors *",
+    "frame-ancestors https:",
+    "frame-ancestors https://trusted.example",
+    "frame-ancestors 'self' https://trusted.example",
+    "frame-ancestors https://*.trusted.example:443/app"
+  ]) {
+    assert.equal(hasValidFrameProtection({ contentSecurityPolicy: policy }), false, policy);
+  }
 });
