@@ -4,7 +4,7 @@ import { readFile } from "node:fs/promises";
 import { processMonitoringQueue } from "../api/_lib/monitoring-worker.js";
 import { getMonitoringDashboardData } from "../api/_lib/monitoring-dashboard.js";
 
-function createMemorySupabase(site) {
+function createMemorySupabase(site, failUpdateTable = null) {
   const tables = {
     monitoring_sites: [structuredClone(site)],
     monitoring_runs: [],
@@ -65,6 +65,9 @@ function createMemorySupabase(site) {
         update(patch) {
           return {
             eq: async (column, value) => {
+              if (table === failUpdateTable) {
+                return { data: null, error: new Error("simulated persistence failure") };
+              }
               const row = tables[table].find((item) => item[column] === value);
               if (!row) return { data: null, error: new Error("row not found") };
               Object.assign(row, structuredClone(patch));
@@ -157,6 +160,41 @@ test("monitoring worker persists a risk-only alert and updates the dashboard sou
   assert.equal(dashboardData.runs[0].status, "succeeded");
   assert.equal(dashboardData.sites[0].last_risk_level, "Medium");
   assert.equal("verification_token" in dashboardData.sites[0], false);
+});
+
+test("monitoring worker does not send an alert webhook when run persistence fails", async () => {
+  const db = createMemorySupabase({
+    id: "site-1",
+    user_id: "user-1",
+    url: "https://owned.example",
+    status: "active",
+    last_result: baseline
+  }, "monitoring_sites");
+  const delivered = [];
+  const summary = await processMonitoringQueue({
+    supabaseAdmin: db,
+    fetchImpl: async () => ({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        website: "https://owned.example",
+        score: 90,
+        riskLevel: "Medium",
+        checks: [{ name: "HSTS", status: "PASS" }]
+      })
+    }),
+    origin: "https://sentinel.example",
+    secret: "test-secret",
+    webhookUrl: "https://alerts.example.net/hook",
+    webhookSecret: "webhook-test-secret",
+    deliverWebhook: async input => { delivered.push(input); return { delivered: true, status: 204 }; },
+    now: () => new Date("2026-11-26T12:00:00.000Z")
+  });
+
+  assert.equal(summary.failed, 1);
+  assert.equal(summary.succeeded, 0);
+  assert.equal(summary.notificationsSent, 0);
+  assert.equal(delivered.length, 0);
 });
 
 test("unchanged follow-up scan does not create a duplicate alert", async () => {

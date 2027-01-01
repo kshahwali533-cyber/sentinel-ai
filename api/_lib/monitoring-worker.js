@@ -57,6 +57,7 @@ export async function processMonitoringQueue({
       const alert = buildMonitoringAlert(site.prior_result, snapshot);
       const timestamp = now().toISOString();
 
+      let pendingWebhookPayload = null;
       if (alert) {
         const { error: alertError } = await supabaseAdmin.from("monitoring_alerts")
           .insert({ site_id: site.site_id, user_id: site.owner_id, run_id: runId, ...alert });
@@ -64,27 +65,16 @@ export async function processMonitoringQueue({
         summary.alerts += 1;
 
         if (webhookUrl) {
-          try {
-            await deliverWebhook({
-              webhookUrl,
-              webhookSecret,
-              payload: {
-                event: "monitoring.alert",
-                alert_type: alert.alert_type,
-                severity: alert.severity,
-                title: alert.title,
-                message: alert.message,
-                site_id: site.site_id,
-                run_id: runId,
-                occurred_at: timestamp
-              }
-            });
-            summary.notificationsSent += 1;
-          } catch (deliveryError) {
-            summary.notificationFailures += 1;
-            console.error("Monitoring alert webhook delivery failed:", site.site_id,
-              deliveryError?.message || "MONITORING_WEBHOOK_FAILED");
-          }
+          pendingWebhookPayload = {
+            event: "monitoring.alert",
+            alert_type: alert.alert_type,
+            severity: alert.severity,
+            title: alert.title,
+            message: alert.message,
+            site_id: site.site_id,
+            run_id: runId,
+            occurred_at: timestamp
+          };
         }
       }
 
@@ -110,6 +100,18 @@ export async function processMonitoringQueue({
       if (updateRunError) throw updateRunError;
 
       summary.succeeded += 1;
+
+      // Never notify external systems until the run and site state are persisted.
+      if (pendingWebhookPayload) {
+        try {
+          await deliverWebhook({ webhookUrl, webhookSecret, payload: pendingWebhookPayload });
+          summary.notificationsSent += 1;
+        } catch (deliveryError) {
+          summary.notificationFailures += 1;
+          console.error("Monitoring alert webhook delivery failed:", site.site_id,
+            deliveryError?.message || "MONITORING_WEBHOOK_FAILED");
+        }
+      }
     } catch (error) {
       console.error("Monitoring site run failed:", site.site_id, error);
       const timestamp = now().toISOString();
