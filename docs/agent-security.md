@@ -62,3 +62,8 @@ This is a static configuration review, not a runtime agent monitor, source-code 
 - The endpoint is deterministic, does not call the AI provider, does not execute tools, and does not persist the submitted configuration.
 - Output is no-store and escapes all displayed assessment text.
 - The assessment is a first-pass inventory, not a guarantee or replacement for code review, runtime testing, or policy enforcement.
+
+
+## Additional destination control
+
+Browser automation is treated as a network-capable feature even if a configuration separately declares `networkAccess: false`. A browser agent without a confirmed destination allowlist receives a high-severity finding. The allowlist must constrain navigation targets and redirects, and should block private, loopback, link-local, and cloud metadata destinations.
