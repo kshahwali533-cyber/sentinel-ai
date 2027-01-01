@@ -102,6 +102,23 @@ test("browser automation requires a destination allowlist even if network access
   assert.equal(result.riskLevel, "High");
 });
 
+test("risk level is never lower than the highest individual finding severity", () => {
+  const singleHigh = assessAgentSecurity({
+    ...safeConfig,
+    capabilities: { ...safeConfig.capabilities, networkAccess: true },
+    controls: { ...safeConfig.controls, toolAllowlist: false }
+  });
+  assert.equal(singleHigh.riskLevel, "High");
+  assert.equal(singleHigh.riskScore, 18);
+
+  const singleMedium = assessAgentSecurity({
+    ...safeConfig,
+    controls: { ...safeConfig.controls, outputValidation: false }
+  });
+  assert.equal(singleMedium.riskLevel, "Medium");
+  assert.equal(singleMedium.riskScore, 10);
+});
+
 test("unknown declarations remain incomplete and never become a low-risk result", () => {
   const partial = {
     capabilities: { ...safeConfig.capabilities, networkAccess: undefined },
