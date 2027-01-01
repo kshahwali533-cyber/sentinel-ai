@@ -259,6 +259,12 @@ begin
 end;
 $function$;
 
+-- Audit logs are served only through the authenticated server API to owners/admins.
+-- Revoke the legacy member-readable table grant and policy at the database layer.
+drop policy if exists "Members can view organization audit events" on public.organization_audit_events;
+revoke all on public.organization_audit_events from anon, authenticated;
+grant all on public.organization_audit_events to service_role;
+
 -- Acceptance also serializes against invitation creation and other acceptances,
 -- and enforces the member cap at the point membership is granted.
 create or replace function public.accept_organization_invitation(
