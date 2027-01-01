@@ -6,7 +6,7 @@ import { isPublicIP } from "./_lib/public-ip.js";
 import { readTextLimited } from "./_lib/read-limited.js";
 import { calculateScanScore } from "./_lib/scan-score.js";
 import { createCheckEvidence } from "./_lib/finding-validation.js";
-import { hasValidFrameProtection, hasRecognizedReferrerPolicy, hasRecognizedCrossOriginPolicy } from "./_lib/security-header-analysis.js";
+import { hasValidFrameProtection, hasRecognizedReferrerPolicy, hasRecognizedCrossOriginPolicy, hasRecommendedCookieAttributes } from "./_lib/security-header-analysis.js";
 import { createSupabaseAdmin } from "./_lib/supabase-admin.js";
 import { isValidMonitoringWorkerSecret } from "./_lib/monitoring.js";
 import { getTrustedClientIp } from "./_lib/client-ip.js";
@@ -793,46 +793,20 @@ if (
         "No Set-Cookie header was detected."
       );
     } else {
-      let insecureCookie = false;
-
-      for (const cookie of setCookies) {
-        const hasSecure =
-          /(?:^|;\s*)secure(?:\s*;|$)/i.test(
-            cookie
-          );
-
-        const hasHttpOnly =
-          /(?:^|;\s*)httponly(?:\s*;|$)/i.test(
-            cookie
-          );
-
-        const hasSameSite =
-          /(?:^|;\s*)samesite\s*=/i.test(
-            cookie
-          );
-
-        if (
-          !hasSecure ||
-          !hasHttpOnly ||
-          !hasSameSite
-        ) {
-          insecureCookie = true;
-          break;
-        }
-      }
+      const insecureCookie = setCookies.some(cookie => !hasRecommendedCookieAttributes(cookie));
 
       if (insecureCookie) {
         addCheck(
           "Cookie Security",
           "WARNING",
-          "One or more cookies may be missing recommended security attributes.",
-          "Review cookies and use appropriate Secure, HttpOnly and SameSite attributes."
+          "One or more cookies may be missing recommended security attributes or contain an invalid SameSite value.",
+          "Review cookies and use Secure, HttpOnly, and a valid SameSite value (Strict, Lax, or None)."
         );
       } else {
         addCheck(
           "Cookie Security",
           "PASS",
-          "Detected cookies include the recommended security attributes."
+          "Detected cookies include valid Secure, HttpOnly, and SameSite attributes."
         );
       }
     }
