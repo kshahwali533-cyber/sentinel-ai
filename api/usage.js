@@ -1,5 +1,6 @@
 import { createSupabaseAdmin } from "./_lib/supabase-admin.js";
 import { getUsageMonthStart } from "./_lib/usage-metering.js";
+import { getTrustedClientIp } from "./_lib/client-ip.js";
 
 function reply(res, status, body) {
   res.setHeader("Cache-Control", "no-store");
@@ -25,6 +26,27 @@ const PRODUCT_IGNORED_ACTIONS = new Set([
 ]);
 const GENERIC_PRODUCT_ACTIONS = new Set(["button", "link", "navigation"]);
 const PRODUCT_EVENT_RATES = new Map();
+const MAX_PRODUCT_EVENT_RATE_SESSIONS = 5000;
+
+export function consumeProductEventRate(sessionId, timestamp, rates = PRODUCT_EVENT_RATES) {
+  const rate = rates.get(sessionId);
+  if (!rate || timestamp - rate.startedAt >= 60_000) {
+    if (!rate && rates.size >= MAX_PRODUCT_EVENT_RATE_SESSIONS) {
+      for (const [key, value] of rates) {
+        if (timestamp - value.startedAt >= 60_000) rates.delete(key);
+      }
+      if (rates.size >= MAX_PRODUCT_EVENT_RATE_SESSIONS) {
+        const oldestSession = rates.keys().next().value;
+        if (oldestSession !== undefined) rates.delete(oldestSession);
+      }
+    }
+    rates.set(sessionId, { startedAt: timestamp, count: 1 });
+    return true;
+  }
+
+  rate.count += 1;
+  return rate.count <= 90;
+}
 
 function cleanProductPath(value) {
   if (typeof value !== "string") return "/";
@@ -105,17 +127,8 @@ async function recordProductEvent(req, res, admin, now) {
   }
 
   const timestamp = new Date(now()).getTime();
-  const rate = PRODUCT_EVENT_RATES.get(sessionId);
-  if (!rate || timestamp - rate.startedAt >= 60_000) {
-    PRODUCT_EVENT_RATES.set(sessionId, { startedAt: timestamp, count: 1 });
-  } else {
-    rate.count += 1;
-    if (rate.count > 90) return replyProductEvent(res, 429, { error: "Too many analytics events. Try again shortly." });
-  }
-  if (PRODUCT_EVENT_RATES.size > 5000) {
-    for (const [key, value] of PRODUCT_EVENT_RATES) {
-      if (timestamp - value.startedAt >= 60_000) PRODUCT_EVENT_RATES.delete(key);
-    }
+  if (!consumeProductEventRate(sessionId, timestamp)) {
+    return replyProductEvent(res, 429, { error: "Too many analytics events. Try again shortly." });
   }
 
   let userId = null;
@@ -130,6 +143,24 @@ async function recordProductEvent(req, res, admin, now) {
     } catch {
       return replyProductEvent(res, 401, { error: "The analytics session is invalid." });
     }
+  }
+
+  // The per-session memory guard is not shared across serverless instances
+  // and can be bypassed by rotating session IDs. Enforce a second, atomic
+  // per-IP ceiling through the existing database rate-limit RPC.
+  const clientIP = getTrustedClientIp(req.headers, req.socket?.remoteAddress);
+  const ipWindowStart = new Date(Math.floor(timestamp / 60_000) * 60_000).toISOString();
+  try {
+    const { data: rateAllowed, error: rateError } = await admin.rpc("check_scan_rate_limit", {
+      p_ip_address: "product:" + clientIP.slice(0, 90),
+      p_window_start: ipWindowStart,
+      p_rate_limit: 300
+    });
+    if (rateError) throw rateError;
+    if (!rateAllowed) return replyProductEvent(res, 429, { error: "Too many analytics events from this network. Try again shortly." });
+  } catch (error) {
+    console.error("Sentinel product analytics rate-limit check failed:", error);
+    return replyProductEvent(res, 503, { error: "Analytics event service is temporarily unavailable." });
   }
 
   const feature = typeof body.feature === "string" && PRODUCT_FEATURES.has(body.feature)
