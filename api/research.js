@@ -5,6 +5,7 @@ import { recordResearchCaseEvent } from "./_lib/research-case-events.js";
 import { loadResearchCaseWorkspace } from "./_lib/research-access.js";
 import {
   normalizeResearchText as textField,
+  normalizeResearchAuthorizationEvidence as normalizeAuthorizationEvidence,
   isValidResearchId as validId,
   sanitizeResearchAssetUrl,
   normalizeResearchEndpointPath as normalizeEndpointPath,
@@ -171,7 +172,7 @@ export function createResearchHandler({ supabaseAdmin = createSupabaseAdmin() } 
       const description = textField(body.description, 5000);
       const authorizationReference = textField(body.authorizationReference, 500, true);
       const assets = Array.isArray(body.authorizedAssets) ? body.authorizedAssets : [];
-      const evidence = Array.isArray(body.authorizationEvidence) ? body.authorizationEvidence : [];
+      const evidence = normalizeAuthorizationEvidence(body.authorizationEvidence);
       const methods = Array.isArray(body.allowedMethods) ? body.allowedMethods : [];
       const categories = Array.isArray(body.allowedTestCategories) ? body.allowedTestCategories : [];
       const starts = Date.parse(body.scopeStartsAt);
@@ -192,10 +193,7 @@ export function createResearchHandler({ supabaseAdmin = createSupabaseAdmin() } 
         } catch { return false; }
       });
       if (!title || description === null || !authorizationReference ||
-          evidence.length < 1 || evidence.length > 10 ||
-          !evidence.every((item) => item && typeof item === "object" &&
-            typeof item.label === "string" && item.label.trim().length >= 1 && item.label.trim().length <= 120 &&
-            typeof item.reference === "string" && item.reference.trim().length >= 1 && item.reference.trim().length <= 500) ||
+          !evidence ||
           !validAssets || methods.length < 1 || methods.some((m) => !safeMethods.has(m)) ||
           categories.length < 1 || categories.length > 10 ||
           categories.some((x) => typeof x !== "string" || !x.trim() || x.length > 80) ||
