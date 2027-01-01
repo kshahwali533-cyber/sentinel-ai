@@ -18,8 +18,14 @@ function responseRecorder() {
 
 function createAdmin() {
   const inserts = [];
+  const rpcCalls = [];
   return {
     inserts,
+    rpcCalls,
+    async rpc(name, args) {
+      rpcCalls.push({ name, args });
+      return { data: true, error: null };
+    },
     auth: {
       async getUser(token) {
         return token === "valid-session"
@@ -297,4 +303,63 @@ test("feature action endpoint stores safe labels and excludes authentication act
     device: "unknown",
     feature: "home"
   });
+});
+
+
+test("product analytics uses the atomic IP limiter and fails closed when it is unavailable", async () => {
+  const admin = createAdmin();
+  const handler = createUsageHandler({ admin, now: () => NOW });
+  const allowed = responseRecorder();
+  await handler({
+    method: "POST",
+    headers: {
+      host: "sentinel.example",
+      origin: "https://sentinel.example",
+      "x-real-ip": "203.0.113.7"
+    },
+    body: {
+      event_name: "page_view",
+      session_id: "session-rate-limit-0001",
+      path: "/"
+    }
+  }, allowed);
+  assert.equal(allowed.statusCode, 202);
+  assert.deepEqual(admin.rpcCalls[0], {
+    name: "check_scan_rate_limit",
+    args: {
+      p_ip_address: "product:203.0.113.7",
+      p_window_start: "2026-12-17T12:00:00.000Z",
+      p_rate_limit: 300
+    }
+  });
+
+  const deniedAdmin = createAdmin();
+  deniedAdmin.rpc = async () => ({ data: false, error: null });
+  const denied = responseRecorder();
+  await createUsageHandler({ admin: deniedAdmin, now: () => NOW })({
+    method: "POST",
+    headers: { host: "sentinel.example" },
+    body: {
+      event_name: "page_view",
+      session_id: "session-rate-limit-0002",
+      path: "/"
+    }
+  }, denied);
+  assert.equal(denied.statusCode, 429);
+  assert.equal(deniedAdmin.inserts.length, 0);
+
+  const unavailableAdmin = createAdmin();
+  unavailableAdmin.rpc = async () => ({ data: null, error: new Error("database unavailable") });
+  const unavailable = responseRecorder();
+  await createUsageHandler({ admin: unavailableAdmin, now: () => NOW })({
+    method: "POST",
+    headers: { host: "sentinel.example" },
+    body: {
+      event_name: "page_view",
+      session_id: "session-rate-limit-0003",
+      path: "/"
+    }
+  }, unavailable);
+  assert.equal(unavailable.statusCode, 503);
+  assert.equal(unavailableAdmin.inserts.length, 0);
 });
