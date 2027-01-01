@@ -81,6 +81,22 @@ test("scanner API completes a full isolated public-target scan without external 
   assert.equal(res.body.finalUrl, "https://scanner-test.example/");
   assert.ok(Number.isInteger(res.body.score));
   assert.ok(Array.isArray(res.body.checks));
+  for (const name of [
+    "HTTPS",
+    "HTTP Response Status",
+    "Content-Type",
+    "Hostname Configuration",
+    "Security.txt",
+    "Robots.txt",
+    "Server Information Exposure",
+    "Cache-Control"
+  ]) {
+    assert.equal(
+      res.body.checks.find(check => check.name === name)?.status,
+      "INFO",
+      name + " must not inflate the security score"
+    );
+  }
   assert.ok(res.body.checks.length >= 15);
   assert.equal(res.body.summary.totalChecks, res.body.checks.length);
   assert.equal(supabaseAdmin.calls[0].name, "check_scan_rate_limit");
