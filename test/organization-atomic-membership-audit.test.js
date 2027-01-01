@@ -14,6 +14,13 @@ function functionBody(name) {
   return migration.slice(start, end);
 }
 
+test("audit events are inaccessible to browser roles and have no member-readable policy", () => {
+  assert.match(migration, /drop policy if exists "Members can view organization audit events" on public\\.organization_audit_events/i);
+  assert.match(migration, /revoke all on public\\.organization_audit_events from anon, authenticated/i);
+  assert.match(migration, /grant all on public\\.organization_audit_events to service_role/i);
+  assert.doesNotMatch(migration, /create policy "Members can view organization audit events"/i);
+});
+
 test("membership mutations use one server-only transactional RPC", () => {
   for (const action of ["invite", "change_role", "remove_member", "revoke_invitation"]) {
     assert.match(api, new RegExp(`p_action: "${action}"`));
