@@ -1,8 +1,23 @@
+const CREDENTIAL_LIKE_TEXT = /(?:\\bbearer\\s+[a-z0-9._~+\\/-]{8,}|-----BEGIN[^-]*PRIVATE KEY-----|(?:password|api[_-]?key|access_token|refresh_token|authorization|cookie|secret|token)\\s*[:=]\\s*[^\\s,;]+)/i;
+
 export function normalizeResearchText(value, max, required = false) {
   if (typeof value !== "string") return required ? null : "";
   const text = value.trim();
-  if ((required && !text) || text.length > max) return null;
+  if ((required && !text) || text.length > max || CREDENTIAL_LIKE_TEXT.test(text)) return null;
   return text;
+}
+
+export function normalizeResearchAuthorizationEvidence(value) {
+  if (!Array.isArray(value) || value.length < 1 || value.length > 10) return null;
+  const normalized = [];
+  for (const item of value) {
+    if (!item || typeof item !== "object" || Array.isArray(item)) return null;
+    const label = normalizeResearchText(item.label, 120, true);
+    const reference = normalizeResearchText(item.reference, 500, true);
+    if (label === null || reference === null) return null;
+    normalized.push({ label, reference });
+  }
+  return normalized;
 }
 
 export function isValidResearchId(value) {
