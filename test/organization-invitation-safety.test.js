@@ -88,3 +88,10 @@ test("invitation acceptance serializes against workspace membership caps", () =>
   assert.match(acceptance, /member_count >= 20/);
   assert.match(acceptance, /member\.invitation_accepted/);
 });
+
+
+test("workspace creation enforces the three-workspace cap under a per-user transaction lock", () => {
+  assert.match(atomicMigration, /pg_advisory_xact_lock/);
+  assert.match(atomicMigration, /existing_count >= 3/);
+  assert.match(atomicMigration, /organization\.created/);
+});
