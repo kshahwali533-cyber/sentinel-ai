@@ -8,7 +8,11 @@ const ALLOWED_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 function isNonPublicHost(hostname) {
   const host = hostname.toLowerCase().replace(/^\[|\]$/g, "").replace(/\.$/, "");
   if (host === "localhost" || host.endsWith(".localhost") || host.endsWith(".local") ||
-      host.endsWith(".internal") || host === "metadata") return true;
+      host.endsWith(".internal") || host === "metadata" ||
+      host === "home.arpa" || host.endsWith(".home.arpa") ||
+      host === "test" || host.endsWith(".test") ||
+      host === "example" || host.endsWith(".example") ||
+      host === "invalid" || host.endsWith(".invalid")) return true;
 
   const ipVersion = isIP(host);
   if (ipVersion === 6) return true; // IPv6 literals are unsupported in this MVP.
@@ -42,12 +46,13 @@ function parseIso(value) {
 function normalizeTarget(value) {
   try {
     const url = new URL(value);
-    if (url.protocol !== "https:" || url.username || url.password || isNonPublicHost(url.hostname)) return null;
+    const hostname = url.hostname.toLowerCase().replace(/^\\[|\\]$/g, "").replace(/\\.$/, "");
+    if (url.protocol !== "https:" || url.username || url.password || isNonPublicHost(hostname)) return null;
     if (url.hash || url.search) return null;
     const port = url.port || "443";
     return {
-      origin: `https://${url.hostname.toLowerCase()}:${port}`,
-      hostname: url.hostname.toLowerCase(),
+      origin: `https://${hostname}:${port}`,
+      hostname,
       pathname: url.pathname || "/"
     };
   } catch {
