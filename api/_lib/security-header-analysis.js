@@ -62,3 +62,26 @@ export function hasRecognizedCrossOriginPolicy(value, kind) {
   };
   return (allowed[kind] || []).includes(value.trim().toLowerCase());
 }
+
+
+/**
+ * Recognize only explicit self-only or disabled Permissions-Policy
+ * directives as a restrictive baseline. Wildcard, origin-specific, or
+ * unfamiliar syntax remains informational until fully evaluated.
+ */
+export function hasRestrictivePermissionsPolicy(value) {
+  if (typeof value !== "string" || !value.trim() || value.length > 8192) return false;
+  const directives = value.split(",");
+  if (!directives.length || directives.length > 100) return false;
+  const seen = new Set();
+  for (const raw of directives) {
+    const match = raw.trim().match(/^([a-z][a-z0-9-]*)\\s*=\\s*\\(([^()]*)\\)$/i);
+    if (!match) return false;
+    const name = match[1].toLowerCase();
+    if (seen.has(name)) return false;
+    seen.add(name);
+    const sources = match[2].trim().split(/\\s+/).filter(Boolean).map(item => item.toLowerCase());
+    if (sources.some(source => source !== "self" && source !== "'self'")) return false;
+  }
+  return seen.size > 0;
+}
