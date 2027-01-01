@@ -51,6 +51,7 @@ test("isolated Supabase enforces workspace membership, invitations, roles, polic
   const invited = await createTestUser("invited");
   const outsider = await createTestUser("outsider");
   let organizationId = null;
+  const extraOrganizationIds = [];
   let monitoringSiteId = null;
 
   try {
@@ -64,6 +65,17 @@ test("isolated Supabase enforces workspace membership, invitations, roles, polic
     assert.equal(created.statusCode, 201);
     organizationId = created.payload.organization.id;
     assert.ok(organizationId);
+
+    const concurrentWorkspaceCreates = await Promise.all(
+      [1, 2, 3].map((index) => invoke(organizationsHandler, "POST", owner.token, {
+        action: "create", name: `Sentinel Concurrent Workspace ${index}`
+      }))
+    );
+    assert.deepEqual(concurrentWorkspaceCreates.map((result) => result.statusCode).sort(), [201, 201, 429],
+      "parallel workspace creation must never exceed the three-workspace account cap");
+    extraOrganizationIds.push(...concurrentWorkspaceCreates
+      .filter((result) => result.statusCode === 201)
+      .map((result) => result.payload.organization.id));
 
     const defaultPolicy = await admin.from("organization_policies")
       .select("allow_member_invites,allow_asset_sharing,audit_export_enabled")
@@ -278,6 +290,7 @@ test("isolated Supabase enforces workspace membership, invitations, roles, polic
     assert.equal(removedMemberDashboard.payload.organizations.length, 0);
   } finally {
     if (organizationId) await admin.from("organizations").delete().eq("id", organizationId);
+    if (extraOrganizationIds.length) await admin.from("organizations").delete().in("id", extraOrganizationIds);
     if (monitoringSiteId) await admin.from("monitoring_sites").delete().eq("id", monitoringSiteId);
     await admin.auth.admin.deleteUser(owner.user.id);
     await admin.auth.admin.deleteUser(invited.user.id);
