@@ -73,15 +73,27 @@ export function hasRestrictivePermissionsPolicy(value) {
   if (typeof value !== "string" || !value.trim() || value.length > 8192) return false;
   const directives = value.split(",");
   if (!directives.length || directives.length > 100) return false;
+  const knownFeatures = new Set([
+    "accelerometer", "ambient-light-sensor", "autoplay", "battery", "bluetooth",
+    "camera", "clipboard-read", "clipboard-write", "display-capture", "document-domain",
+    "encrypted-media", "execution-while-not-rendered", "execution-while-out-of-viewport",
+    "fullscreen", "geolocation", "gyroscope", "hid", "identity-credentials-get",
+    "idle-detection", "local-fonts", "magnetometer", "microphone", "midi", "otp-credentials",
+    "payment", "picture-in-picture", "publickey-credentials-create", "publickey-credentials-get",
+    "screen-wake-lock", "serial", "speaker-selection", "storage-access", "usb", "web-share",
+    "window-management", "xr-spatial-tracking"
+  ]);
   const seen = new Set();
+  let recognizedFeatures = 0;
   for (const raw of directives) {
     const match = raw.trim().match(/^([a-z][a-z0-9-]*)\s*=\s*\(([^()]*)\)$/i);
     if (!match) return false;
     const name = match[1].toLowerCase();
     if (seen.has(name)) return false;
     seen.add(name);
+    if (knownFeatures.has(name)) recognizedFeatures += 1;
     const sources = match[2].trim().split(/\s+/).filter(Boolean).map(item => item.toLowerCase());
     if (sources.some(source => source !== "self" && source !== "'self'")) return false;
   }
-  return seen.size > 0;
+  return recognizedFeatures > 0;
 }
