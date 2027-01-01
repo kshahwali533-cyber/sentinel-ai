@@ -26,7 +26,7 @@ function createSupabase({ rateAllowed = true } = {}) {
   };
 }
 
-function createHandler({ rateAllowed = true, addresses = [{ address: "93.184.216.34", family: 4 }], dnsError = null } = {}) {
+function createHandler({ rateAllowed = true, addresses = [{ address: "93.184.216.34", family: 4 }], dnsError = null, referrerPolicy = "strict-origin-when-cross-origin" } = {}) {
   const supabaseAdmin = createSupabase({ rateAllowed });
   const requests = [];
   const handler = createScanHandler({
@@ -51,7 +51,7 @@ function createHandler({ rateAllowed = true, addresses = [{ address: "93.184.216
             "strict-transport-security": "max-age=31536000; includeSubDomains",
             "x-content-type-options": "nosniff",
             "x-frame-options": "DENY",
-            "referrer-policy": "strict-origin-when-cross-origin",
+            "referrer-policy": referrerPolicy,
             "content-security-policy": "default-src 'self'",
             "permissions-policy": "camera=(), microphone=(), geolocation=()"
           }
@@ -198,4 +198,22 @@ test("scanner API fails closed when DNS resolution throws", async () => {
   assert.equal(res.statusCode, 400);
   assert.match(res.body.error, /resolved/i);
   assert.equal(requests.length, 0);
+});
+
+
+test("scanner does not report unsafe-url Referrer-Policy as a privacy pass", async () => {
+  const { handler } = createHandler({ referrerPolicy: "strict-origin, unsafe-url" });
+  const res = responseRecorder();
+  await handler({
+    method: "POST",
+    headers: { host: "localhost", "content-type": "application/json" },
+    socket: { remoteAddress: "203.0.113.10" },
+    body: { url: "https://scanner-test.example" },
+    query: {}
+  }, res);
+
+  assert.equal(res.statusCode, 200, JSON.stringify(res.body));
+  const policy = res.body.checks.find(check => check.name === "Referrer-Policy");
+  assert.equal(policy.status, "INFO");
+  assert.match(policy.message, /more permissive/i);
 });
