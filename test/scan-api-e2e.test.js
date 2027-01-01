@@ -83,6 +83,8 @@ test("scanner API completes a full isolated public-target scan without external 
   assert.ok(Array.isArray(res.body.checks));
   assert.ok(res.body.checks.length >= 15);
   assert.equal(res.body.summary.totalChecks, res.body.checks.length);
+  const csp = res.body.checks.find(check => check.name === "Content Security Policy");
+  assert.equal(csp.status, "INFO", "header presence alone must not be reported as a restrictive CSP");
   assert.equal(supabaseAdmin.calls[0].name, "check_scan_rate_limit");
   assert.ok(requests.length > 1, "scanner should exercise its secondary resource checks");
   assert.ok(requests.every(item => item.validatedAddresses[0].address === "93.184.216.34"));
