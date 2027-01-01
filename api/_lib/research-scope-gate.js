@@ -46,7 +46,7 @@ function parseIso(value) {
 function normalizeTarget(value) {
   try {
     const url = new URL(value);
-    const hostname = url.hostname.toLowerCase().replace(/^\\[|\\]$/g, "").replace(/\\.$/, "");
+    const hostname = url.hostname.toLowerCase().replace(/^\[|\]$/g, "").replace(/\.$/, "");
     if (url.protocol !== "https:" || url.username || url.password || isNonPublicHost(hostname)) return null;
     if (url.hash || url.search) return null;
     const port = url.port || "443";
