@@ -1,5 +1,6 @@
 import { createSupabaseAdmin } from "./_lib/supabase-admin.js";
 import { getUsageMonthStart } from "./_lib/usage-metering.js";
+import { getTrustedClientIp } from "./_lib/client-ip.js";
 
 function reply(res, status, body) {
   res.setHeader("Cache-Control", "no-store");
@@ -142,6 +143,24 @@ async function recordProductEvent(req, res, admin, now) {
     } catch {
       return replyProductEvent(res, 401, { error: "The analytics session is invalid." });
     }
+  }
+
+  // The per-session memory guard is not shared across serverless instances
+  // and can be bypassed by rotating session IDs. Enforce a second, atomic
+  // per-IP ceiling through the existing database rate-limit RPC.
+  const clientIP = getTrustedClientIp(req.headers, req.socket?.remoteAddress);
+  const ipWindowStart = new Date(Math.floor(timestamp / 60_000) * 60_000).toISOString();
+  try {
+    const { data: rateAllowed, error: rateError } = await admin.rpc("check_scan_rate_limit", {
+      p_ip_address: "product:" + clientIP.slice(0, 90),
+      p_window_start: ipWindowStart,
+      p_rate_limit: 300
+    });
+    if (rateError) throw rateError;
+    if (!rateAllowed) return replyProductEvent(res, 429, { error: "Too many analytics events from this network. Try again shortly." });
+  } catch (error) {
+    console.error("Sentinel product analytics rate-limit check failed:", error);
+    return replyProductEvent(res, 503, { error: "Analytics event service is temporarily unavailable." });
   }
 
   const feature = typeof body.feature === "string" && PRODUCT_FEATURES.has(body.feature)
