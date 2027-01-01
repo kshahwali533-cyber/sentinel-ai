@@ -553,7 +553,20 @@ if (
         "strict-transport-security"
       );
 
-    if (hsts) {
+    if (hsts && finalTarget.protocol !== "https:") {
+      addCheck(
+        "HSTS",
+        "WARNING",
+        "Strict-Transport-Security was returned over HTTP, where browsers ignore the header.",
+        "Serve the website over HTTPS and configure HSTS on the HTTPS response.",
+        {
+          source: "HTTP response header",
+          signal: "strict-transport-security",
+          observed: "Header was present on an HTTP response and is not an effective HSTS policy.",
+          expected: "Strict-Transport-Security delivered over HTTPS with max-age of at least 31536000 seconds"
+        }
+      );
+    } else if (hsts) {
       const match =
         hsts.match(
           /(?:^|;)\s*max-age\s*=\s*(\d+)/i
