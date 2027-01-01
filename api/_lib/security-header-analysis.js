@@ -4,21 +4,6 @@
  * or empty CSP frame-ancestors directives must not be reported as protection.
  */
 
-function isValidFrameAncestorSource(source) {
-  if (/^(?:\*|'self'|'none')$/i.test(source)) return true;
-  if (/^[a-z][a-z0-9+.-]*:$/i.test(source)) return true;
-
-  // CSP host-source: optional scheme, optional wildcard subdomain, host,
-  // optional port, and optional path. Deliberately reject unknown keywords.
-  const hostPattern = /^(?:[a-z][a-z0-9+.-]*:\/\/)?(?:\*|\*\.)?(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)(?:\.(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?))*\.?(?::(?:\*|[0-9]{1,5}))?(?:\/[A-Za-z0-9._~!$&'()*+,;=:@%/-]*)?$/i;
-  const ipv6Pattern = /^(?:[a-z][a-z0-9+.-]*:\/\/)?\[[0-9a-f:.]+\](?::(?:\*|[0-9]{1,5}))?(?:\/[A-Za-z0-9._~!$&'()*+,;=:@%/-]*)?$/i;
-
-  if (!hostPattern.test(source) && !ipv6Pattern.test(source)) return false;
-
-  const portMatch = source.match(/:(\d{1,5})(?:\/|$)/);
-  return !portMatch || Number(portMatch[1]) <= 65535;
-}
-
 export function hasValidFrameProtection({
   xFrameOptions = "",
   contentSecurityPolicy = ""
