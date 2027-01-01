@@ -18,10 +18,11 @@
 - Organizations, memberships, invitations, and audit events all have RLS enabled.
 - Browser roles have SELECT only; all writes use the authenticated server API and server-side service-role credentials.
 - Membership reads use a fixed-search-path SECURITY DEFINER membership predicate to avoid recursive RLS.
-- Organization creation and invitation acceptance use server-only transactional database functions.
+- Organization creation, invitation acceptance, invitations, role changes, member removal, and invitation revocation use server-only transactional database functions. Each mutation and its audit event commit or roll back together.
+- Workspace creation and membership/invitation limits are enforced inside the database transaction, not only by preflight API counts.
 - Invitation tokens are never stored in plaintext in the database.
 - A user can only list organizations for which they have a membership; invitation reads are scoped to the authenticated email.
-- Audit event access is limited to organization members.
+- Audit events are not directly readable by browser roles. Owners/admins retrieve them through the authenticated server API; ordinary members and outsiders cannot read them.
 
 ## Manual preview test
 
@@ -33,6 +34,8 @@
 6. Verify member cannot invite or change roles; admin can invite but cannot change roles or remove owner/admin; owner can change non-owner roles.
 7. Revoke a pending invitation and confirm it can no longer be accepted.
 8. Verify a third account cannot read the workspace, members, invitations, or audit events.
+9. Verify parallel duplicate invitations create only one pending invitation and one audit event.
+10. Verify parallel workspace creation cannot exceed three workspaces per account.
 
 ## Limitations
 
