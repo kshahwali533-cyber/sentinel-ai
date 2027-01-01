@@ -9,7 +9,7 @@ const baseCase = {
   scope_starts_at: "2026-11-20T11:00:00.000Z",
   scope_expires_at: "2026-11-20T13:00:00.000Z",
   authorized_assets: [{
-    origin: "https://example.test:443",
+    origin: "https://example.com:443",
     paths: ["/security/"],
     excluded_paths: ["/security/admin/"]
   }],
@@ -23,7 +23,7 @@ const approval = {
   reviewer_user_id: "reviewer-1",
   approved_at: "2026-11-20T11:30:00.000Z",
   expires_at: "2026-11-20T12:30:00.000Z",
-  target_origin: "https://example.test:443",
+  target_origin: "https://example.com:443",
   target_path: "/security/report",
   method: "GET",
   test_category: "passive_header_review",
@@ -32,7 +32,7 @@ const approval = {
 const request = {
   authorizationRecord: baseCase,
   planApproval: approval,
-  targetUrl: "https://example.test/security/report",
+  targetUrl: "https://example.com/security/report",
   method: "GET",
   testCategory: "passive_header_review",
   trustedPlanHash: "a".repeat(64),
@@ -71,12 +71,12 @@ test("denies when authorization is absent or not approved", () => {
 });
 
 test("denies an out-of-scope origin and path", () => {
-  assert.equal(evaluateResearchScope({ ...request, targetUrl: "https://other.test/security/report" }).reason, "target_origin_out_of_scope");
-  assert.equal(evaluateResearchScope({ ...request, targetUrl: "https://example.test/private" }).reason, "target_path_out_of_scope");
+  assert.equal(evaluateResearchScope({ ...request, targetUrl: "https://other.com/security/report" }).reason, "target_origin_out_of_scope");
+  assert.equal(evaluateResearchScope({ ...request, targetUrl: "https://example.com/private" }).reason, "target_path_out_of_scope");
 });
 
 test("denies excluded paths and unsafe methods", () => {
-  assert.equal(evaluateResearchScope({ ...request, targetUrl: "https://example.test/security/admin/panel" }).reason, "target_path_excluded");
+  assert.equal(evaluateResearchScope({ ...request, targetUrl: "https://example.com/security/admin/panel" }).reason, "target_path_excluded");
   assert.equal(evaluateResearchScope({ ...request, method: "POST" }).reason, "method_not_permitted_by_safe_mvp");
 });
 
@@ -92,7 +92,7 @@ test("denies expired scope and future scope", () => {
 });
 
 test("normalizes an HTTPS origin with or without an explicit default port", () => {
-  const withoutPort = { ...baseCase, authorized_assets: [{ origin: "https://example.test", paths: ["/security/"] }] };
+  const withoutPort = { ...baseCase, authorized_assets: [{ origin: "https://example.com", paths: ["/security/"] }] };
   assert.equal(evaluateResearchScope({ ...request, authorizationRecord: withoutPort }).allowed, true);
 });
 
@@ -126,12 +126,12 @@ test("denies missing or mismatched human approval", () => {
 });
 
 test("denies query strings and fragments in exact-scope URLs", () => {
-  assert.equal(evaluateResearchScope({ ...request, targetUrl: "https://example.test/security/report?x=1" }).reason, "target_url_invalid");
-  assert.equal(evaluateResearchScope({ ...request, targetUrl: "https://example.test/security/report#part" }).reason, "target_url_invalid");
+  assert.equal(evaluateResearchScope({ ...request, targetUrl: "https://example.com/security/report?x=1" }).reason, "target_url_invalid");
+  assert.equal(evaluateResearchScope({ ...request, targetUrl: "https://example.com/security/report#part" }).reason, "target_url_invalid");
 });
 
 test("denies insecure URLs and dangerous test categories", () => {
-  assert.equal(evaluateResearchScope({ ...request, targetUrl: "http://example.test/security/report" }).reason, "target_url_invalid");
+  assert.equal(evaluateResearchScope({ ...request, targetUrl: "http://example.com/security/report" }).reason, "target_url_invalid");
   assert.equal(evaluateResearchScope({ ...request, testCategory: "denial_of_service" }).reason, "test_category_blocked");
 });
 
@@ -171,4 +171,23 @@ test("denies trailing-dot aliases of loopback, private, and internal hosts", () 
   ]) {
     assert.equal(evaluateResearchScope({ ...request, targetUrl }).reason, "target_url_invalid", targetUrl);
   }
+});
+
+
+test("denies reserved-use DNS suffixes and home.arpa", () => {
+  for (const targetUrl of [
+    "https://service.home.arpa/security/report",
+    "https://printer.test/security/report",
+    "https://service.example/security/report",
+    "https://service.invalid/security/report"
+  ]) {
+    assert.equal(evaluateResearchScope({ ...request, targetUrl }).reason, "target_url_invalid", targetUrl);
+  }
+});
+
+test("normalizes a public DNS trailing dot consistently for scope matching", () => {
+  assert.equal(evaluateResearchScope({
+    ...request,
+    targetUrl: "https://example.com./security/report"
+  }).allowed, true);
 });
