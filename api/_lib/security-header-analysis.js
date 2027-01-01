@@ -74,7 +74,7 @@ export function hasRestrictiveContentSecurityPolicy(value) {
   const baseSources = directives.get("base-uri");
   const scriptSources = directives.get("script-src") || defaultSources;
   const scriptElementSources = directives.get("script-src-elem") || scriptSources;
-  const workerSources = directives.get("worker-src") || directives.get("child-src") || defaultSources;
+  const workerSources = directives.get("worker-src") || directives.get("child-src") || scriptSources || defaultSources;
   const scriptAttributeSources = directives.get("script-src-attr");
   const isSingleSelfOrNone = sources =>
     Array.isArray(sources) && sources.length === 1 &&
