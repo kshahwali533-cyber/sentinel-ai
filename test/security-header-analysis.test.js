@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { hasValidFrameProtection, hasRecognizedReferrerPolicy, hasRecognizedCrossOriginPolicy } from "../api/_lib/security-header-analysis.js";
+import { hasValidFrameProtection, hasRecognizedReferrerPolicy, hasRecognizedCrossOriginPolicy, hasRestrictivePermissionsPolicy } from "../api/_lib/security-header-analysis.js";
 
 test("accepts supported X-Frame-Options values", () => {
   assert.equal(hasValidFrameProtection({ xFrameOptions: "DENY" }), true);
@@ -47,4 +47,18 @@ test("recognizes only supported COOP, CORP, and COEP values", () => {
   assert.equal(hasRecognizedCrossOriginPolicy("public", "corp"), false);
   assert.equal(hasRecognizedCrossOriginPolicy("credentialless", "coep"), true);
   assert.equal(hasRecognizedCrossOriginPolicy("invalid", "coep"), false);
+});
+
+
+test("recognizes explicit self-only and disabled Permissions-Policy directives", () => {
+  assert.equal(hasRestrictivePermissionsPolicy("camera=(), microphone=(), geolocation=()"), true);
+  assert.equal(hasRestrictivePermissionsPolicy("camera=(self), microphone=()"), true);
+});
+
+test("rejects wildcard, external-origin, duplicate, malformed, and oversized Permissions-Policy", () => {
+  assert.equal(hasRestrictivePermissionsPolicy("camera=*, microphone=()"), false);
+  assert.equal(hasRestrictivePermissionsPolicy('camera=("https://example.com")'), false);
+  assert.equal(hasRestrictivePermissionsPolicy("camera=(), camera=(self)"), false);
+  assert.equal(hasRestrictivePermissionsPolicy("camera=self"), false);
+  assert.equal(hasRestrictivePermissionsPolicy("x".repeat(8193)), false);
 });
