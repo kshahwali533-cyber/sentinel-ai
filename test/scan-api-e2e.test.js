@@ -26,7 +26,7 @@ function createSupabase({ rateAllowed = true } = {}) {
   };
 }
 
-function createHandler({ rateAllowed = true, addresses = [{ address: "93.184.216.34", family: 4 }], dnsError = null } = {}) {
+function createHandler({ rateAllowed = true, addresses = [{ address: "93.184.216.34", family: 4 }], dnsError = null, permissionsPolicy = "camera=(), microphone=(), geolocation=()" } = {}) {
   const supabaseAdmin = createSupabase({ rateAllowed });
   const requests = [];
   const handler = createScanHandler({
@@ -53,7 +53,7 @@ function createHandler({ rateAllowed = true, addresses = [{ address: "93.184.216
             "x-frame-options": "DENY",
             "referrer-policy": "strict-origin-when-cross-origin",
             "content-security-policy": "default-src 'self'",
-            "permissions-policy": "camera=(), microphone=(), geolocation=()"
+            "permissions-policy": permissionsPolicy
           }
         });
       }
@@ -198,4 +198,22 @@ test("scanner API fails closed when DNS resolution throws", async () => {
   assert.equal(res.statusCode, 400);
   assert.match(res.body.error, /resolved/i);
   assert.equal(requests.length, 0);
+});
+
+
+test("scanner does not report wildcard Permissions-Policy as restrictive", async () => {
+  const { handler } = createHandler({ permissionsPolicy: "camera=*, microphone=()" });
+  const res = responseRecorder();
+  await handler({
+    method: "POST",
+    headers: { host: "localhost", "content-type": "application/json" },
+    socket: { remoteAddress: "203.0.113.10" },
+    body: { url: "https://scanner-test.example" },
+    query: {}
+  }, res);
+
+  assert.equal(res.statusCode, 200, JSON.stringify(res.body));
+  const policy = res.body.checks.find(check => check.name === "Permissions-Policy");
+  assert.equal(policy.status, "INFO");
+  assert.match(policy.message, /could not confirm/i);
 });
