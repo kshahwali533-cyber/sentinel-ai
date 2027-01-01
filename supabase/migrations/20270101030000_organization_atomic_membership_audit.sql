@@ -19,7 +19,6 @@ as $function$
 declare
   actor_role text;
   target_role text;
-  actor_email text;
   allow_invites boolean;
   member_count integer;
   pending_invite_count integer;
@@ -67,13 +66,6 @@ begin
        or p_expires_at <= pg_catalog.now()
        or p_expires_at > pg_catalog.now() + interval '8 days' then
       raise exception 'INVITATION_INPUT_INVALID' using errcode = '22023';
-    end if;
-
-    select lower(email) into actor_email
-      from auth.users
-     where id = p_actor_user_id;
-    if actor_email is not null and actor_email = lower(p_email) then
-      raise exception 'INVITE_SELF_FORBIDDEN' using errcode = '23505';
     end if;
 
     select coalesce(allow_member_invites, true) into allow_invites
