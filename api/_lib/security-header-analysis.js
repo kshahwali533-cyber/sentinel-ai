@@ -91,7 +91,8 @@ export function hasRestrictivePermissionsPolicy(value) {
     const name = match[1].toLowerCase();
     if (seen.has(name)) return false;
     seen.add(name);
-    if (knownFeatures.has(name)) recognizedFeatures += 1;
+    if (!knownFeatures.has(name)) return false;
+    recognizedFeatures += 1;
     const sources = match[2].trim().split(/\s+/).filter(Boolean).map(item => item.toLowerCase());
     if (sources.some(source => source !== "self")) return false;
   }
