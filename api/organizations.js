@@ -128,7 +128,7 @@ export default async function handler(req, res) {
       const { data, error } = await supabaseAdmin.rpc("create_organization_with_owner", {
         p_user_id: user.id, p_name: name, p_slug: slug
       });
-      if (error) throw error;
+      if (error) return handleOrganizationRpcError(res, error);
       return send(res, 201, { organization: data });
     }
 
