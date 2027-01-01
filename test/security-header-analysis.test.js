@@ -62,5 +62,6 @@ test("rejects wildcard, external-origin, duplicate, malformed, and oversized Per
   assert.equal(hasRestrictivePermissionsPolicy("camera=(), camera=(self)"), false);
   assert.equal(hasRestrictivePermissionsPolicy("camera=self"), false);
   assert.equal(hasRestrictivePermissionsPolicy("made-up-feature=()"), false);
+  assert.equal(hasRestrictivePermissionsPolicy("camera=(), made-up-feature=()"), false);
   assert.equal(hasRestrictivePermissionsPolicy("x".repeat(8193)), false);
 });
