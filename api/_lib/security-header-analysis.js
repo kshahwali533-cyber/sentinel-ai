@@ -73,7 +73,7 @@ export function hasRestrictiveContentSecurityPolicy(value) {
   if (typeof value !== "string" || !value.trim() || value.length > 16000) return false;
   const directives = new Map();
   for (const raw of value.split(";")) {
-    const parts = raw.trim().split(/\\s+/).filter(Boolean);
+    const parts = raw.trim().split(/\s+/).filter(Boolean);
     if (!parts.length) continue;
     const name = parts.shift().toLowerCase();
     if (!/^[a-z][a-z0-9-]*$/.test(name) || directives.has(name)) continue;
