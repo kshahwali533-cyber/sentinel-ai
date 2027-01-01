@@ -62,3 +62,29 @@ export function hasRecognizedCrossOriginPolicy(value, kind) {
   };
   return (allowed[kind] || []).includes(value.trim().toLowerCase());
 }
+
+
+/**
+ * Check the minimum defensive cookie attributes and validate SameSite.
+ * A present but malformed SameSite value must not count as a secure cookie.
+ */
+export function hasRecommendedCookieAttributes(value) {
+  if (typeof value !== "string" || !value.trim() || value.length > 8192) return false;
+  const parts = value.split(";");
+  if (!parts[0]?.includes("=")) return false;
+  const attributes = new Map();
+  for (const raw of parts.slice(1)) {
+    const item = raw.trim();
+    if (!item) continue;
+    const separator = item.indexOf("=");
+    const name = (separator < 0 ? item : item.slice(0, separator)).trim().toLowerCase();
+    const attributeValue = separator < 0 ? "" : item.slice(separator + 1).trim().replace(/^["']|["']$/g, "").toLowerCase();
+    if (!name || attributes.has(name)) return false;
+    attributes.set(name, attributeValue);
+  }
+  return attributes.has("secure") &&
+    attributes.get("secure") === "" &&
+    attributes.has("httponly") &&
+    attributes.get("httponly") === "" &&
+    ["strict", "lax", "none"].includes(attributes.get("samesite"));
+}
