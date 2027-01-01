@@ -33,20 +33,17 @@ async function membership(orgId, userId) {
   return data;
 }
 
-async function audit(orgId, userId, eventType, targetUserId = null, details = {}) {
-  const { error } = await supabaseAdmin.from("organization_audit_events").insert({
-    organization_id: orgId,
-    actor_user_id: userId,
-    event_type: eventType,
-    target_user_id: targetUserId,
-    details
-  });
-  if (error) {
-    const failure = new Error("The workspace action may have succeeded, but its audit event could not be recorded.");
-    failure.code = "ORGANIZATION_AUDIT_WRITE_FAILED";
-    failure.cause = error;
-    throw failure;
-  }
+
+function handleOrganizationRpcError(res, error) {
+  const mapping = {
+    "42501": [403, "You no longer have permission to perform this workspace action."],
+    "P0002": [404, "The target member or pending invitation no longer exists."],
+    "23514": [429, "The workspace member or invitation beta limit has been reached."],
+    "23505": [409, "A pending invitation already exists or cannot be created."],
+    "22023": [400, "The workspace action input is invalid."]
+  };
+  const mapped = mapping[error?.code];
+  return mapped ? send(res, mapped[0], { error: mapped[1] }) : null;
 }
 
 export default async function handler(req, res) {
@@ -181,16 +178,16 @@ export default async function handler(req, res) {
         return send(res, 429, { error: "The beta limit is 20 workspace members and 10 pending invitations." });
       }
       const token = randomBytes(32).toString("hex");
-      const { data, error } = await supabaseAdmin.from("organization_invitations").insert({
-        organization_id: orgId,
-        email,
-        role,
-        token_hash: hashOrganizationInviteToken(token),
-        invited_by: user.id,
-        expires_at: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString()
-      }).select("id,email,role,expires_at").single();
-      if (error) throw error;
-      await audit(orgId, user.id, "member.invited", null, { email, role });
+      const { data, error } = await supabaseAdmin.rpc("mutate_organization_with_event", {
+        p_action: "invite",
+        p_organization_id: orgId,
+        p_actor_user_id: user.id,
+        p_email: email,
+        p_role: role,
+        p_token_hash: hashOrganizationInviteToken(token),
+        p_expires_at: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString()
+      });
+      if (error) return handleOrganizationRpcError(res, error) || (() => { throw error; })();
       return send(res, 201, { invitation: data, token, delivery: "manual_share" });
     }
 
@@ -201,12 +198,14 @@ export default async function handler(req, res) {
       if (!targetUserId || !["admin", "member", "analyst"].includes(role)) {
         return send(res, 400, { error: "Choose a valid member and role." });
       }
-      const { data, error } = await supabaseAdmin.from("organization_members")
-        .update({ role }).eq("organization_id", orgId).eq("user_id", targetUserId)
-        .neq("role", "owner").select("user_id,role").maybeSingle();
-      if (error) throw error;
-      if (!data) return send(res, 404, { error: "Member not found or owner role cannot be changed here." });
-      await audit(orgId, user.id, "member.role_changed", targetUserId, { role });
+      const { data, error } = await supabaseAdmin.rpc("mutate_organization_with_event", {
+        p_action: "change_role",
+        p_organization_id: orgId,
+        p_actor_user_id: user.id,
+        p_target_user_id: targetUserId,
+        p_role: role
+      });
+      if (error) return handleOrganizationRpcError(res, error) || (() => { throw error; })();
       return send(res, 200, { member: data });
     }
 
@@ -222,24 +221,28 @@ export default async function handler(req, res) {
       if (!target || target.role === "owner" || actor.role === "admin" && target.role === "admin") {
         return send(res, 404, { error: "Member not found or you do not have permission to remove them." });
       }
-      const { error } = await supabaseAdmin.from("organization_members")
-        .delete().eq("organization_id", orgId).eq("user_id", targetUserId);
-      if (error) throw error;
-      await audit(orgId, user.id, "member.removed", targetUserId);
-      return send(res, 200, { removed: true });
+      const { data, error } = await supabaseAdmin.rpc("mutate_organization_with_event", {
+        p_action: "remove_member",
+        p_organization_id: orgId,
+        p_actor_user_id: user.id,
+        p_target_user_id: targetUserId
+      });
+      if (error) return handleOrganizationRpcError(res, error) || (() => { throw error; })();
+      return send(res, 200, data);
     }
 
     if (action === "revoke_invitation") {
       if (!["owner", "admin"].includes(actor.role)) return send(res, 403, { error: "Only workspace owners and admins can revoke invitations." });
       const invitationId = typeof body.invitationId === "string" ? body.invitationId : "";
       if (!invitationId) return send(res, 400, { error: "An invitation ID is required." });
-      const { data, error } = await supabaseAdmin.from("organization_invitations")
-        .delete().eq("id", invitationId).eq("organization_id", orgId)
-        .is("accepted_at", null).select("id").maybeSingle();
-      if (error) throw error;
-      if (!data) return send(res, 404, { error: "Pending invitation not found." });
-      await audit(orgId, user.id, "member.invitation_revoked");
-      return send(res, 200, { revoked: true });
+      const { data, error } = await supabaseAdmin.rpc("mutate_organization_with_event", {
+        p_action: "revoke_invitation",
+        p_organization_id: orgId,
+        p_actor_user_id: user.id,
+        p_invitation_id: invitationId
+      });
+      if (error) return handleOrganizationRpcError(res, error) || (() => { throw error; })();
+      return send(res, 200, data);
     }
 
     return send(res, 400, { error: "Unsupported workspace action." });
