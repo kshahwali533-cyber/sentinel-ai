@@ -62,3 +62,23 @@ export function hasRecognizedCrossOriginPolicy(value, kind) {
   };
   return (allowed[kind] || []).includes(value.trim().toLowerCase());
 }
+
+
+const RESTRICTIVE_REFERRER_POLICIES = new Set([
+  "no-referrer", "same-origin", "origin", "origin-when-cross-origin",
+  "strict-origin", "strict-origin-when-cross-origin"
+]);
+
+/**
+ * Evaluate the last policy value recognized by browsers. Legacy
+ * no-referrer-when-downgrade and unsafe-url are valid syntax but do not meet
+ * this scanner's privacy-preserving baseline.
+ */
+export function hasRestrictiveReferrerPolicy(value) {
+  if (typeof value !== "string" || value.length > 2048) return false;
+  const recognized = value.split(",")
+    .map(item => item.trim().toLowerCase())
+    .filter(item => REFERRER_POLICIES.has(item));
+  if (!recognized.length) return false;
+  return RESTRICTIVE_REFERRER_POLICIES.has(recognized[recognized.length - 1]);
+}

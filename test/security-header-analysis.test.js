@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { hasValidFrameProtection, hasRecognizedReferrerPolicy, hasRecognizedCrossOriginPolicy } from "../api/_lib/security-header-analysis.js";
+import { hasValidFrameProtection, hasRecognizedReferrerPolicy, hasRestrictiveReferrerPolicy, hasRecognizedCrossOriginPolicy } from "../api/_lib/security-header-analysis.js";
 
 test("accepts supported X-Frame-Options values", () => {
   assert.equal(hasValidFrameProtection({ xFrameOptions: "DENY" }), true);
@@ -47,4 +47,15 @@ test("recognizes only supported COOP, CORP, and COEP values", () => {
   assert.equal(hasRecognizedCrossOriginPolicy("public", "corp"), false);
   assert.equal(hasRecognizedCrossOriginPolicy("credentialless", "coep"), true);
   assert.equal(hasRecognizedCrossOriginPolicy("invalid", "coep"), false);
+});
+
+
+test("Referrer-Policy passes only when the effective recognized value is privacy-preserving", () => {
+  assert.equal(hasRestrictiveReferrerPolicy("strict-origin-when-cross-origin"), true);
+  assert.equal(hasRestrictiveReferrerPolicy("no-referrer"), true);
+  assert.equal(hasRestrictiveReferrerPolicy("unsafe-url"), false);
+  assert.equal(hasRestrictiveReferrerPolicy("no-referrer-when-downgrade"), false);
+  assert.equal(hasRestrictiveReferrerPolicy("strict-origin, unsafe-url"), false);
+  assert.equal(hasRestrictiveReferrerPolicy("unsafe-url, strict-origin"), true);
+  assert.equal(hasRestrictiveReferrerPolicy("invalid-policy"), false);
 });
