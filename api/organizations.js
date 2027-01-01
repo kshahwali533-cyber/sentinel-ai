@@ -206,7 +206,7 @@ export default async function handler(req, res) {
         p_target_user_id: targetUserId,
         p_role: role
       });
-      if (error) return handleOrganizationRpcError(res, error) || (() => { throw error; })();
+      if (error) return handleOrganizationRpcError(res, error);
       return send(res, 200, { member: data });
     }
 
@@ -228,7 +228,7 @@ export default async function handler(req, res) {
         p_actor_user_id: user.id,
         p_target_user_id: targetUserId
       });
-      if (error) return handleOrganizationRpcError(res, error) || (() => { throw error; })();
+      if (error) return handleOrganizationRpcError(res, error);
       return send(res, 200, data);
     }
 
@@ -242,7 +242,7 @@ export default async function handler(req, res) {
         p_actor_user_id: user.id,
         p_invitation_id: invitationId
       });
-      if (error) return handleOrganizationRpcError(res, error) || (() => { throw error; })();
+      if (error) return handleOrganizationRpcError(res, error);
       return send(res, 200, data);
     }
 
