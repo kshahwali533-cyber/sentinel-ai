@@ -39,7 +39,7 @@ function handleOrganizationRpcError(res, error) {
     "42501": [403, "You no longer have permission to perform this workspace action."],
     "P0002": [404, "The target member or pending invitation no longer exists."],
     "23514": [429, "The workspace member or invitation beta limit has been reached."],
-    "23505": [409, "A pending invitation already exists or cannot be created."],
+    "23505": [409, "The workspace action conflicts with an existing membership or invitation."],
     "22023": [400, "The workspace action input is invalid."]
   };
   const mapped = mapping[error?.code];
