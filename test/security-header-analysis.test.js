@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { hasValidFrameProtection, hasRecognizedReferrerPolicy, hasRecognizedCrossOriginPolicy } from "../api/_lib/security-header-analysis.js";
+import { hasValidFrameProtection, hasRecognizedReferrerPolicy, hasRecognizedCrossOriginPolicy, hasRecommendedCookieAttributes } from "../api/_lib/security-header-analysis.js";
 
 test("accepts supported X-Frame-Options values", () => {
   assert.equal(hasValidFrameProtection({ xFrameOptions: "DENY" }), true);
@@ -47,4 +47,20 @@ test("recognizes only supported COOP, CORP, and COEP values", () => {
   assert.equal(hasRecognizedCrossOriginPolicy("public", "corp"), false);
   assert.equal(hasRecognizedCrossOriginPolicy("credentialless", "coep"), true);
   assert.equal(hasRecognizedCrossOriginPolicy("invalid", "coep"), false);
+});
+
+
+test("accepts cookies with Secure, HttpOnly, and valid SameSite values", () => {
+  assert.equal(hasRecommendedCookieAttributes("session=abc; Secure; HttpOnly; SameSite=Strict; Path=/"), true);
+  assert.equal(hasRecommendedCookieAttributes("session=abc; Secure; HttpOnly; SameSite=Lax"), true);
+  assert.equal(hasRecommendedCookieAttributes("session=abc; Secure; HttpOnly; SameSite=None"), true);
+});
+
+test("rejects malformed SameSite values and missing or duplicate cookie attributes", () => {
+  assert.equal(hasRecommendedCookieAttributes("session=abc; Secure; HttpOnly; SameSite=bogus"), false);
+  assert.equal(hasRecommendedCookieAttributes("session=abc; HttpOnly; SameSite=Lax"), false);
+  assert.equal(hasRecommendedCookieAttributes("session=abc; Secure; SameSite=Lax"), false);
+  assert.equal(hasRecommendedCookieAttributes("session=abc; Secure; HttpOnly"), false);
+  assert.equal(hasRecommendedCookieAttributes("session=abc; Secure; Secure; HttpOnly; SameSite=Lax"), false);
+  assert.equal(hasRecommendedCookieAttributes("malformed-cookie"), false);
 });
