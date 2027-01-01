@@ -93,7 +93,7 @@ export function hasRestrictivePermissionsPolicy(value) {
     seen.add(name);
     if (knownFeatures.has(name)) recognizedFeatures += 1;
     const sources = match[2].trim().split(/\s+/).filter(Boolean).map(item => item.toLowerCase());
-    if (sources.some(source => source !== "self" && source !== "'self'")) return false;
+    if (sources.some(source => source !== "self")) return false;
   }
   return recognizedFeatures > 0;
 }
