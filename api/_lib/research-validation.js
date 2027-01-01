@@ -1,4 +1,4 @@
-const CREDENTIAL_LIKE_TEXT = /(?:\\bbearer\\s+[a-z0-9._~+\\/-]{8,}|-----BEGIN[^-]*PRIVATE KEY-----|(?:password|api[_-]?key|access_token|refresh_token|authorization|cookie|secret|token)\\s*[:=]\\s*[^\\s,;]+)/i;
+const CREDENTIAL_LIKE_TEXT = /(?:\bbearer\s+[a-z0-9._~+\/-]{8,}|-----BEGIN[^-]*PRIVATE KEY-----|(?:password|api[_-]?key|access_token|refresh_token|authorization|cookie|secret|token)\s*[:=]\s*[^\s,;]+)/i;
 
 export function normalizeResearchText(value, max, required = false) {
   if (typeof value !== "string") return required ? null : "";
