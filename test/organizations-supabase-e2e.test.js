@@ -92,6 +92,24 @@ test("isolated Supabase enforces workspace membership, invitations, roles, polic
     assert.ifError(duplicateInviteAudit.error);
     assert.equal(duplicateInviteAudit.data.length, 1,
       "the rejected duplicate must not create a second audit event");
+
+    const revocableInvitation = await invoke(organizationsHandler, "POST", owner.token, {
+      action: "invite", organizationId, email: "revoked-invite@example.test", role: "member"
+    });
+    assert.equal(revocableInvitation.statusCode, 201);
+    const revoked = await invoke(organizationsHandler, "POST", owner.token, {
+      action: "revoke_invitation", organizationId,
+      invitationId: revocableInvitation.payload.invitation.id
+    });
+    assert.equal(revoked.statusCode, 200);
+    assert.equal(revoked.payload.revoked, true);
+    const revokedInvitationAudit = await admin.from("organization_audit_events")
+      .select("id").eq("organization_id", organizationId)
+      .eq("event_type", "member.invitation_revoked");
+    assert.ifError(revokedInvitationAudit.error);
+    assert.equal(revokedInvitationAudit.data.length, 1,
+      "revoking an invitation must persist its audit event atomically");
+
     assert.equal(invitation.payload.delivery, "manual_share");
     assert.match(invitation.payload.token, /^[a-f0-9]{64}$/);
 
