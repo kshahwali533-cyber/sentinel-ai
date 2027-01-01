@@ -62,5 +62,6 @@ test("rejects malformed SameSite values and missing or duplicate cookie attribut
   assert.equal(hasRecommendedCookieAttributes("session=abc; Secure; SameSite=Lax"), false);
   assert.equal(hasRecommendedCookieAttributes("session=abc; Secure; HttpOnly"), false);
   assert.equal(hasRecommendedCookieAttributes("session=abc; Secure; Secure; HttpOnly; SameSite=Lax"), false);
+  assert.equal(hasRecommendedCookieAttributes("session=abc; Secure=; HttpOnly=; SameSite=Lax"), false);
   assert.equal(hasRecommendedCookieAttributes("malformed-cookie"), false);
 });
