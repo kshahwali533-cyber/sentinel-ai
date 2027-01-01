@@ -249,11 +249,6 @@ export default async function handler(req, res) {
     return send(res, 400, { error: "Unsupported workspace action." });
   } catch (error) {
     console.error("Sentinel organization API error:", error);
-    if (error?.code === "ORGANIZATION_AUDIT_WRITE_FAILED") {
-      return send(res, 503, {
-        error: "The workspace action may have succeeded, but its audit event could not be saved. Refresh before retrying."
-      });
-    }
     return send(res, 500, { error: "Unable to process the workspace request safely." });
   }
 }
