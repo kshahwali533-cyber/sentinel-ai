@@ -143,3 +143,35 @@ test("platform activity labels distinguish scan events from saved cloud scan rec
   assert.match(app, /Scan completion events count recorded scan activity/);
   assert.match(app, /Saved cloud scan records count scan results retained in account history/);
 });
+
+
+test("platform activity paginates beyond the first 1,000 Auth accounts", async () => {
+  const admin = makeAdmin();
+  const requestedPages = [];
+  admin.auth.admin.listUsers = async options => {
+    requestedPages.push(options.page);
+    const users = options.page === 1
+      ? Array.from({ length: 1000 }, (_, index) => ({
+          id: "first-page-" + index,
+          created_at: "2026-10-01T00:00:00.000Z"
+        }))
+      : [
+          { id: "second-page-a", created_at: "2026-12-10T00:00:00.000Z" },
+          { id: "second-page-b", created_at: "2026-12-11T00:00:00.000Z" },
+          { id: "second-page-c", created_at: "2026-12-12T00:00:00.000Z" }
+        ];
+    return { data: { users }, error: null };
+  };
+  const handler = createUsageHandler({ admin, now: () => NOW, platformOwnerUserId: OWNER_ID });
+  const res = responseRecorder();
+  await handler({
+    method: "GET",
+    query: { view: "platform" },
+    headers: { authorization: "Bearer valid-session" }
+  }, res);
+
+  assert.equal(res.statusCode, 200);
+  assert.deepEqual(requestedPages, [1, 2]);
+  assert.equal(res.body.activity.registered_accounts, 1003);
+  assert.equal(res.body.activity.signups_last_30_days, 3);
+});
