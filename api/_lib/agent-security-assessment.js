@@ -134,6 +134,16 @@ export function assessAgentSecurity(input) {
     );
   }
 
+  if (capabilities.browserAutomation === true && controls.toolAllowlist !== true) {
+    addFinding(
+      "browser-automation-without-destination-allowlist",
+      "high",
+      "Browser automation lacks a confirmed destination allowlist",
+      "The agent declares browser automation, but toolAllowlist is not true. Browser navigation is a network capability even when networkAccess is declared false.",
+      "Restrict browser navigation to approved origins, revalidate redirects and resolved IP addresses, and block private, loopback, link-local, and cloud metadata destinations."
+    );
+  }
+
   if (capabilities.fileWrite === true && controls.sandboxedExecution !== true) {
     addFinding(
       "file-write-without-sandbox",
