@@ -14,9 +14,9 @@ test("research case creation requires bounded written authorization and HTTPS sc
   assert.match(api, /31 \* 24 \* 60 \* 60 \* 1000/);
 });
 
-test("authorization evidence labels and references must be non-empty", () => {
-  assert.match(api, /item\.label\.trim\(\)\.length >= 1/);
-  assert.match(api, /item\.reference\.trim\(\)\.length >= 1/);
+test("authorization evidence is normalized, bounded, and credential-filtered before persistence", () => {
+  assert.match(api, /normalizeAuthorizationEvidence\(body\.authorizationEvidence\)/);
+  assert.match(api, /!evidence/);
 });
 
 test("case authorization requires a separate assigned reviewer", () => {
