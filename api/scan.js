@@ -6,7 +6,7 @@ import { isPublicIP } from "./_lib/public-ip.js";
 import { readTextLimited } from "./_lib/read-limited.js";
 import { calculateScanScore } from "./_lib/scan-score.js";
 import { createCheckEvidence } from "./_lib/finding-validation.js";
-import { hasValidFrameProtection, hasRecognizedReferrerPolicy, hasRecognizedCrossOriginPolicy } from "./_lib/security-header-analysis.js";
+import { hasValidFrameProtection, hasRecognizedReferrerPolicy, hasRestrictiveReferrerPolicy, hasRecognizedCrossOriginPolicy } from "./_lib/security-header-analysis.js";
 import { createSupabaseAdmin } from "./_lib/supabase-admin.js";
 import { isValidMonitoringWorkerSecret } from "./_lib/monitoring.js";
 import { getTrustedClientIp } from "./_lib/client-ip.js";
@@ -696,8 +696,15 @@ if (
         "referrer-policy"
       );
 
-    if (hasRecognizedReferrerPolicy(referrerPolicy)) {
-      addCheck("Referrer-Policy", "PASS", "A recognized Referrer-Policy value was detected.");
+    if (hasRestrictiveReferrerPolicy(referrerPolicy)) {
+      addCheck("Referrer-Policy", "PASS", "A privacy-preserving Referrer-Policy value is effective.");
+    } else if (referrerPolicy && hasRecognizedReferrerPolicy(referrerPolicy)) {
+      addCheck(
+        "Referrer-Policy",
+        "INFO",
+        "A recognized Referrer-Policy is present, but its effective value is more permissive than Sentinel AI's privacy baseline.",
+        "Prefer no-referrer, same-origin, strict-origin, or strict-origin-when-cross-origin."
+      );
     } else if (referrerPolicy) {
       addCheck("Referrer-Policy", "WARNING", "The Referrer-Policy header contains no recognized policy value.", "Use a recognized policy such as strict-origin-when-cross-origin or no-referrer.");
     } else {
