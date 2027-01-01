@@ -62,3 +62,43 @@ export function hasRecognizedCrossOriginPolicy(value, kind) {
   };
   return (allowed[kind] || []).includes(value.trim().toLowerCase());
 }
+
+
+/**
+ * Recognize only a small, explicit CSP baseline as a passing result.
+ * Complex policies remain informational: header presence alone is not proof
+ * that script, object, and base-URL sources are adequately restricted.
+ */
+export function hasRestrictiveContentSecurityPolicy(value) {
+  if (typeof value !== "string" || !value.trim() || value.length > 16000) return false;
+  const directives = new Map();
+  for (const raw of value.split(";")) {
+    const parts = raw.trim().split(/\\s+/).filter(Boolean);
+    if (!parts.length) continue;
+    const name = parts.shift().toLowerCase();
+    if (!/^[a-z][a-z0-9-]*$/.test(name) || directives.has(name)) continue;
+    directives.set(name, parts.map(item => item.toLowerCase()));
+  }
+
+  const defaultSources = directives.get("default-src");
+  const objectSources = directives.get("object-src");
+  const baseSources = directives.get("base-uri");
+  const scriptSources = directives.get("script-src") || defaultSources;
+  const isSingleSelfOrNone = sources =>
+    Array.isArray(sources) && sources.length === 1 &&
+    (sources[0] === "'self'" || sources[0] === "'none'");
+
+  if (!isSingleSelfOrNone(defaultSources) ||
+      !Array.isArray(objectSources) || objectSources.length !== 1 || objectSources[0] !== "'none'" ||
+      !isSingleSelfOrNone(baseSources) ||
+      !isSingleSelfOrNone(scriptSources)) {
+    return false;
+  }
+
+  for (const sources of directives.values()) {
+    if (sources.some(source => source === "*" || source === "'unsafe-inline'" || source === "'unsafe-eval'")) {
+      return false;
+    }
+  }
+  return true;
+}
