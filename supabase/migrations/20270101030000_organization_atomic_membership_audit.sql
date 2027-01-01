@@ -1,3 +1,51 @@
+-- Enforce the three-workspace-per-account beta cap under a user lock.
+create or replace function public.create_organization_with_owner(
+  p_user_id uuid,
+  p_name text,
+  p_slug text
+)
+returns public.organizations
+language plpgsql
+security definer
+set search_path = pg_catalog
+as $function$
+declare
+  created public.organizations;
+  existing_count integer;
+begin
+  if p_user_id is null
+     or p_name is null
+     or pg_catalog.char_length(pg_catalog.btrim(p_name)) not between 2 and 100
+     or p_slug is null
+     or p_slug !~ '^[a-z0-9][a-z0-9-]{1,48}[a-z0-9]$' then
+    raise exception 'INVALID_ORGANIZATION' using errcode = '22023';
+  end if;
+
+  perform pg_catalog.pg_advisory_xact_lock(
+    pg_catalog.hashtextextended(p_user_id::text, 0)
+  );
+
+  select pg_catalog.count(*)::integer into existing_count
+    from public.organization_members
+   where user_id = p_user_id;
+  if existing_count >= 3 then
+    raise exception 'ORGANIZATION_WORKSPACE_LIMIT_REACHED' using errcode = '23514';
+  end if;
+
+  insert into public.organizations (name, slug, created_by)
+  values (pg_catalog.btrim(p_name), p_slug, p_user_id)
+  returning * into created;
+
+  insert into public.organization_members (organization_id, user_id, role)
+  values (created.id, p_user_id, 'owner');
+
+  insert into public.organization_audit_events (organization_id, actor_user_id, event_type)
+  values (created.id, p_user_id, 'organization.created');
+
+  return created;
+end;
+$function$;
+
 -- Serialize workspace membership mutations and persist their audit events
 -- in the same transaction. The server API is the only caller.
 create or replace function public.mutate_organization_with_event(
