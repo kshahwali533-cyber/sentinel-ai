@@ -84,6 +84,9 @@ export function hasRestrictiveContentSecurityPolicy(value) {
   const objectSources = directives.get("object-src");
   const baseSources = directives.get("base-uri");
   const scriptSources = directives.get("script-src") || defaultSources;
+  const scriptElementSources = directives.get("script-src-elem") || scriptSources;
+  const workerSources = directives.get("worker-src") || directives.get("child-src") || defaultSources;
+  const scriptAttributeSources = directives.get("script-src-attr");
   const isSingleSelfOrNone = sources =>
     Array.isArray(sources) && sources.length === 1 &&
     (sources[0] === "'self'" || sources[0] === "'none'");
@@ -91,7 +94,10 @@ export function hasRestrictiveContentSecurityPolicy(value) {
   if (!isSingleSelfOrNone(defaultSources) ||
       !Array.isArray(objectSources) || objectSources.length !== 1 || objectSources[0] !== "'none'" ||
       !isSingleSelfOrNone(baseSources) ||
-      !isSingleSelfOrNone(scriptSources)) {
+      !isSingleSelfOrNone(scriptSources) ||
+      !isSingleSelfOrNone(scriptElementSources) ||
+      !isSingleSelfOrNone(workerSources) ||
+      (scriptAttributeSources && (scriptAttributeSources.length !== 1 || scriptAttributeSources[0] !== "'none'"))) {
     return false;
   }
 
