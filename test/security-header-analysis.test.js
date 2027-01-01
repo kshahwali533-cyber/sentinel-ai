@@ -67,3 +67,14 @@ test("does not treat permissive or incomplete CSP headers as restrictive", () =>
   assert.equal(hasRestrictiveContentSecurityPolicy("default-src *; default-src 'self'; object-src 'none'; base-uri 'self'"), false);
   assert.equal(hasRestrictiveContentSecurityPolicy("x".repeat(16001)), false);
 });
+
+
+test("rejects CSP script element, attribute, and worker directive bypasses", () => {
+  const base = "default-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'";
+  assert.equal(hasRestrictiveContentSecurityPolicy(base + "; script-src-elem https://cdn.attacker.example"), false);
+  assert.equal(hasRestrictiveContentSecurityPolicy(base + "; script-src-elem *"), false);
+  assert.equal(hasRestrictiveContentSecurityPolicy(base + "; script-src-attr 'unsafe-inline'"), false);
+  assert.equal(hasRestrictiveContentSecurityPolicy(base + "; worker-src https://workers.attacker.example"), false);
+  assert.equal(hasRestrictiveContentSecurityPolicy(base + "; child-src https://workers.attacker.example"), false);
+  assert.equal(hasRestrictiveContentSecurityPolicy(base + "; script-src-elem 'self'; script-src-attr 'none'; worker-src 'self'"), true);
+});
