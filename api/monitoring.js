@@ -127,27 +127,23 @@ export default async function handler(req, res) {
       } catch (error) {
         return send(res, 400, { error: error.message });
       }
-      const { count, error: countError } = await supabaseAdmin
-        .from("monitoring_sites").select("id", { count: "exact", head: true })
-        .eq("user_id", user.id);
-      if (countError) throw countError;
-      if ((count || 0) >= 5) return send(res, 429, { error: "The current beta limit is five monitored websites per account." });
-
       const token = randomBytes(24).toString("hex");
-      const { data, error } = await supabaseAdmin.from("monitoring_sites")
-        .insert({
-          user_id: user.id,
-          url: target.url,
-          hostname: target.hostname,
-          verification_token: token,
-          status: "pending"
-        })
-        .select("id,url,hostname,status,created_at")
-        .single();
+      const { data: createdSites, error } = await supabaseAdmin.rpc(
+        "create_monitoring_site_with_limit",
+        {
+          p_user_id: user.id,
+          p_url: target.url,
+          p_hostname: target.hostname,
+          p_verification_token: token,
+          p_limit: 5
+        }
+      );
       if (error) {
         if (error.code === "23505") return send(res, 409, { error: "This domain is already in your monitoring list." });
         throw error;
       }
+      const data = Array.isArray(createdSites) ? createdSites[0] : null;
+      if (!data) return send(res, 429, { error: "The current beta limit is five monitored websites per account." });
       return send(res, 201, {
         site: data,
         verification: {

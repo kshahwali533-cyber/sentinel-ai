@@ -107,3 +107,48 @@ test("isolated Supabase persists monitoring alerts and keeps dashboards owner-sc
     }
   }
 });
+
+
+test("monitoring site entitlement is atomic under concurrent create requests", {
+  skip: !process.env.SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY
+}, async () => {
+  const admin = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY, {
+    auth: { persistSession: false, autoRefreshToken: false }
+  });
+  const suffix = randomUUID();
+  let user = null;
+  try {
+    const created = await admin.auth.admin.createUser({
+      email: "sentinel-monitor-limit-" + suffix + "@example.test",
+      password: "Local-E2E-Only-Password-123!",
+      email_confirm: true
+    });
+    assert.ifError(created.error);
+    user = created.data.user;
+
+    const attempts = await Promise.all(Array.from({ length: 9 }, (_, index) =>
+      admin.rpc("create_monitoring_site_with_limit", {
+        p_user_id: user.id,
+        p_url: "https://limit-" + index + "-" + suffix + ".example.org",
+        p_hostname: "limit-" + index + "-" + suffix + ".example.org",
+        p_verification_token: randomUUID().replaceAll("-", "") + randomUUID().replaceAll("-", ""),
+        p_limit: 5
+      })
+    ));
+
+    for (const result of attempts) assert.ifError(result.error);
+    const createdRows = attempts.flatMap(result => Array.isArray(result.data) ? result.data : []);
+    assert.equal(createdRows.length, 5, "concurrent requests must never exceed five sites");
+
+    const stored = await admin.from("monitoring_sites")
+      .select("id", { count: "exact", head: true })
+      .eq("user_id", user.id);
+    assert.ifError(stored.error);
+    assert.equal(stored.count, 5);
+  } finally {
+    if (user) {
+      const removed = await admin.auth.admin.deleteUser(user.id);
+      if (removed.error) throw removed.error;
+    }
+  }
+});
