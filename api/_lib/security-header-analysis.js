@@ -80,11 +80,13 @@ export function hasRecommendedCookieAttributes(value) {
     const name = (separator < 0 ? item : item.slice(0, separator)).trim().toLowerCase();
     const attributeValue = separator < 0 ? "" : item.slice(separator + 1).trim().replace(/^["']|["']$/g, "").toLowerCase();
     if (!name || attributes.has(name)) return false;
-    attributes.set(name, attributeValue);
+    attributes.set(name, { hasValue: separator >= 0, value: attributeValue });
   }
-  return attributes.has("secure") &&
-    attributes.get("secure") === "" &&
-    attributes.has("httponly") &&
-    attributes.get("httponly") === "" &&
-    ["strict", "lax", "none"].includes(attributes.get("samesite"));
+  const secure = attributes.get("secure");
+  const httpOnly = attributes.get("httponly");
+  const sameSite = attributes.get("samesite");
+  return secure?.hasValue === false &&
+    httpOnly?.hasValue === false &&
+    sameSite?.hasValue === true &&
+    ["strict", "lax", "none"].includes(sameSite.value);
 }
