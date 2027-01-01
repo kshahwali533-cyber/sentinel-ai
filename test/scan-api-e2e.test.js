@@ -26,7 +26,7 @@ function createSupabase({ rateAllowed = true } = {}) {
   };
 }
 
-function createHandler({ rateAllowed = true, addresses = [{ address: "93.184.216.34", family: 4 }], dnsError = null } = {}) {
+function createHandler({ rateAllowed = true, addresses = [{ address: "93.184.216.34", family: 4 }], dnsError = null, coop = "unsafe-none", corp = "cross-origin", coep = "unsafe-none" } = {}) {
   const supabaseAdmin = createSupabase({ rateAllowed });
   const requests = [];
   const handler = createScanHandler({
@@ -53,7 +53,10 @@ function createHandler({ rateAllowed = true, addresses = [{ address: "93.184.216
             "x-frame-options": "DENY",
             "referrer-policy": "strict-origin-when-cross-origin",
             "content-security-policy": "default-src 'self'",
-            "permissions-policy": "camera=(), microphone=(), geolocation=()"
+            "permissions-policy": "camera=(), microphone=(), geolocation=()",
+            "cross-origin-opener-policy": coop,
+            "cross-origin-resource-policy": corp,
+            "cross-origin-embedder-policy": coep
           }
         });
       }
@@ -198,4 +201,43 @@ test("scanner API fails closed when DNS resolution throws", async () => {
   assert.equal(res.statusCode, 400);
   assert.match(res.body.error, /resolved/i);
   assert.equal(requests.length, 0);
+});
+
+
+test("scanner distinguishes recognized default cross-origin policies from restrictive ones", async () => {
+  const weak = createHandler();
+  const weakResponse = responseRecorder();
+  await weak.handler({
+    method: "POST",
+    headers: { host: "localhost", "content-type": "application/json" },
+    socket: { remoteAddress: "203.0.113.10" },
+    body: { url: "https://scanner-test.example" },
+    query: {}
+  }, weakResponse);
+  assert.equal(weakResponse.statusCode, 200);
+  for (const name of [
+    "Cross-Origin-Opener-Policy",
+    "Cross-Origin-Resource-Policy",
+    "Cross-Origin-Embedder-Policy"
+  ]) {
+    assert.equal(weakResponse.body.checks.find(check => check.name === name).status, "INFO", name);
+  }
+
+  const strong = createHandler({ coop: "same-origin", corp: "same-site", coep: "credentialless" });
+  const strongResponse = responseRecorder();
+  await strong.handler({
+    method: "POST",
+    headers: { host: "localhost", "content-type": "application/json" },
+    socket: { remoteAddress: "203.0.113.10" },
+    body: { url: "https://scanner-test.example" },
+    query: {}
+  }, strongResponse);
+  assert.equal(strongResponse.statusCode, 200);
+  for (const name of [
+    "Cross-Origin-Opener-Policy",
+    "Cross-Origin-Resource-Policy",
+    "Cross-Origin-Embedder-Policy"
+  ]) {
+    assert.equal(strongResponse.body.checks.find(check => check.name === name).status, "PASS", name);
+  }
 });
