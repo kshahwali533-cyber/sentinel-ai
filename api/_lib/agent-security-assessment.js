@@ -47,8 +47,8 @@ function normalizeDestinationAllowlist(value) {
     }
     try {
       const url = new URL(item.trim());
-      const hostname = url.hostname.toLowerCase().replace(/\\.$/, "");
-      const bareHost = hostname.replace(/^\\[|\\]$/g, "");
+      const hostname = url.hostname.toLowerCase().replace(/\.$/, "");
+      const bareHost = hostname.replace(/^\[|\]$/g, "");
       const reserved = bareHost === "localhost" || bareHost.endsWith(".localhost") ||
         bareHost === "local" || bareHost.endsWith(".local") ||
         bareHost === "internal" || bareHost.endsWith(".internal") ||
@@ -59,7 +59,7 @@ function normalizeDestinationAllowlist(value) {
         bareHost === "onion" || bareHost.endsWith(".onion") ||
         bareHost === "alt" || bareHost.endsWith(".alt") ||
         bareHost === "metadata";
-      const labelsValid = /^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]{2,63}$/i.test(bareHost);
+      const labelsValid = /^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/i.test(bareHost);
       if (url.protocol !== "https:" || url.username || url.password ||
           url.pathname !== "/" || url.search || url.hash ||
           isIP(bareHost) !== 0 || reserved || !labelsValid) {
