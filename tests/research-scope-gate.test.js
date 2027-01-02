@@ -191,3 +191,13 @@ test("normalizes a public DNS trailing dot consistently for scope matching", () 
     targetUrl: "https://example.com./security/report"
   }).allowed, true);
 });
+
+
+test("denies additional special-use onion and alt DNS suffixes", () => {
+  for (const targetUrl of [
+    "https://service.onion/security/report",
+    "https://service.alt/security/report"
+  ]) {
+    assert.equal(evaluateResearchScope({ ...request, targetUrl }).reason, "target_url_invalid", targetUrl);
+  }
+});
