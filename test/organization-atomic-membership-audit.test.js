@@ -53,4 +53,5 @@ test("invitation acceptance locks workspace before invitation and writes members
 test("concurrent duplicate invitations are covered by isolated Supabase E2E", () => {
   assert.match(e2e, /concurrent duplicate invitations must serialize/);
   assert.match(e2e, /rejected duplicate must not create a second audit event/);
+  assert.match(e2e, /three-workspace account cap must also apply to invitation acceptance/);
 });
