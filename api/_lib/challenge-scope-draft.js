@@ -10,18 +10,37 @@ function unique(values) {
   return [...new Set(values.map((value) => value.trim()).filter(Boolean))];
 }
 
+function isNonPublicHostname(value) {
+  const hostname = String(value || "").replace(/^\[|\]$/g, "").replace(/\.$/, "").toLowerCase();
+  return isIP(hostname) !== 0 ||
+    hostname === "localhost" ||
+    hostname.endsWith(".localhost") ||
+    hostname === "local" ||
+    hostname.endsWith(".local") ||
+    hostname === "internal" ||
+    hostname.endsWith(".internal") ||
+    hostname === "home.arpa" ||
+    hostname.endsWith(".home.arpa") ||
+    hostname === "test" || hostname.endsWith(".test") ||
+    hostname === "example" || hostname.endsWith(".example") ||
+    hostname === "invalid" || hostname.endsWith(".invalid") ||
+    hostname === "onion" || hostname.endsWith(".onion") ||
+    hostname === "alt" || hostname.endsWith(".alt");
+}
+
 function parseCandidate(raw) {
   const value = raw.replace(/[),.;]+$/, "");
   const wildcard = value.match(/^https:\/\/\*\.([a-z0-9.-]+)(?::\d{1,5})?(\/[^\s]*)?$/i);
   if (wildcard) {
-    const hostname = wildcard[1].toLowerCase();
-    if (isIP(hostname) || hostname.split(".").some((part) => !part || part.startsWith("-") || part.endsWith("-"))) return null;
+    const hostname = wildcard[1].toLowerCase().replace(/\.$/, "");
+    if (isNonPublicHostname(hostname) || hostname.split(".").some((part) => !part || part.startsWith("-") || part.endsWith("-"))) return null;
     return { hostname, pattern: "*." + hostname, url: null };
   }
   try {
     const url = new URL(value);
-    if (url.protocol !== "https:" || url.username || url.password || isIP(url.hostname)) return null;
-    return { hostname: url.hostname.toLowerCase(), pattern: null, url: url.origin + (url.pathname === "/" ? "" : url.pathname) };
+    const hostname = url.hostname.toLowerCase().replace(/\.$/, "");
+    if (url.protocol !== "https:" || url.username || url.password || isNonPublicHostname(hostname)) return null;
+    return { hostname, pattern: null, url: "https://" + hostname + (url.port ? ":" + url.port : "") + (url.pathname === "/" ? "" : url.pathname) };
   } catch {
     return null;
   }
