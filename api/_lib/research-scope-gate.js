@@ -12,7 +12,9 @@ function isNonPublicHost(hostname) {
       host === "home.arpa" || host.endsWith(".home.arpa") ||
       host === "test" || host.endsWith(".test") ||
       host === "example" || host.endsWith(".example") ||
-      host === "invalid" || host.endsWith(".invalid")) return true;
+      host === "invalid" || host.endsWith(".invalid") ||
+      host === "onion" || host.endsWith(".onion") ||
+      host === "alt" || host.endsWith(".alt")) return true;
 
   const ipVersion = isIP(host);
   if (ipVersion === 6) return true; // IPv6 literals are unsupported in this MVP.
