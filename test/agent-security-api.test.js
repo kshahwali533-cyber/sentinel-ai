@@ -69,3 +69,19 @@ test("assistant endpoint rejects malformed agent assessment input", async () => 
   assert.equal(result.statusCode, 400);
   assert.match(result.payload.error, /configuration object/i);
 });
+
+
+test("assistant endpoint requires and returns explicit origins for browser automation", async () => {
+  const assessment = {
+    ...completeConfig,
+    capabilities: { ...completeConfig.capabilities, browserAutomation: true },
+    destinationAllowlist: ["https://api.example.com", "https://docs.example.org"]
+  };
+  const result = await invoke("POST", { action: "agent_security_assessment", assessment });
+  assert.equal(result.statusCode, 200);
+  assert.deepEqual(result.payload.destinationAllowlist, assessment.destinationAllowlist);
+  assert.equal(
+    result.payload.findings.some((finding) => finding.id === "browser-automation-without-destination-allowlist"),
+    false
+  );
+});
