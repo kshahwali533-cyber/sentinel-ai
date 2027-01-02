@@ -91,3 +91,23 @@ test("does not report wildcard, scheme-wide, or external framing allowlists as c
     assert.equal(hasValidFrameProtection({ contentSecurityPolicy: policy }), false, policy);
   }
 });
+
+
+test("CSP frame-ancestors overrides X-Frame-Options when present", () => {
+  assert.equal(hasValidFrameProtection({
+    xFrameOptions: "DENY",
+    contentSecurityPolicy: "frame-ancestors *"
+  }), false);
+  assert.equal(hasValidFrameProtection({
+    xFrameOptions: "SAMEORIGIN",
+    contentSecurityPolicy: "frame-ancestors https:"
+  }), false);
+  assert.equal(hasValidFrameProtection({
+    xFrameOptions: "DENY",
+    contentSecurityPolicy: "frame-ancestors"
+  }), false);
+  assert.equal(hasValidFrameProtection({
+    xFrameOptions: "DENY",
+    contentSecurityPolicy: "default-src 'self'"
+  }), true);
+});
