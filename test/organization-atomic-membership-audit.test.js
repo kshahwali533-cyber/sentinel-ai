@@ -61,6 +61,10 @@ test("invitation acceptance enforces the account workspace cap under the creatio
   const fn = functionBody("accept_organization_invitation");
   assert.match(fn, /pg_advisory_xact_lock/);
   assert.match(fn, /user_workspace_count >= 3/);
+  assert.ok(
+    fn.indexOf("pg_advisory_xact_lock") < fn.indexOf("from public.organizations where id = invite_org_id for update"),
+    "user lock must be acquired before the organization lock"
+  );
   assert.match(api, /USER_WORKSPACE_LIMIT_REACHED/);
   assert.match(api, /ORGANIZATION_MEMBER_LIMIT_REACHED/);
 });
