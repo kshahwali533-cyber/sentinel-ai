@@ -479,6 +479,9 @@
         <option value="true">Enabled / confirmed</option>
         <option value="false">Disabled / not present</option>
       </select>
+      <label for="agentDestinationAllowlist">Approved HTTPS destination origins (one per line)</label>
+      <textarea id="agentDestinationAllowlist" rows="3" maxlength="6400" placeholder="https://api.example.com&#10;https://docs.example.org"></textarea>
+      <p class="research-meta">Enter exact HTTPS origins only. Paths, wildcards, credentials, IP literals, and local or reserved domains are rejected.</p>
       <label for="agentControl_sandboxedExecution">Sandboxed execution</label>
       <select id="agentControl_sandboxedExecution" data-agent-control="sandboxedExecution">
         <option value="">Not assessed</option>
