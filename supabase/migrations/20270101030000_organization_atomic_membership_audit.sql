@@ -281,6 +281,7 @@ declare
   invite public.organization_invitations;
   invite_org_id uuid;
   member_count integer;
+  user_workspace_count integer;
 begin
   if p_user_id is null or p_email is null or p_token_hash is null
      or p_token_hash !~ '^[a-f0-9]{64}$' then
@@ -296,6 +297,12 @@ begin
   if invite_org_id is null then
     raise exception 'INVITATION_INVALID_OR_EXPIRED' using errcode = 'P0002';
   end if;
+
+  -- Serialize all membership grants for this account with workspace creation.
+  -- Lock order is user -> organization -> invitation to avoid cap races.
+  perform pg_catalog.pg_advisory_xact_lock(
+    pg_catalog.hashtextextended(p_user_id::text, 0)
+  );
 
   perform 1 from public.organizations where id = invite_org_id for update;
   if not found then
@@ -319,6 +326,13 @@ begin
        and user_id = p_user_id
   ) then
     raise exception 'USER_ALREADY_IN_ORGANIZATION' using errcode = '23505';
+  end if;
+
+  select count(*)::integer into user_workspace_count
+    from public.organization_members
+   where user_id = p_user_id;
+  if user_workspace_count >= 3 then
+    raise exception 'USER_WORKSPACE_LIMIT_REACHED' using errcode = '23514';
   end if;
 
   select count(*)::integer into member_count
