@@ -159,34 +159,23 @@ export default async function handler(req, res) {
     // request cannot produce a report with an inflated security score.
     const scoreResult = calculateScanScore(checks);
 
-    const passed = checks.filter(
-      check =>
-        String(check?.status || "").toLowerCase() === "pass" ||
-        String(check?.status || "").toLowerCase() === "passed"
-    ).length;
-
-    const warnings = checks.filter(
-      check =>
-        String(check?.status || "").toLowerCase() === "warning" ||
-        String(check?.status || "").toLowerCase() === "warn"
-    ).length;
-
-    const informational = checks.filter(
-      check =>
-        String(check?.status || "").toLowerCase() === "info" ||
-        String(check?.status || "").toLowerCase() === "informational"
-    ).length;
+    const statusOf = (check) => String(check?.status || "").trim().toUpperCase();
+    const passed = checks.filter((check) => ["PASS", "PASSED"].includes(statusOf(check))).length;
+    const warnings = checks.filter((check) => ["WARNING", "WARN"].includes(statusOf(check))).length;
+    const failed = checks.filter((check) => ["FAIL", "FAILED"].includes(statusOf(check))).length;
+    const informational = checks.filter((check) => ["INFO", "INFORMATIONAL"].includes(statusOf(check))).length;
 
     const evidenceBackedFindings = checks.filter(
       check => normalizeEvidence(check.evidence) !== null
     ).length;
 
     const priorityFindings = checks
-      .filter(
-        check =>
-          String(check?.status || "").toLowerCase() === "warning" ||
-          String(check?.status || "").toLowerCase() === "warn"
-      )
+      .filter((check) => ["WARNING", "WARN", "FAIL", "FAILED"].includes(statusOf(check)))
+      .sort((a, b) => {
+        const aFailed = ["FAIL", "FAILED"].includes(statusOf(a));
+        const bFailed = ["FAIL", "FAILED"].includes(statusOf(b));
+        return Number(bFailed) - Number(aFailed);
+      })
       .slice(0, 5)
       .map((check, index) => ({
         priority: index + 1,
@@ -212,7 +201,7 @@ export default async function handler(req, res) {
     );
 
     const nextSteps = [
-      "Review all WARNING findings first.",
+      "Review all FAIL and WARNING findings first.",
       "Apply the recommended security configuration changes.",
       "Run Sentinel AI again to verify the improvements.",
       "Monitor the website security configuration regularly."
@@ -230,6 +219,7 @@ export default async function handler(req, res) {
         totalChecks: checks.length,
         passed,
         warnings,
+        failed,
         informational,
         priorityIssues: priorityFindings.length,
         evidenceBackedFindings
