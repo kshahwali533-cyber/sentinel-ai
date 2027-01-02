@@ -35,7 +35,7 @@ function createHandler({ rateAllowed = true, addresses = [{ address: "93.184.216
     now: () => 1790000000000,
     dnsLookup: async (hostname, options) => {
       if (dnsError) throw dnsError;
-      assert.equal(hostname, "scanner-test.example");
+      assert.equal(hostname, "scanner-test.example.com");
       assert.deepEqual(options, { all: true, verbatim: true });
       return addresses;
     },
@@ -73,12 +73,12 @@ test("scanner API completes a full isolated public-target scan without external 
     method: "POST",
     headers: { host: "localhost", "content-type": "application/json" },
     socket: { remoteAddress: "203.0.113.10" },
-    body: { url: "https://scanner-test.example" },
+    body: { url: "https://scanner-test.example.com" },
     query: {}
   }, res);
 
   assert.equal(res.statusCode, 200, JSON.stringify(res.body));
-  assert.equal(res.body.finalUrl, "https://scanner-test.example/");
+  assert.equal(res.body.finalUrl, "https://scanner-test.example.com/");
   assert.ok(Number.isInteger(res.body.score));
   assert.ok(Array.isArray(res.body.checks));
   assert.ok(res.body.checks.length >= 15);
@@ -86,6 +86,42 @@ test("scanner API completes a full isolated public-target scan without external 
   assert.equal(supabaseAdmin.calls[0].name, "check_scan_rate_limit");
   assert.ok(requests.length > 1, "scanner should exercise its secondary resource checks");
   assert.ok(requests.every(item => item.validatedAddresses[0].address === "93.184.216.34"));
+});
+
+test("scanner API blocks special-use and reserved hostnames before DNS or HTTP requests", async () => {
+  for (const hostname of [
+    "service.local",
+    "service.localhost",
+    "service.internal",
+    "host.home.arpa",
+    "service.test",
+    "service.example",
+    "service.invalid",
+    "service.onion",
+    "service.alt",
+    "metadata",
+    "local",
+    "internal",
+    "test",
+    "example",
+    "invalid",
+    "onion",
+    "alt",
+    "service.onion."
+  ]) {
+    const { handler, requests } = createHandler();
+    const res = responseRecorder();
+    await handler({
+      method: "POST",
+      headers: { host: "localhost" },
+      socket: { remoteAddress: "203.0.113.10" },
+      body: { url: "https://" + hostname },
+      query: {}
+    }, res);
+    assert.equal(res.statusCode, 400, hostname);
+    assert.match(res.body.error, /private|local/i, hostname);
+    assert.equal(requests.length, 0, hostname);
+  }
 });
 
 test("scanner API blocks a hostname resolving to a private address before any HTTP request", async () => {
@@ -97,7 +133,7 @@ test("scanner API blocks a hostname resolving to a private address before any HT
     method: "POST",
     headers: { host: "localhost" },
     socket: { remoteAddress: "203.0.113.10" },
-    body: { url: "https://scanner-test.example" },
+    body: { url: "https://scanner-test.example.com" },
     query: {}
   }, res);
 
@@ -113,7 +149,7 @@ test("scanner API stops at the rate limit without resolving or requesting the ta
     method: "POST",
     headers: { host: "localhost" },
     socket: { remoteAddress: "203.0.113.10" },
-    body: { url: "https://scanner-test.example" },
+    body: { url: "https://scanner-test.example.com" },
     query: {}
   }, res);
 
@@ -141,7 +177,7 @@ test("scanner API rejects mixed public and private DNS answers before any HTTP r
       method: "POST",
       headers: { host: "localhost" },
       socket: { remoteAddress: "203.0.113.10" },
-      body: { url: "https://scanner-test.example" },
+      body: { url: "https://scanner-test.example.com" },
       query: {}
     }, res);
 
@@ -158,7 +194,7 @@ test("scanner API fails closed when DNS returns no addresses", async () => {
     method: "POST",
     headers: { host: "localhost" },
     socket: { remoteAddress: "203.0.113.10" },
-    body: { url: "https://scanner-test.example" },
+    body: { url: "https://scanner-test.example.com" },
     query: {}
   }, res);
 
@@ -191,7 +227,7 @@ test("scanner API fails closed when DNS resolution throws", async () => {
     method: "POST",
     headers: { host: "localhost" },
     socket: { remoteAddress: "203.0.113.10" },
-    body: { url: "https://scanner-test.example" },
+    body: { url: "https://scanner-test.example.com" },
     query: {}
   }, res);
 
