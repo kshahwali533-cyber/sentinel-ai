@@ -9,7 +9,7 @@ export const config = { api: { bodyParser: { sizeLimit: "1mb" } } };
 
 const supabaseAdmin = createSupabaseAdmin();
 const REPORT_CHECK_STATUSES = new Set([
-  "PASS", "PASSED", "WARNING", "WARN", "INFO", "INFORMATIONAL"
+  "PASS", "PASSED", "WARNING", "WARN", "FAIL", "FAILED", "INFO", "INFORMATIONAL"
 ]);
 
 export default async function handler(req, res) {
@@ -95,7 +95,7 @@ export default async function handler(req, res) {
       !REPORT_CHECK_STATUSES.has(check.status.toUpperCase())
     )) {
       return res.status(400).json({
-        error: "Each security check must use a recognized PASS, WARNING, or INFO status."
+        error: "Each security check must use a recognized PASS, WARNING, FAIL, or INFO status."
       });
     }
 
