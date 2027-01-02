@@ -15,14 +15,14 @@ export function hasValidFrameProtection({
   if (typeof contentSecurityPolicy === "string" && contentSecurityPolicy.trim()) {
     const directives = contentSecurityPolicy.split(";").map(item => item.trim()).filter(Boolean);
     // CSP duplicate directives are ignored after the first occurrence.
-    const directive = directives.find(item => /^frame-ancestors(?:\\s|$)/i.test(item));
+    const directive = directives.find(item => /^frame-ancestors(?:\s|$)/i.test(item));
 
     // Browsers give CSP frame-ancestors precedence over X-Frame-Options.
     // A present but permissive or malformed directive must not be masked by XFO.
     if (directive) {
-      const match = directive.match(/^frame-ancestors(?:\\s+(.+))?$/i);
+      const match = directive.match(/^frame-ancestors(?:\s+(.+))?$/i);
       if (!match?.[1]) return false;
-      const sources = match[1].trim().split(/\\s+/).filter(Boolean);
+      const sources = match[1].trim().split(/\s+/).filter(Boolean);
       if (!sources.length) return false;
       if (sources.some(source => /^'none'$/i.test(source)) && sources.length !== 1) return false;
       return sources.length === 1 &&
@@ -32,7 +32,7 @@ export function hasValidFrameProtection({
 
   // XFO is a valid fallback only when CSP does not define frame-ancestors.
   return xfo === "deny" || xfo === "sameorigin";
-
+}
 const REFERRER_POLICIES = new Set([
   "no-referrer", "no-referrer-when-downgrade", "origin", "origin-when-cross-origin",
   "same-origin", "strict-origin", "strict-origin-when-cross-origin", "unsafe-url"
