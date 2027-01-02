@@ -50,7 +50,12 @@ test("isolated Supabase enforces workspace membership, invitations, roles, polic
   const owner = await createTestUser("owner");
   const invited = await createTestUser("invited");
   const outsider = await createTestUser("outsider");
+  const limitedUser = await createTestUser("workspace-cap");
+  const secondOwner = await createTestUser("workspace-cap-inviter");
   let organizationId = null;
+  let secondOwnerOrganizationId = null;
+  const extraOrganizationIds = [];
+  const limitedOrganizationIds = [];
   let monitoringSiteId = null;
 
   try {
@@ -65,6 +70,17 @@ test("isolated Supabase enforces workspace membership, invitations, roles, polic
     organizationId = created.payload.organization.id;
     assert.ok(organizationId);
 
+    const concurrentWorkspaceCreates = await Promise.all(
+      [1, 2, 3].map((index) => invoke(organizationsHandler, "POST", owner.token, {
+        action: "create", name: `Sentinel Concurrent Workspace ${index}`
+      }))
+    );
+    assert.deepEqual(concurrentWorkspaceCreates.map((result) => result.statusCode).sort(), [201, 201, 429],
+      "parallel workspace creation must never exceed the three-workspace account cap");
+    extraOrganizationIds.push(...concurrentWorkspaceCreates
+      .filter((result) => result.statusCode === 201)
+      .map((result) => result.payload.organization.id));
+
     const defaultPolicy = await admin.from("organization_policies")
       .select("allow_member_invites,allow_asset_sharing,audit_export_enabled")
       .eq("organization_id", organizationId).single();
@@ -73,11 +89,43 @@ test("isolated Supabase enforces workspace membership, invitations, roles, polic
       allow_member_invites: true, allow_asset_sharing: true, audit_export_enabled: true
     });
 
-    const invitation = await invoke(organizationsHandler, "POST", owner.token, {
-      action: "invite", organizationId, email: invited.user.email, role: "analyst"
-    });
-    assert.equal(invitation.statusCode, 201);
+    const duplicateInviteResults = await Promise.all([
+      invoke(organizationsHandler, "POST", owner.token, {
+        action: "invite", organizationId, email: invited.user.email, role: "analyst"
+      }),
+      invoke(organizationsHandler, "POST", owner.token, {
+        action: "invite", organizationId, email: invited.user.email, role: "analyst"
+      })
+    ]);
+    assert.deepEqual(duplicateInviteResults.map((result) => result.statusCode).sort(), [201, 409],
+      "concurrent duplicate invitations must serialize to one creation and one conflict");
+    const invitation = duplicateInviteResults.find((result) => result.statusCode === 201);
     assert.equal(invitation.payload.invitation.role, "analyst");
+    const duplicateInviteAudit = await admin.from("organization_audit_events")
+      .select("id,details").eq("organization_id", organizationId)
+      .eq("event_type", "member.invited")
+      .eq("details->>email", invited.user.email.toLowerCase());
+    assert.ifError(duplicateInviteAudit.error);
+    assert.equal(duplicateInviteAudit.data.length, 1,
+      "the rejected duplicate must not create a second audit event");
+
+    const revocableInvitation = await invoke(organizationsHandler, "POST", owner.token, {
+      action: "invite", organizationId, email: "revoked-invite@example.test", role: "member"
+    });
+    assert.equal(revocableInvitation.statusCode, 201);
+    const revoked = await invoke(organizationsHandler, "POST", owner.token, {
+      action: "revoke_invitation", organizationId,
+      invitationId: revocableInvitation.payload.invitation.id
+    });
+    assert.equal(revoked.statusCode, 200);
+    assert.equal(revoked.payload.revoked, true);
+    const revokedInvitationAudit = await admin.from("organization_audit_events")
+      .select("id").eq("organization_id", organizationId)
+      .eq("event_type", "member.invitation_revoked");
+    assert.ifError(revokedInvitationAudit.error);
+    assert.equal(revokedInvitationAudit.data.length, 1,
+      "revoking an invitation must persist its audit event atomically");
+
     assert.equal(invitation.payload.delivery, "manual_share");
     assert.match(invitation.payload.token, /^[a-f0-9]{64}$/);
 
@@ -104,6 +152,44 @@ test("isolated Supabase enforces workspace membership, invitations, roles, polic
     assert.equal(invitedDashboard.payload.organizations[0].my_role, "analyst");
     assert.deepEqual(invitedDashboard.payload.organizations[0].invitations, []);
     assert.deepEqual(invitedDashboard.payload.organizations[0].audit_events, []);
+
+    // Two simultaneous invitations must not let one account exceed three workspaces.
+    for (let index = 1; index <= 2; index += 1) {
+      const workspace = await invoke(organizationsHandler, "POST", limitedUser.token, {
+        action: "create", name: "Sentinel Limited Account Workspace " + index
+      });
+      assert.equal(workspace.statusCode, 201);
+      limitedOrganizationIds.push(workspace.payload.organization.id);
+    }
+    const secondOwnerWorkspace = await invoke(organizationsHandler, "POST", secondOwner.token, {
+      action: "create", name: "Sentinel Second Inviter Workspace"
+    });
+    assert.equal(secondOwnerWorkspace.statusCode, 201);
+    secondOwnerOrganizationId = secondOwnerWorkspace.payload.organization.id;
+
+    const firstCapInvitation = await invoke(organizationsHandler, "POST", owner.token, {
+      action: "invite", organizationId, email: limitedUser.user.email, role: "member"
+    });
+    const secondCapInvitation = await invoke(organizationsHandler, "POST", secondOwner.token, {
+      action: "invite", organizationId: secondOwnerOrganizationId,
+      email: limitedUser.user.email, role: "member"
+    });
+    assert.equal(firstCapInvitation.statusCode, 201);
+    assert.equal(secondCapInvitation.statusCode, 201);
+
+    const concurrentAcceptances = await Promise.all([
+      invoke(organizationsHandler, "POST", limitedUser.token, {
+        action: "accept_invitation", token: firstCapInvitation.payload.token
+      }),
+      invoke(organizationsHandler, "POST", limitedUser.token, {
+        action: "accept_invitation", token: secondCapInvitation.payload.token
+      })
+    ]);
+    assert.deepEqual(concurrentAcceptances.map((result) => result.statusCode).sort(), [200, 429],
+      "concurrent invitation acceptance must serialize at the three-workspace account cap");
+    const limitedDashboard = await invoke(organizationsHandler, "GET", limitedUser.token);
+    assert.equal(limitedDashboard.statusCode, 200);
+    assert.equal(limitedDashboard.payload.organizations.length, 3);
 
     const analystDirectAudit = await invited.client.from("organization_audit_events")
       .select("id").eq("organization_id", organizationId);
@@ -246,9 +332,14 @@ test("isolated Supabase enforces workspace membership, invitations, roles, polic
     assert.equal(removedMemberDashboard.payload.organizations.length, 0);
   } finally {
     if (organizationId) await admin.from("organizations").delete().eq("id", organizationId);
+    if (extraOrganizationIds.length) await admin.from("organizations").delete().in("id", extraOrganizationIds);
+    if (limitedOrganizationIds.length) await admin.from("organizations").delete().in("id", limitedOrganizationIds);
+    if (secondOwnerOrganizationId) await admin.from("organizations").delete().eq("id", secondOwnerOrganizationId);
     if (monitoringSiteId) await admin.from("monitoring_sites").delete().eq("id", monitoringSiteId);
     await admin.auth.admin.deleteUser(owner.user.id);
     await admin.auth.admin.deleteUser(invited.user.id);
     await admin.auth.admin.deleteUser(outsider.user.id);
+    await admin.auth.admin.deleteUser(limitedUser.user.id);
+    await admin.auth.admin.deleteUser(secondOwner.user.id);
   }
 });
