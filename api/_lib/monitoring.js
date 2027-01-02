@@ -160,7 +160,8 @@ export async function fetchMonitoringScan(
         }
         const score = Number(scan?.score ?? scan?.securityScore);
         const hasValidScore = Number.isFinite(score) && score >= 0 && score <= 100;
-        const hasValidRisk = typeof scan?.riskLevel === "string" && scan.riskLevel.trim().length > 0;
+        const riskLevel = typeof scan?.riskLevel === "string" ? scan.riskLevel.trim().toLowerCase() : "";
+        const hasValidRisk = ["low", "medium", "high", "critical"].includes(riskLevel);
         if (hasValidScore && hasValidRisk) {
           return { scan, attempts: attempt + 1 };
         }
