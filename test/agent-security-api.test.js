@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { readFileSync } from "node:fs";
 import handler from "../api/assistant.js";
 
 function invoke(method, body) {
@@ -84,4 +85,14 @@ test("assistant endpoint requires and returns explicit origins for browser autom
     result.payload.findings.some((finding) => finding.id === "browser-automation-without-destination-allowlist"),
     false
   );
+});
+
+
+test("AI Agent Security UI submits explicit destination origins with the assessment", () => {
+  const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  const app = readFileSync(new URL("../sentinel-app.js", import.meta.url), "utf8");
+  assert.match(html, /id="agentDestinationAllowlist"/);
+  assert.match(html, /exact HTTPS origins only/);
+  assert.match(app, /destinationAllowlist/);
+  assert.match(app, /split\(/);
 });
