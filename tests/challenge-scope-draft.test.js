@@ -91,3 +91,24 @@ test("rejects wildcard patterns for local and internal DNS suffixes", () => {
   );
   assert.deepEqual(result.in_scope_assets, []);
 });
+
+
+test("rejects reserved-use DNS suffixes and normalizes trailing-dot public hosts", () => {
+  const reserved = analyzeChallengeScopeText(
+    "In scope: https://printer.test https://service.example https://host.invalid https://hidden.onion https://alt.alt"
+  );
+  assert.deepEqual(reserved.in_scope_assets, []);
+
+  const publicHost = analyzeChallengeScopeText(
+    "In scope: https://app.example.com./security"
+  );
+  assert.deepEqual(publicHost.in_scope_assets.map((asset) => asset.hostname), ["app.example.com"]);
+  assert.deepEqual(publicHost.in_scope_assets.map((asset) => asset.url), ["https://app.example.com/security"]);
+});
+
+test("rejects wildcard reserved-use DNS suffixes", () => {
+  const result = analyzeChallengeScopeText(
+    "In-scope assets: https://*.test https://*.example https://*.invalid https://*.onion https://*.alt"
+  );
+  assert.deepEqual(result.in_scope_assets, []);
+});
