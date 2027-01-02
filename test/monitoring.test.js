@@ -223,3 +223,17 @@ test("monitoring scan rejects a successful HTTP response without a risk level", 
   );
   assert.equal(calls, 1);
 });
+
+
+test("monitoring scan rejects unrecognized risk labels instead of persisting them", async () => {
+  let calls = 0;
+  const fakeFetch = async () => {
+    calls += 1;
+    return new Response(JSON.stringify({ score: 82, riskLevel: "safe-ish" }), { status: 200 });
+  };
+  await assert.rejects(
+    fetchMonitoringScan(fakeFetch, "https://sentinel.example/api/scan", "https://owned.example", "cron-secret", { wait: async () => {} }),
+    /MONITORING_SCAN_INVALID_RESPONSE/
+  );
+  assert.equal(calls, 1);
+});
