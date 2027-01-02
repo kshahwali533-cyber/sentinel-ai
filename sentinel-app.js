@@ -4555,9 +4555,15 @@ async function assessAgentSecurityFromForm() {
     ])
   );
 
+  const destinationInput = document.getElementById("agentDestinationAllowlist");
+  const destinationAllowlist = String(destinationInput?.value || "")
+    .split(/\\r?\\n/)
+    .map((value) => value.trim())
+    .filter(Boolean);
   const assessment = {
     capabilities: readGroup("select[data-agent-capability]"),
-    controls: readGroup("select[data-agent-control]")
+    controls: readGroup("select[data-agent-control]"),
+    destinationAllowlist
   };
 
   status.className = "notice";
