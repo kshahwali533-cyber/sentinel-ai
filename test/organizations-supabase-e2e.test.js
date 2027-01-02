@@ -50,8 +50,10 @@ test("isolated Supabase enforces workspace membership, invitations, roles, polic
   const owner = await createTestUser("owner");
   const invited = await createTestUser("invited");
   const outsider = await createTestUser("outsider");
+  const limitedUser = await createTestUser("workspace-cap");
   let organizationId = null;
   const extraOrganizationIds = [];
+  const limitedOrganizationIds = [];
   let monitoringSiteId = null;
 
   try {
@@ -148,6 +150,27 @@ test("isolated Supabase enforces workspace membership, invitations, roles, polic
     assert.equal(invitedDashboard.payload.organizations[0].my_role, "analyst");
     assert.deepEqual(invitedDashboard.payload.organizations[0].invitations, []);
     assert.deepEqual(invitedDashboard.payload.organizations[0].audit_events, []);
+
+    // The account cap must cover invited memberships as well as owned workspaces.
+    for (let index = 1; index <= 3; index += 1) {
+      const workspace = await invoke(organizationsHandler, "POST", limitedUser.token, {
+        action: "create", name: "Sentinel Limited Account Workspace " + index
+      });
+      assert.equal(workspace.statusCode, 201);
+      limitedOrganizationIds.push(workspace.payload.organization.id);
+    }
+    const fourthWorkspaceInvitation = await invoke(organizationsHandler, "POST", owner.token, {
+      action: "invite", organizationId, email: limitedUser.user.email, role: "member"
+    });
+    assert.equal(fourthWorkspaceInvitation.statusCode, 201);
+    const fourthWorkspaceAcceptance = await invoke(organizationsHandler, "POST", limitedUser.token, {
+      action: "accept_invitation", token: fourthWorkspaceInvitation.payload.token
+    });
+    assert.equal(fourthWorkspaceAcceptance.statusCode, 429,
+      "three-workspace account cap must also apply to invitation acceptance");
+    const limitedDashboard = await invoke(organizationsHandler, "GET", limitedUser.token);
+    assert.equal(limitedDashboard.statusCode, 200);
+    assert.equal(limitedDashboard.payload.organizations.length, 3);
 
     const analystDirectAudit = await invited.client.from("organization_audit_events")
       .select("id").eq("organization_id", organizationId);
@@ -291,9 +314,11 @@ test("isolated Supabase enforces workspace membership, invitations, roles, polic
   } finally {
     if (organizationId) await admin.from("organizations").delete().eq("id", organizationId);
     if (extraOrganizationIds.length) await admin.from("organizations").delete().in("id", extraOrganizationIds);
+    if (limitedOrganizationIds.length) await admin.from("organizations").delete().in("id", limitedOrganizationIds);
     if (monitoringSiteId) await admin.from("monitoring_sites").delete().eq("id", monitoringSiteId);
     await admin.auth.admin.deleteUser(owner.user.id);
     await admin.auth.admin.deleteUser(invited.user.id);
     await admin.auth.admin.deleteUser(outsider.user.id);
+    await admin.auth.admin.deleteUser(limitedUser.user.id);
   }
 });
