@@ -257,7 +257,7 @@ if (target.port) {
       }
 
       const hostname =
-        urlObject.hostname.toLowerCase().replace(/^\[|\]$/g, "");
+        urlObject.hostname.toLowerCase().replace(/^\[|\]$/g, "").replace(/\.$/, "");
 if (!hostname) {
   return {
     safe: false,
@@ -297,11 +297,15 @@ if (!hostname) {
         "[::1]"
       ];
 
+      const reservedSuffixes = [
+        ".local", ".localhost", ".internal", ".home.arpa",
+        ".test", ".example", ".invalid", ".onion", ".alt"
+      ];
       if (
         blockedHosts.includes(hostname) ||
-        hostname.endsWith(".local") ||
-        hostname.endsWith(".localhost") ||
-        hostname.endsWith(".internal")
+        hostname === "home.arpa" ||
+        hostname === "metadata" ||
+        reservedSuffixes.some(suffix => hostname.endsWith(suffix))
       ) {
         return {
           safe: false,
