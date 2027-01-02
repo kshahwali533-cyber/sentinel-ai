@@ -141,8 +141,11 @@ export default async function handler(req, res) {
       const { data, error } = await supabaseAdmin.rpc("accept_organization_invitation", {
         p_user_id: user.id, p_email: user.email, p_token_hash: hashOrganizationInviteToken(token)
       });
-      if (error?.code === "23514") {
+      if (error?.message?.includes("USER_WORKSPACE_LIMIT_REACHED")) {
         return send(res, 429, { error: "This account has reached the three-workspace beta limit." });
+      }
+      if (error?.message?.includes("ORGANIZATION_MEMBER_LIMIT_REACHED")) {
+        return send(res, 429, { error: "This workspace has reached the 20-member beta limit." });
       }
       if (error) return send(res, 409, { error: "This invitation is invalid, expired, or belongs to another email address." });
       return send(res, 200, { accepted: true, organizationId: data });
