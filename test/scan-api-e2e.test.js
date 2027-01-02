@@ -100,6 +100,13 @@ test("scanner API blocks special-use and reserved hostnames before DNS or HTTP r
     "service.onion",
     "service.alt",
     "metadata",
+    "local",
+    "internal",
+    "test",
+    "example",
+    "invalid",
+    "onion",
+    "alt",
     "service.onion."
   ]) {
     const { handler, requests } = createHandler();
