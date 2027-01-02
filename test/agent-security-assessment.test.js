@@ -159,3 +159,72 @@ test("does not execute or echo unexpected capability fields or prompt text", () 
   assert.equal(Object.hasOwn(result, "prompt"), false);
   assert.equal(JSON.stringify(result).includes("do-not-echo-this"), false);
 });
+
+
+test("network and browser capabilities require an explicit safe HTTPS destination list", () => {
+  const missing = assessAgentSecurity({
+    ...safeConfig,
+    capabilities: { ...safeConfig.capabilities, browserAutomation: true },
+    controls: { ...safeConfig.controls, toolAllowlist: true }
+  });
+  assert.ok(missing.findings.some((finding) =>
+    finding.id === "browser-automation-without-destination-allowlist" &&
+    finding.severity === "high"
+  ));
+
+  const valid = assessAgentSecurity({
+    ...safeConfig,
+    capabilities: { ...safeConfig.capabilities, browserAutomation: true },
+    controls: { ...safeConfig.controls, toolAllowlist: true },
+    destinationAllowlist: ["https://api.example.com/", "https://docs.example.org"]
+  });
+  assert.equal(valid.assessmentStatus, "complete");
+  assert.deepEqual(valid.destinationAllowlist, [
+    "https://api.example.com",
+    "https://docs.example.org"
+  ]);
+  assert.equal(
+    valid.findings.some((finding) => finding.id === "browser-automation-without-destination-allowlist"),
+    false
+  );
+});
+
+test("rejects unsafe or malformed agent destination origins and marks the assessment incomplete", () => {
+  for (const destination of [
+    "http://api.example.com",
+    "https://127.0.0.1",
+    "https://localhost",
+    "https://service.test",
+    "https://user:pass@api.example.com",
+    "https://api.example.com/private",
+    "https://*.example.com",
+    "https://api.example.com?token=secret"
+  ]) {
+    const result = assessAgentSecurity({
+      ...safeConfig,
+      capabilities: { ...safeConfig.capabilities, networkAccess: true },
+      controls: { ...safeConfig.controls, toolAllowlist: true },
+      destinationAllowlist: [destination]
+    });
+    assert.equal(result.assessmentStatus, "incomplete", destination);
+    assert.ok(result.unknownFields.includes("input.destinationAllowlist"), destination);
+    assert.equal(result.riskLevel, "Unknown", destination);
+  }
+});
+
+test("deduplicates destination origins and caps the number of entries", () => {
+  const duplicate = assessAgentSecurity({
+    ...safeConfig,
+    capabilities: { ...safeConfig.capabilities, networkAccess: true },
+    controls: { ...safeConfig.controls, toolAllowlist: true },
+    destinationAllowlist: ["https://api.example.com", "https://api.example.com/"]
+  });
+  assert.deepEqual(duplicate.destinationAllowlist, ["https://api.example.com"]);
+
+  const oversized = assessAgentSecurity({
+    ...safeConfig,
+    destinationAllowlist: Array(21).fill("https://api.example.com")
+  });
+  assert.equal(oversized.assessmentStatus, "incomplete");
+  assert.ok(oversized.unknownFields.includes("input.destinationAllowlist"));
+});
