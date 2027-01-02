@@ -167,7 +167,7 @@ test("report API rejects unknown check statuses instead of excluding them from t
     ]
   });
   assert.equal(result.statusCode, 400);
-  assert.match(result.payload.error, /recognized PASS, WARNING, or INFO status/);
+  assert.match(result.payload.error, /recognized PASS, WARNING, FAIL, or INFO status/);
 
   const paddedStatus = await invoke({
     website: "https://example.com",
@@ -175,4 +175,16 @@ test("report API rejects unknown check statuses instead of excluding them from t
     checks: [{ name: "HTTPS", status: " PASS " }]
   });
   assert.equal(paddedStatus.statusCode, 400);
+});
+
+
+test("report API accepts explicit FAIL and FAILED scanner statuses", async () => {
+  for (const status of ["FAIL", "FAILED"]) {
+    const result = await invoke({
+      website: "https://example.com",
+      securityScore: 0,
+      checks: [{ name: "Failed security control", status }]
+    });
+    assert.equal(result.statusCode, 200, status);
+  }
 });
