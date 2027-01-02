@@ -55,3 +55,11 @@ test("concurrent duplicate invitations are covered by isolated Supabase E2E", ()
   assert.match(e2e, /rejected duplicate must not create a second audit event/);
   assert.match(e2e, /three-workspace account cap must also apply to invitation acceptance/);
 });
+
+
+test("invitation acceptance enforces the account workspace cap under the creation lock", () => {
+  const fn = functionBody("accept_organization_invitation");
+  assert.match(fn, /pg_advisory_xact_lock/);
+  assert.match(fn, /user_workspace_count >= 3/);
+  assert.match(api, /error\?\.code === "23514"/);
+});
