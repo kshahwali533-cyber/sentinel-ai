@@ -61,5 +61,6 @@ test("invitation acceptance enforces the account workspace cap under the creatio
   const fn = functionBody("accept_organization_invitation");
   assert.match(fn, /pg_advisory_xact_lock/);
   assert.match(fn, /user_workspace_count >= 3/);
-  assert.match(api, /error\?\.code === "23514"/);
+  assert.match(api, /USER_WORKSPACE_LIMIT_REACHED/);
+  assert.match(api, /ORGANIZATION_MEMBER_LIMIT_REACHED/);
 });
