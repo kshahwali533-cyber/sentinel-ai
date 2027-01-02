@@ -297,14 +297,17 @@ if (!hostname) {
         "[::1]"
       ];
 
+      const reservedNames = new Set([
+        "local", "localhost", "internal", "home.arpa",
+        "test", "example", "invalid", "onion", "alt", "metadata"
+      ]);
       const reservedSuffixes = [
         ".local", ".localhost", ".internal", ".home.arpa",
         ".test", ".example", ".invalid", ".onion", ".alt"
       ];
       if (
         blockedHosts.includes(hostname) ||
-        hostname === "home.arpa" ||
-        hostname === "metadata" ||
+        reservedNames.has(hostname) ||
         reservedSuffixes.some(suffix => hostname.endsWith(suffix))
       ) {
         return {
