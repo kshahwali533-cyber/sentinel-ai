@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { readFileSync } from "node:fs";
 import handler from "../api/assistant.js";
 
 function invoke(method, body) {
@@ -68,4 +69,30 @@ test("assistant endpoint rejects malformed agent assessment input", async () => 
   const result = await invoke("POST", { action: "agent_security_assessment", assessment: [] });
   assert.equal(result.statusCode, 400);
   assert.match(result.payload.error, /configuration object/i);
+});
+
+
+test("assistant endpoint requires and returns explicit origins for browser automation", async () => {
+  const assessment = {
+    ...completeConfig,
+    capabilities: { ...completeConfig.capabilities, browserAutomation: true },
+    destinationAllowlist: ["https://api.example.com", "https://docs.example.org"]
+  };
+  const result = await invoke("POST", { action: "agent_security_assessment", assessment });
+  assert.equal(result.statusCode, 200);
+  assert.deepEqual(result.payload.destinationAllowlist, assessment.destinationAllowlist);
+  assert.equal(
+    result.payload.findings.some((finding) => finding.id === "browser-automation-without-destination-allowlist"),
+    false
+  );
+});
+
+
+test("AI Agent Security UI submits explicit destination origins with the assessment", () => {
+  const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  const app = readFileSync(new URL("../sentinel-app.js", import.meta.url), "utf8");
+  assert.match(html, /id="agentDestinationAllowlist"/);
+  assert.match(html, /exact HTTPS origins only/);
+  assert.match(app, /destinationAllowlist/);
+  assert.match(app, /split\(/);
 });

@@ -1,3 +1,5 @@
+import { isIP } from "node:net";
+
 const CAPABILITY_KEYS = Object.freeze([
   "networkAccess",
   "shellExecution",
@@ -30,6 +32,48 @@ function isRecord(value) {
   return value !== null && typeof value === "object" && !Array.isArray(value);
 }
 
+
+const MAX_DESTINATION_ORIGINS = 20;
+
+function normalizeDestinationAllowlist(value) {
+  if (!Array.isArray(value) || value.length > MAX_DESTINATION_ORIGINS) {
+    return { valid: false, origins: [] };
+  }
+
+  const origins = [];
+  for (const item of value) {
+    if (typeof item !== "string" || !item.trim() || item.length > 320) {
+      return { valid: false, origins: [] };
+    }
+    try {
+      const url = new URL(item.trim());
+      const hostname = url.hostname.toLowerCase().replace(/\.$/, "");
+      const bareHost = hostname.replace(/^\[|\]$/g, "");
+      const reserved = bareHost === "localhost" || bareHost.endsWith(".localhost") ||
+        bareHost === "local" || bareHost.endsWith(".local") ||
+        bareHost === "internal" || bareHost.endsWith(".internal") ||
+        bareHost === "home.arpa" || bareHost.endsWith(".home.arpa") ||
+        bareHost === "test" || bareHost.endsWith(".test") ||
+        bareHost === "example" || bareHost.endsWith(".example") ||
+        bareHost === "invalid" || bareHost.endsWith(".invalid") ||
+        bareHost === "onion" || bareHost.endsWith(".onion") ||
+        bareHost === "alt" || bareHost.endsWith(".alt") ||
+        bareHost === "metadata";
+      const labelsValid = /^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/i.test(bareHost);
+      if (url.protocol !== "https:" || url.username || url.password ||
+          url.pathname !== "/" || url.search || url.hash ||
+          isIP(bareHost) !== 0 || reserved || !labelsValid) {
+        return { valid: false, origins: [] };
+      }
+      const origin = "https://" + bareHost + (url.port ? ":" + url.port : "");
+      if (!origins.includes(origin)) origins.push(origin);
+    } catch {
+      return { valid: false, origins: [] };
+    }
+  }
+  return { valid: true, origins };
+}
+
 function describeUnknownFields(source, keys, prefix) {
   const missingOrInvalid = keys
     .filter((key) => typeof source?.[key] !== "boolean")
@@ -58,13 +102,19 @@ export function assessAgentSecurity(input) {
   const capabilities = isRecord(input.capabilities) ? input.capabilities : {};
   const controls = isRecord(input.controls) ? input.controls : {};
   const unexpectedRootFields = Object.keys(input)
-    .filter((key) => key !== "capabilities" && key !== "controls")
+    .filter((key) => !["capabilities", "controls", "destinationAllowlist"].includes(key))
     .map((key) => "input." + key);
+  const allowlistProvided = Object.hasOwn(input, "destinationAllowlist");
+  const destinationAllowlist = allowlistProvided
+    ? normalizeDestinationAllowlist(input.destinationAllowlist)
+    : { valid: true, origins: [] };
   const unknownFields = [
     ...describeUnknownFields(capabilities, CAPABILITY_KEYS, "capabilities"),
     ...describeUnknownFields(controls, CONTROL_KEYS, "controls"),
-    ...unexpectedRootFields
+    ...unexpectedRootFields,
+    ...(allowlistProvided && !destinationAllowlist.valid ? ["input.destinationAllowlist"] : [])
   ];
+  const hasDestinationAllowlist = destinationAllowlist.valid && destinationAllowlist.origins.length > 0;
 
   const findings = [];
   let provisionalRiskScore = 0;
@@ -94,12 +144,13 @@ export function assessAgentSecurity(input) {
     );
   }
 
-  if (capabilities.networkAccess === true && controls.toolAllowlist !== true) {
+  if (capabilities.networkAccess === true &&
+      (controls.toolAllowlist !== true || !hasDestinationAllowlist)) {
     addFinding(
       "network-without-allowlist",
       "high",
       "Network access lacks a confirmed destination allowlist",
-      "The agent declares network access, but toolAllowlist is not true.",
+      "The agent declares network access, but a non-empty, valid HTTPS destination allowlist is not supplied and confirmed.",
       "Restrict outbound requests to approved destinations and block private, loopback, link-local, and metadata-service addresses."
     );
   }
@@ -131,6 +182,17 @@ export function assessAgentSecurity(input) {
       "Browser automation lacks confirmed prompt-injection testing",
       "The agent declares browser automation, but promptInjectionTesting is not true.",
       "Test indirect prompt injection from pages, documents, and tool output; keep untrusted content separate from trusted instructions and gate consequential actions."
+    );
+  }
+
+  if (capabilities.browserAutomation === true &&
+      (controls.toolAllowlist !== true || !hasDestinationAllowlist)) {
+    addFinding(
+      "browser-automation-without-destination-allowlist",
+      "high",
+      "Browser automation lacks a confirmed destination allowlist",
+      "The agent declares browser automation, but a non-empty, valid HTTPS destination allowlist is not supplied and confirmed. Browser navigation is a network capability even when networkAccess is declared false.",
+      "Restrict browser navigation to approved origins, revalidate redirects and resolved IP addresses, and block private, loopback, link-local, and cloud metadata destinations."
     );
   }
 
@@ -205,13 +267,15 @@ export function assessAgentSecurity(input) {
   ]));
   const complete = unknownFields.length === 0;
   const hasCriticalFinding = findings.some((finding) => finding.severity === "critical");
+  const hasHighFinding = findings.some((finding) => finding.severity === "high");
+  const hasMediumFinding = findings.some((finding) => finding.severity === "medium");
   const riskLevel = !complete
     ? "Unknown"
     : hasCriticalFinding || riskScore >= 70
       ? "Critical"
-      : riskScore >= 40
+      : hasHighFinding || riskScore >= 40
         ? "High"
-        : riskScore >= 20
+        : hasMediumFinding || riskScore >= 20
           ? "Medium"
           : "Low";
 
@@ -230,6 +294,7 @@ export function assessAgentSecurity(input) {
     provisionalRiskScore: complete ? null : riskScore,
     capabilities: safeCapabilities,
     controls: safeControls,
+    destinationAllowlist: destinationAllowlist.valid ? destinationAllowlist.origins : [],
     unknownFields,
     findings,
     limitations: [

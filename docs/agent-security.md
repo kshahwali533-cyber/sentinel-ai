@@ -62,3 +62,8 @@ This is a static configuration review, not a runtime agent monitor, source-code 
 - The endpoint is deterministic, does not call the AI provider, does not execute tools, and does not persist the submitted configuration.
 - Output is no-store and escapes all displayed assessment text.
 - The assessment is a first-pass inventory, not a guarantee or replacement for code review, runtime testing, or policy enforcement.
+
+
+## Additional destination control
+
+Browser automation is treated as a network-capable feature even if a configuration separately declares `networkAccess: false`. Network-capable and browser agents must supply a non-empty `destinationAllowlist` containing up to 20 exact HTTPS origins. Each entry must be an origin only (no paths, credentials, query strings, fragments, wildcards, IP literals, or local/reserved hostnames). Invalid entries make the assessment incomplete; a missing list produces a high-severity finding. This is still a user-supplied static declaration: Sentinel AI does not verify that the deployed agent enforces the list or revalidates redirects and resolved IPs at runtime.
