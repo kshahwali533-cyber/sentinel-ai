@@ -32,13 +32,13 @@ function parseCandidate(raw) {
   const value = raw.replace(/[),.;]+$/, "");
   const wildcard = value.match(/^https:\/\/\*\.([a-z0-9.-]+)(?::\d{1,5})?(\/[^\s]*)?$/i);
   if (wildcard) {
-    const hostname = wildcard[1].toLowerCase().replace(/\\.$/, "");
+    const hostname = wildcard[1].toLowerCase().replace(/\.$/, "");
     if (isNonPublicHostname(hostname) || hostname.split(".").some((part) => !part || part.startsWith("-") || part.endsWith("-"))) return null;
     return { hostname, pattern: "*." + hostname, url: null };
   }
   try {
     const url = new URL(value);
-    const hostname = url.hostname.toLowerCase().replace(/\\.$/, "");
+    const hostname = url.hostname.toLowerCase().replace(/\.$/, "");
     if (url.protocol !== "https:" || url.username || url.password || isNonPublicHostname(hostname)) return null;
     return { hostname, pattern: null, url: "https://" + hostname + (url.port ? ":" + url.port : "") + (url.pathname === "/" ? "" : url.pathname) };
   } catch {
