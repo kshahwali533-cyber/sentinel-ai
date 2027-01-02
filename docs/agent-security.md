@@ -66,4 +66,4 @@ This is a static configuration review, not a runtime agent monitor, source-code 
 
 ## Additional destination control
 
-Browser automation is treated as a network-capable feature even if a configuration separately declares `networkAccess: false`. A browser agent without a confirmed destination allowlist receives a high-severity finding. The allowlist must constrain navigation targets and redirects, and should block private, loopback, link-local, and cloud metadata destinations.
+Browser automation is treated as a network-capable feature even if a configuration separately declares `networkAccess: false`. Network-capable and browser agents must supply a non-empty `destinationAllowlist` containing up to 20 exact HTTPS origins. Each entry must be an origin only (no paths, credentials, query strings, fragments, wildcards, IP literals, or local/reserved hostnames). Invalid entries make the assessment incomplete; a missing list produces a high-severity finding. This is still a user-supplied static declaration: Sentinel AI does not verify that the deployed agent enforces the list or revalidates redirects and resolved IPs at runtime.
